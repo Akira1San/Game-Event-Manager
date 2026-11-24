@@ -1936,11 +1936,28 @@ brackets.
       checks (a bound label still paints 3/2/1/0 in four writes; the readout and `Remaining` both
       read the exact 1.2; a progress bind keeps its sub-second value) -> **2703 passed, 0 failed**;
       Game module build 0 errors (14 pre-existing doc warnings).
-- [ ] **F8 — Extract the cast decision (C#, small) [E3].** Move "unknown / cooling / short mana /
+- [x] **F8 — Extract the cast decision (C#, small) [E3].** Move "unknown / cooling / short mana /
       spend + start" out of `FlaxActions.CastSpell` into a pure `Runtime/SpellCasting.Decide(...)`
       returning a verdict, matching how `Steering`/`PhysicsMovement`/`Separation` keep rules out of
       the bridge. Done-when: mana refusal, cooldown refusal and one-spend-per-cast are unit tests
       rather than a doc paragraph, and the bridge only executes the verdict.
+      *Landed 2026-11-24.* `Runtime/SpellCasting.cs` holds the rule: `SpellCasting.Decide(variables,
+      cooldowns, caster, spell)` returns a `CastDecision` — `CastOutcome` is `UnknownSpell` /
+      `CoolingDown` / `NoMana` / `Cast`, with the `SpellStats` when a spell was found — over
+      `EventVariables`, `Cooldowns` and `HealthManager` only, the same engine-free shape as
+      `Steering` and `Separation`. The order is the behaviour: unknown first, then the caster's own
+      timer in the shared table, then `HealthManager.TrySpendMana`, so a cooling spell spends nothing
+      and a short purse starts no timer. A `Cast` verdict has already spent the mana and started the
+      timer before it returns, which is what makes one-spend-per-cast a property of the decision:
+      asking twice in one tick spends once and the second answer is `CoolingDown`.
+      `FlaxActions.CastSpell` now only executes the verdict — the unknown-spell warning, the F7
+      `CastFeedback.RaiseFailed` flash on the two refusals, then the sound and the message or the
+      projectile. 10 new checks (a ready affordable spell casts and spends 30 -> 20 with the timer
+      started, a live timer refuses with nothing spent, a ready timer casts again for 10, a short
+      purse refuses without spending or starting a timer, an actor with no `my Mana` is refused, and
+      an undefined spell is `UnknownSpell` with no data) -> **2751 passed, 0 failed**; Game module
+      build 0 errors, 14 pre-existing doc warnings. No wording changed, so the word book and
+      `keywords.html` are untouched; the editor play-check (a real cast in a scene) is unchanged.
 - [x] **F9 — Equip slots from `ItemData.Slot` (C#, small) [E5].** `ItemData.events` already ships
       `RingSlot`/`AmuletSlot`/`SwordSlot` and nothing reads them, so two rings both "work". Gate
       `equip` on the slot variable and either refuse or auto-unequip the old item. Done-when: the
@@ -3334,6 +3351,123 @@ when me arrives at there
 
 ---
 
+## Task 53 — Split Oversized Source Files (Bridge) `[ ]`
+
+Goal: `Source/Game/Bridge/FlaxActions.cs` is **7,782 lines** and is now the largest file in the
+project. It is a single `static class` holding 253 methods, 47 static fields and 5 nested private
+types, so every edit forces a scroll through unrelated topics and every merge touches the same
+file. The same problem was already solved for `Tests/Program.cs` (17,677 lines → a 33-line driver
+plus 27 domain files in `Tests/Domains/`, committed as `93dc725`, suite still **2741 passed,
+0 failed** and byte-identical output), and this task applies that proven shape to the bridge.
+
+This is **maintenance, not language work**: no word, no runtime rule and no behavior changes. It is
+a pure structural move, so it can be done between feature tasks and must not block one.
+
+Depends on nothing. Do it when the next feature would otherwise edit `FlaxActions.cs`, so the split
+pays for itself in the same session.
+
+### Why this file and not the others
+
+| File | Lines | Verdict |
+|---|---|---|
+| `Bridge/FlaxActions.cs` | 7,782 | **Split.** 22 unrelated topics, 196 `WarnOnce` calls, 120 `// Task N` markers |
+| `Bridge/EventsManager.cs` | 2,212 | Leave. One lifecycle (init, tick, sheet routing) — the length is the job |
+| `Bridge/FlaxWorld.cs` | 704 | Leave. Already a coherent adapter |
+| `Bridge/EventSheet.cs` | 257 | Leave |
+
+Splitting a file whose length *is* its single responsibility makes navigation worse, not better.
+Only `FlaxActions.cs` fails that test.
+
+### Measured shape of `FlaxActions.cs`
+
+- 22 topic sections, marked by `// Task N` comments; each is contiguous.
+- The file already has the seams: no `#if`, no `#region`, 15 `switch` statements (only two large:
+  `Step` and `Execute`).
+- Cross-section coupling is narrow and one-directional: `WarnOnce` is used by 20 sections,
+  `ResolveThing` by 13, `ResolveNumber` by 8. There is no cycle to break — these are leaf helpers.
+- `Step` (331 lines) and `Execute` (798 lines, 118 `case ActionVerb.`) reference 12 and 19 sections
+  respectively; nothing references them. They are the callers, so they go last.
+- Real duplication exists but is **out of scope here**: `AvailableSoundNames`, `AvailableTextureNames`
+  and `AvailableAnimNames` have the same sorted-list-or-`(none)` body and should become one helper
+  (Part E, optional); the repeated `IsTouchingWall`, `SetPace` and `SetControlColor` names are
+  genuine overloads, not duplication.
+
+### The split
+
+`FlaxActions` becomes `public static partial class`, split into 19 files under
+`Source/Game/Bridge/FlaxActions/`:
+
+| File | Contents | ~Lines |
+|---|---|---|
+| `FlaxActions.State.cs` | **all** 47 static fields, constants, `Cam`, and the 5 nested private types (`ScriptedJump`, `LiveTween`, `ParticleState`, `AnimState`, `UpperState`) plus top-level `OngoingMove` / `OngoingPush` / `OngoingClimb` | 207 |
+| `FlaxActions.Core.cs` | fog/warn/session helpers, `WarnOnce`, the `Resolve*` hubs | 375 |
+| `FlaxActions.Step.cs` | `Step` | 331 |
+| `FlaxActions.Execute.cs` | `Execute` | 798 |
+| 15 topic files | Selection, Navigation, Movement, Jump, Spawn, Spells, Placement, Orders, Prefabs, Hud, Audio, Ui, Scenes, Anim, Camera | 300–600 each |
+
+**One rule makes this safe:** all static fields stay in `State.cs`, in their original order, and
+no other file declares a static field. Static initializer order is therefore byte-for-byte what it
+is today, which is the only semantic risk a `partial` split actually carries.
+
+### Parts
+
+- [ ] **Part A — Scaffold.** Add `partial` to the class declaration; create
+      `FlaxActions.State.cs` (verbatim lines 1–207) and `FlaxActions.Core.cs` (verbatim 208–432 +
+      the trailing helpers), add both to the single `<ItemGroup>` in `Source/Game.csproj:298`
+      (`EnableDefaultItems=false`, so a file that is not listed does not compile). Build.
+- [ ] **Part B — Topic files, one at a time.** In dependency order: Selection, Navigation,
+      Movement, Jump, Spawn, Spells, Placement, Orders, Prefabs, Hud, Audio, Ui, Scenes, Anim,
+      Camera. Each step is **cut whole methods and paste**, never reformat or reindent — the file
+      is full of multi-line string literals (longest line 345 chars) and a reindent silently
+      changes a user-facing message. Build + verify after **each** file.
+- [ ] **Part C — `Step` and `Execute`.** Move each as a whole unit. **Do not decompose `Execute`'s
+      118-case switch in this task** — that is behaviour risk with no size payoff; it gets its own
+      review if it is ever wanted.
+- [ ] **Part D — Verification.** See the four gates below. Report per-file line counts and the
+      manual play list.
+- [ ] **Part E — Optional, only if Part D is already green.** Fold the three identical
+      `Available*Names` bodies into one helper. Separate commit, so it can be reverted alone.
+
+### Verification (four gates, in this order)
+
+1. **Compile baseline.** `dotnet build Source/Game.csproj` before the first move: today it is
+   0 Warning(s), 0 Error(s) (~1.9 s). Every part must end with the same result. This is the main
+   gate — a missed method fails loudly and immediately.
+2. **Member inventory.** Before and after, list every method/field/property/nested type signature
+   (`public`, `private`, `static`, parameters) and diff the two lists. The compile proves the
+   names exist; this proves **nothing was dropped or silently changed to a different overload**.
+3. **Line multiset.** Compare the sorted multiset of lines of the original file against the union
+   of the new files. Split only moves lines, so the multiset must be identical apart from the added
+   `partial` keyword and the new file headers. This catches a truncated method body that still
+   compiles (an `if` without its `else` branch, a dropped `WarnOnce` line).
+4. **Manual smoke in the editor.** The bridge has **no headless coverage**: `Tests` compiles only
+   `Source/Game/Events/*.cs` and `Source/Game/Runtime/*.cs`, so the 2,741 tests never load
+   `FlaxActions.cs`. Someone must Play a scene and exercise selection, movement/goto, jump, spawn,
+   spells, HUD updates, audio and a scene load. This is a user step, not an agent step.
+
+### Done-when
+
+- No file in `Source/Game/Bridge/FlaxActions/` is over ~800 lines and `FlaxActions.cs` itself is
+  gone (or is a short doc comment listing the parts).
+- `dotnet build Source/Game.csproj` reports 0 warnings / 0 errors, exactly as before.
+- The member-inventory diff and the line-multiset diff are both empty.
+- `dotnet run --project Tests --no-build` from `EventManager/EventManager` still reports
+  **2741 passed, 0 failed** (unchanged — it does not touch the bridge, and that is exactly why it
+  cannot be the only gate).
+- A real Play session exercises every section once, and `git diff` of the moved code shows moves
+  only.
+
+### Edge cases / parks
+
+- **`Step`/`Execute` decomposition** — parked. Splitting the 118-case switch is a behaviour change
+  (fall-through order, shared locals), not a file-size fix.
+- **`EventsManager.cs`** — parked at 2,212 lines; revisit only if it grows a second responsibility.
+- **Moving fields out of `State.cs` for tidiness** — refused. Initializer order is load-bearing.
+- **`Tests/Domains/` follow-up** — `InventoryTests.cs` (1,909) and `AbilityFeedbackTests.cs`
+  (1,482) are the next largest files in the suite; a later pass, not this one.
+
+---
+
 ## Suggested execution order
 
 Do not run these by number. The dependency-friendly order is:
@@ -3356,6 +3490,9 @@ Do not run these by number. The dependency-friendly order is:
     with an editor play-check, so each one done before this task adds another line a human has to
     hold in their head; after it, a part is finished when a case says so. If only two things ship
     this quarter, pick this and Task 28.
+
+**Task 53** is maintenance, not a mechanic: do it whenever the next feature would otherwise edit
+`Bridge/FlaxActions.cs`, so the split and the feature share one build/verify cycle.
 
 ## Explicitly not in this file
 

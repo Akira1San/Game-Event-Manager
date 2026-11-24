@@ -1702,6 +1702,19 @@ window around a broken runtime.
   that explains the count. `fill list` / `fill grid from my bag` still paint stack names; a bag
   window with one icon per ring stays with Task 34, so `my bag items` is today's instance list.
 
+- **The cast decision is a rule, not the bridge (Task 37 F8):** `SpellCasting.Decide` answers one
+  `cast` with a `CastDecision` — `UnknownSpell`, `CoolingDown`, `NoMana` or `Cast` — over
+  `EventVariables`, `Cooldowns` and `HealthManager` only, the way `Steering` and `Separation` keep
+  their rules out of the bridge, so the two silent refusals are suite checks. The order is the
+  behaviour: unknown first (no timer, no spend), then the caster's own timer in the shared table,
+  then `HealthManager.TrySpendMana` — a cooling spell never touches the purse and a short purse
+  never starts a timer. A `Cast` verdict has already spent the mana and started the timer before it
+  returns, which makes one-spend-per-cast a property of the decision rather than of the caller:
+  asking twice in one tick spends once and the second answer is `CoolingDown`.
+  `FlaxActions.CastSpell` only executes the verdict — warn on `UnknownSpell`, flash the caster
+  through `CastFeedback.RaiseFailed` on the two refusals, otherwise play the sound and send the
+  message or the projectile.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

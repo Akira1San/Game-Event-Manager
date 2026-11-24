@@ -3553,17 +3553,12 @@ namespace Game
 
         /// <summary>
         /// <c>cast "&lt;spell&gt;"</c> / <c>cast "&lt;spell&gt;" at &lt;thing&gt;</c> (Task 9 E3): the one
-        /// action word of the spell system.
-        ///
-        /// Refuses while the spell's cooldown is live or `my Mana` is short — a shortage is normal
-        /// play, not an error — and tells the caster's own sheet with
-        /// `when cast fails "&lt;spell&gt;"` (Task 37 F7), so a HUD can flash the slot. A successful cast
-        /// spends the mana through
-        /// <see cref="HealthManager.TrySpendMana"/> (the same 0..MaxMana pool every other write
-        /// uses), starts the cooldown, plays the spell's sound and
-        /// then either clones the spell's bullet with its stats stamped on it, or — for a spell
-        /// with no bullet — sends the message <c>"cast &lt;Spell&gt;"</c> so events decide what
-        /// happens (a heal, a buff, a teleport).
+        /// action word of the spell system. The rule lives in <see cref="SpellCasting.Decide"/>
+        /// (Task 37 F8) — this only executes its verdict: warn on an unknown spell, tell the
+        /// caster's own sheet about a refusal with `when cast fails "&lt;spell&gt;"` (Task 37 F7),
+        /// and on a cast play the spell's sound and then either clone the spell's bullet with its
+        /// stats stamped on it, or — for a spell with no bullet — send the message
+        /// <c>"cast &lt;Spell&gt;"</c> so events decide what happens (a heal, a buff, a teleport).
         /// </summary>
         private static void CastSpell(EventContext context, ActionSpec spec)
         {
@@ -3572,7 +3567,9 @@ namespace Game
             if (me == null)
                 return;
             EventVariables variables = context.Runtime != null ? context.Runtime.Variables : null;
-            if (!SpellData.TryGet(variables, named, out SpellStats spell))
+            CastDecision decision = SpellCasting.Decide(
+                variables, context.Runtime?.Cooldowns, me, named);
+            if (decision.Outcome == CastOutcome.UnknownSpell)
             {
                 string known = SpellData.KnownNames(variables);
                 WarnOnce(string.IsNullOrEmpty(known)
@@ -3580,24 +3577,15 @@ namespace Game
                     : $"I don't know the spell \u201C{named}\u201D. This project has: {known}.");
                 return;
             }
-            if (context.Runtime != null && !context.Runtime.Cooldowns.Ready(me, spell.Name))
+            if (!decision.Cast)
             {
                 // A refusal is normal play, so nothing is printed — the caster's own sheet can still
                 // flash the slot through `when cast fails "<spell>"` (Task 37 F7).
-                CastFeedback.RaiseFailed(context.Runtime, me, spell.Name);
+                CastFeedback.RaiseFailed(context.Runtime, me, decision.Spell.Name);
                 return;
             }
-            // `my Mana` is the purse (Task 9 E2 writes it), spent through the pool's own bounds
-            // (Task 37 F4) so a cast cannot bank past `my MaxMana` or below 0. A sheet that never
-            // declared `my Mana` has no purse and simply cannot afford a spell.
-            if (!HealthManager.TrySpendMana(variables, me, spell.Mana))
-            {
-                CastFeedback.RaiseFailed(context.Runtime, me, spell.Name);
-                return;
-            }
-            // One timer table for reload, spells and abilities (Task 37 F5), so a sheet's
-            // `when "Fireball" is ready` (or `my "Fireball" is ready`) gates this same timer.
-            context.Runtime?.Cooldowns.Start(me, spell.Name, spell.Cooldown);
+
+            SpellStats spell = decision.Spell;
             if (!string.IsNullOrEmpty(spell.Sound))
                 EmitSound(spell.Sound, me.Position, me);
 

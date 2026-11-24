@@ -443,6 +443,51 @@ Check(brokenRingVariables.GetLocal(brokenRingWearer, "MaxMana").AsNumber() == 0,
 Check(!brokenRingStore.HasRoll(brokenRing),
     "a destroyed item also forgets its roll");
 
+// ---- Task 37 F8: the cast decision is one rule, the bridge only executes it ----
+// `SpellCasting.Decide` answers unknown / cooling / short mana / cast, and a cast has already spent
+// the mana and started the spell's timer before it returns, so the two silent refusals are unit
+// tests rather than a doc paragraph.
+var castEngine = FreshEngine(new FakeWorld());
+var castMage = new FakeActor("Mage");
+HealthManager.Set(castEngine.Variables, castMage, "Mana", 30);
+CastDecision castFirst = SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castMage, "Fireball");
+Check(castFirst.Cast && castFirst.Spell != null && castFirst.Spell.Name == "Fireball",
+    "a known, ready, affordable spell decides to cast");
+Check(Math.Abs(HealthManager.Read(castEngine.Variables, castMage, "Mana") - 20) < 1e-9,
+    "the decision spends the mana exactly once (30 -> 20)");
+Check(!castEngine.Cooldowns.Ready(castMage, "Fireball"),
+    "...and starts the spell's own timer in the shared table");
+
+CastDecision castCooling = SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castMage, "Fireball");
+Check(castCooling.Outcome == CastOutcome.CoolingDown && castCooling.Spell != null && !castCooling.Cast,
+    "a spell whose timer is live is a cooldown refusal");
+Check(Math.Abs(HealthManager.Read(castEngine.Variables, castMage, "Mana") - 20) < 1e-9 &&
+      castEngine.Cooldowns.Remaining(castMage, "Fireball") > 0,
+    "the cooldown refusal spends no mana and leaves the timer running");
+
+castEngine.Cooldowns.Forget(castMage, "Fireball");
+Check(SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castMage, "Fireball").Cast &&
+      Math.Abs(HealthManager.Read(castEngine.Variables, castMage, "Mana") - 10) < 1e-9,
+    "once the timer is ready the next cast goes through and spends again (20 -> 10)");
+
+castEngine.Cooldowns.Forget(castMage, "Fireball");
+HealthManager.Set(castEngine.Variables, castMage, "Mana", 3);
+CastDecision castBroke = SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castMage, "Fireball");
+Check(castBroke.Outcome == CastOutcome.NoMana && castBroke.Spell != null,
+    "a purse too small for the cost is a mana refusal");
+Check(Math.Abs(HealthManager.Read(castEngine.Variables, castMage, "Mana") - 3) < 1e-9 &&
+      castEngine.Cooldowns.Ready(castMage, "Fireball"),
+    "the mana refusal spends nothing and starts no timer");
+
+var castCommoner = new FakeActor("Commoner");
+Check(SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castCommoner, "Fireball").Outcome ==
+      CastOutcome.NoMana && !castEngine.Variables.HasLocal(castCommoner, "Mana"),
+    "an actor with no `my Mana` has no purse, so the cast is refused");
+
+CastDecision castUnknown = SpellCasting.Decide(castEngine.Variables, castEngine.Cooldowns, castMage, "Teleport");
+Check(castUnknown.Outcome == CastOutcome.UnknownSpell && castUnknown.Spell == null,
+    "an undefined spell is UnknownSpell, so the bridge still warns instead of flashing");
+
 // ---- Task 37 F9: one item per slot, from `ItemData.Slot` ----
 // The rule is data, not a new word: `ItemData.events` says a ring's slot is `ring`, and that
 // becomes the wearer's `my RingSlot`. A second ring swaps the first — its stats come back exactly,
