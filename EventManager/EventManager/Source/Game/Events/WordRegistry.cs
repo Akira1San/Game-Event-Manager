@@ -225,7 +225,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "save", Example = "save bindings" },
             new WordEntry { Kind = "action", Word = "load", Example = "load bindings" },
             // Saving and loading the whole game (Task 30).
-            new WordEntry { Kind = "action", Word = "save game", Example = "save game to \"slot1\"", AltShape = "`save game` writes the `default` slot · every global, the scene and its overlays, every sheet's transform/variables/bag/equipment/state, and the spawned prefabs and clones · raises `when game saves`" },
+            new WordEntry { Kind = "action", Word = "save game", Example = "save game to \"slot1\"", AltShape = "`save game` writes the `default` slot · every global, the scene and its overlays, every sheet's transform/variables/bag/equipment/state, the spawned prefabs and clones, and every rolled item's own affixes (a worn or carried rolled ring is the same ring after a load) · raises `when game saves`" },
             new WordEntry { Kind = "action", Word = "autosave", Example = "autosave", AltShape = "writes the fixed `autosave` slot, so a checkpoint never overwrites a save the player made · `load game from \"autosave\"` resumes it" },
             new WordEntry { Kind = "action", Word = "load game", Example = "load game from \"slot1\"", AltShape = "`load game` reads the `default` slot · a missing, damaged or newer save leaves the current game running · a complete restore raises `when game loads`" },
             new WordEntry { Kind = "action", Word = "delete save", Example = "delete save \"slot1\"", AltShape = "removes one slot file; a slot that is already gone is not an error" },

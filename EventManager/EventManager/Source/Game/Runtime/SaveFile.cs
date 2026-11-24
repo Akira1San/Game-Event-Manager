@@ -373,6 +373,11 @@ namespace Game
         [JsonPropertyName("spawned")]
         public List<SaveSpawned> Spawned { get; set; } = new List<SaveSpawned>();
 
+        /// <summary>Every rolled item instance and its roll (Task 37 F14). Additive: a save that
+        /// predates this section simply carries no rolls, so the schema stays at 1.</summary>
+        [JsonPropertyName("items")]
+        public List<SaveItemRoll> Items { get; set; } = new List<SaveItemRoll>();
+
         [JsonPropertyName("rng")]
         public SaveRng Rng { get; set; } = new SaveRng();
 
@@ -385,11 +390,14 @@ namespace Game
             Globals ??= new List<SaveVariable>();
             Actors ??= new List<SaveActor>();
             Spawned ??= new List<SaveSpawned>();
+            Items ??= new List<SaveItemRoll>();
             Rng ??= new SaveRng();
             foreach (SaveActor actor in Actors)
                 actor?.EnsureSections();
             foreach (SaveSpawned spawned in Spawned)
                 spawned?.EnsureSections();
+            foreach (SaveItemRoll item in Items)
+                item?.EnsureSections();
         }
     }
 
@@ -548,7 +556,9 @@ namespace Game
         }
     }
 
-    /// <summary>One item stack in a bag: the name the bag counts by and how many are held.</summary>
+    /// <summary>One item stack in a bag: the name the bag counts by, how many are held, and the
+    /// carried instances' actor names in pickup order (Task 37 F14, so a rolled ring in the bag is
+    /// the same instance after a load).</summary>
     public class SaveBagEntry
     {
         [JsonPropertyName("thing")]
@@ -557,9 +567,13 @@ namespace Game
         [JsonPropertyName("count")]
         public int Count { get; set; }
 
+        [JsonPropertyName("instances")]
+        public List<string> Instances { get; set; } = new List<string>();
+
         public void EnsureSections()
         {
             Thing ??= "";
+            Instances ??= new List<string>();
         }
     }
 

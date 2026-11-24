@@ -1,0 +1,32 @@
+# ---------------- hero_rpg.events (RPG_Temp player: Task 37 F13) ----------------
+# The RPG test hero, with its own sheet — no other temp scene plays this file. (`Hero.events`
+# is the shipped adventure hero; this one is deliberately separate so neither can disturb the
+# other, and the scene's EventSheet points here by name.)
+#
+# The F13 stats are granted here rather than by a rolled item so one key press shows each rule:
+#   CritChance 50   half the swings crit; a crit doubles the number and the doubled number is
+#                   what the victim's resistance then meets
+#   FirePierce 25   25 flat points off the enemy's `FireResist 50`, so 20 fire lands 15
+#                   instead of 10 (pierce never touches the enemy's `AllResist`)
+#   LifeLeech 30   30% of the health the enemy actually lost comes back to the hero, so a hit
+#                   the enemy's armour ate returns nothing
+# The E swing is steel on purpose: the enemy's fire resist never applied to it, and there is no
+# `SteelPierce`, so the two swings differ only by the resistance they meet.
+
+when me appears
+  set my MaxHealth to 120
+  set my Health to 120
+  set my Armor to 2
+  set my CritChance to 50
+  set my LifeLeech to 30
+  set my FirePierce to 25
+  print "Hero ready."
+
+when Q is pressed
+  damage Enemy by 20 fire
+
+when E is pressed
+  damage Enemy by 20 steel
+
+when my Health becomes 0
+  print "Hero died — press R."

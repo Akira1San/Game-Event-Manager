@@ -93,6 +93,7 @@ namespace Game
                 {
                     Thing = thing,
                     Count = runtime.BagCount(sheet.Actor, thing),
+                    Instances = new List<string>(runtime.BagInstances(sheet.Actor, thing)),
                 });
             }
             saved.Equipped.AddRange(runtime.EquippedNames(sheet.Actor));
@@ -163,6 +164,16 @@ namespace Game
                     if (entry == null || string.IsNullOrEmpty(entry.Thing))
                         continue;
                     runtime.SetBagCount(actor, entry.Thing, entry.Count);
+                    // The carried instances come back by name, so `equip Ring 2` still wears the
+                    // ring the player picked up and not just any actor called "Ring" (Task 37 F14).
+                    foreach (string instance in entry.Instances)
+                    {
+                        if (string.IsNullOrEmpty(instance))
+                            continue;
+                        object item = findActor != null ? findActor(instance) : runtime.FindNamedActor(instance);
+                        if (item != null)
+                            runtime.RegisterBagItem(actor, entry.Thing, item);
+                    }
                 }
 
                 runtime.ClearEquipment(actor);

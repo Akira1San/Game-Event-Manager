@@ -1,0 +1,24 @@
+# ---------------- Game_rpg.events (RPG_Temp: the scene's own global sheet) ----------------
+# The RPG play-test scene's global sheet (Task 37 F13). The scene's EventsManager sits on the
+# `Game_rpg` actor, so this file is attached by name; the first line then makes it the
+# project-wide global sheet, which is what `set game file` is for. Game.events' menu state
+# machine is swapped out, so the scene starts straight in play with no title screen.
+#
+# Nothing here is shared with the other temp scenes: the RPG slice has its own
+# Game_rpg / hero / enemy_rpg triple, so editing it cannot disturb FPS_Temp, RTS_Test_0, ...
+#
+# The numbers live in the engine (`damage <target> by <n> <type>`), so this sheet keeps the
+# run's state and the controls. A number floating over the victim is F15's job.
+
+when game starts
+  set game file to "Game_rpg"
+  set state playing
+  hide text
+  set EnemyKills to 0
+  print "RPG_Temp ready — Q fire swing, E steel swing, R restart."
+
+# The enemy's own sheet prints its death and raises `EnemyKills`. Not a bare `Kills` global:
+# `Kills` on its own reads as the level statistic `kills <type>`, so the counter has its own name.
+
+when R is pressed
+  restart scene

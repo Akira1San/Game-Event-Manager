@@ -1,0 +1,233 @@
+{
+	"ID": "0fd98920433f3636dee8739abd1e8206",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7014,
+	"Data": [
+		{
+			"ID": "0fd98920433f3636dee8739abd1e8206",
+			"TypeName": "FlaxEngine.Scene",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "bac662f4400f10c120b985b5b2d2cfbb",
+			"TypeName": "FlaxEngine.DirectionalLight",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Sun",
+			"Transform": {
+				"Translation": {
+					"X": 40.0,
+					"Y": 160.0,
+					"Z": 0.0
+				},
+				"Orientation": {
+					"X": 0.3826834559440613,
+					"Y": 0.0,
+					"Z": 0.0,
+					"W": 0.9238795042037964
+				}
+			}
+		},
+		{
+			"ID": "ad7d3b54406711bf5cdf9798ab0cbbde",
+			"TypeName": "FlaxEngine.Sky",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Sky",
+			"Transform": {
+				"Translation": {
+					"X": 40.0,
+					"Y": 150.0,
+					"Z": 0.0
+				}
+			},
+			"Sun": "bac662f4400f10c120b985b5b2d2cfbb"
+		},
+		{
+			"ID": "a252e38d4ca742dfe4e5f0846d6134c2",
+			"TypeName": "FlaxEngine.SkyLight",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "SkyLight",
+			"Brightness": 2.5,
+			"CustomTexture": "c54410104ff39427bc11e5bc761d66b0"
+		},
+		{
+			"ID": "9401974249ba96681ff1208928e75541",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Camera",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 366.5401916503906,
+					"Z": -227.5446014404297
+				},
+				"Orientation": {
+					"X": 0.5,
+					"Y": 0.0,
+					"Z": 0.0,
+					"W": 0.8660253882408142
+				}
+			}
+		},
+		{
+			"ID": "6bd402af41f5aab65a72ae8b66f49a79",
+			"TypeName": "FlaxEngine.AudioListener",
+			"ParentID": "9401974249ba96681ff1208928e75541",
+			"Name": "Audio Listener"
+		},
+		{
+			"ID": "a25c849746f626da53780396015e4eb3",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Game_rpg"
+		},
+		{
+			"ID": "0c43d688490c222620e41e90632baf66",
+			"TypeName": "Game.EventsManager",
+			"ParentID": "a25c849746f626da53780396015e4eb3",
+			"V": {
+	"Runtime": {
+		"Variables": {
+			"OnWarning": {}
+		},
+		"World": {
+			"$type": "Game.DefaultEventWorld, Game.CSharp"
+		},
+		"Selection": {},
+		"Camera": {},
+		"Construction": {},
+		"Production": {},
+		"Research": {},
+		"LiftOff": {},
+		"Orders": {},
+		"Fog": {},
+		"Buffs": {},
+		"Cooldowns": {},
+		"Terrain": {},
+		"Wander": {},
+		"Steering": {},
+		"Input": {},
+		"Sounds": {},
+		"Audio": {},
+		"Targeting": {},
+		"Typing": {},
+		"Choices": {},
+		"Dialogue": {},
+		"Backlog": {},
+		"Lists": {},
+		"Grids": {},
+		"CursorStack": {},
+		"Affixes": {},
+		"Levels": {}
+	},
+	"Cursors": {}
+}
+		},
+		{
+			"ID": "a8f26c7243874ef8dea130b9cdcb420b",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Player",
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "9afa92e746cd1f5df00fcf8d81c5b72f",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "ground",
+			"Transform": {
+				"Orientation": {
+					"X": 0.7071068286895752,
+					"Y": -6.181724643283815e-8,
+					"Z": -6.181724643283815e-8,
+					"W": -0.7071068286895752
+				},
+				"Scale": {
+					"X": 10.0,
+					"Y": 10.0,
+					"Z": 10.0
+				}
+			},
+			"Model": "54a1ff4a42af9f018234f7b39b1366b3",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "ea4b98824f51d74380d64fa533ea934a",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "6a93ec5549ba6c6299061687be653f43",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "9afa92e746cd1f5df00fcf8d81c5b72f",
+			"Name": "BoxCollider",
+			"Size": {
+				"X": 99.99873352050781,
+				"Y": 99.99874877929688,
+				"Z": 0.00023841578513383865
+			}
+		},
+		{
+			"ID": "00c266974027fd5ef7d246bd2ab36a09",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Enemy",
+			"Transform": {
+				"Translation": {
+					"X": 269.2098693847656,
+					"Y": 0.0,
+					"Z": 140.6015625
+				}
+			},
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "e448085a4958f904fe3a6db6cd353d42",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "5c1d7a90e4b24f2c8a6d3e11f0b7c204",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "a8f26c7243874ef8dea130b9cdcb420b",
+			"V": {
+	"EventFile": "hero_rpg"
+}
+		},
+		{
+			"ID": "b7408e2f16cd4a95b3e2f7c48d091a6b",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
+			"V": {
+	"EventFile": "enemy_rpg"
+}
+		}
+	]
+}

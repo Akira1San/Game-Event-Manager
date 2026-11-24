@@ -36,6 +36,7 @@ namespace Game
             data.Globals.AddRange(CaptureGlobals(runtime.Variables));
             data.Actors.AddRange(SaveActors.Capture(runtime, readTransform, readActive));
             data.Spawned.AddRange(SaveSpawns.Capture(runtime, readTransform, readActive, readParent));
+            data.Items.AddRange(SaveItems.Capture(runtime));
             return data;
         }
 
@@ -78,7 +79,8 @@ namespace Game
 
         /// <summary>
         /// Reloads the saved scene, then its overlays, then writes the globals back, and only
-        /// then applies the actor records. <paramref name="loadScene"/> replaces the loaded scenes
+        /// then applies the actor records, and finally reattaches the rolled items to the instances
+        /// those earlier steps brought back. <paramref name="loadScene"/> replaces the loaded scenes
         /// with the level and returns false when that scene cannot be found;
         /// <paramref name="addScene"/> puts one overlay back on top. A save whose level is gone is
         /// refused before anything is changed — a half-loaded save is worse than no load.
@@ -127,10 +129,16 @@ namespace Game
             }
 
             RestoreGlobals(runtime, data);
+            // The reloaded scene brought fresh item actors, so records keyed by the old ones are
+            // dead weight — and a stale application would be taken off by the next unequip.
+            runtime.Affixes.Clear();
             // Spawned roots have to exist before the actor records look them up by name.
             RestoreSpawns(runtime, data, createSpawn, finishSpawn, setParent,
                 applyTransform, applyActive, findActor, warn);
             RestoreActors(runtime, data, findActor, programForSource, applyTransform, applyActive, warn);
+            // Rolls last: the item actors exist now, and the wearer's saved variables already hold
+            // the stats those rolls added, which the restore records without adding again.
+            SaveItems.Restore(runtime, data, findActor, warn);
             return true;
         }
 

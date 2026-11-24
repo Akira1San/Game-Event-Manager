@@ -39,6 +39,20 @@ namespace Game
             return first + rest + "Resist";
         }
 
+        /// <summary>The penetration stat a type meets (Task 37 F13): <c>fire</c> →
+        /// <c>FirePierce</c>. It is flat points taken off the victim's own <c>&lt;Type&gt;Resist</c>
+        /// before <c>my AllResist</c> is added, so general resist stays a general defence. An empty
+        /// type has no stat.</summary>
+        public static string PierceStat(string type)
+        {
+            if (string.IsNullOrWhiteSpace(type))
+                return "";
+            string trimmed = type.Trim();
+            string first = trimmed.Substring(0, 1).ToUpperInvariant();
+            string rest = trimmed.Length > 1 ? trimmed.Substring(1).ToLowerInvariant() : "";
+            return first + rest + "Pierce";
+        }
+
         /// <summary>
         /// How much of <paramref name="type"/> the victim resists, as a percentage: its own
         /// <c>&lt;Type&gt;Resist</c> plus `my AllResist`, clamped together to 0..100. A stat the
@@ -47,24 +61,44 @@ namespace Game
         /// </summary>
         public static double ResistOf(EventVariables variables, object victim, string type)
         {
+            return ResistOf(variables, victim, type, 0);
+        }
+
+        /// <summary>
+        /// The same resistance after the attacker's penetration (Task 37 F13):
+        /// <paramref name="pierce"/> flat points come off the victim's own
+        /// <c>&lt;Type&gt;Resist</c> (never off <c>my AllResist</c>), the remainder is added to the
+        /// general resist and the sum is clamped to 0..100, so pierce can shave a resist down to
+        /// nothing but cannot make a hit heal.
+        /// </summary>
+        public static double ResistOf(EventVariables variables, object victim, string type, double pierce)
+        {
             string stat = ResistStat(type);
             if (variables == null || victim == null || stat.Length == 0)
                 return 0;
-            double resist = 0;
+            double own = 0;
             if (variables.HasLocal(victim, stat))
-                resist = variables.GetLocal(victim, stat).AsNumber();
+                own = variables.GetLocal(victim, stat).AsNumber();
+            own = Math.Max(0, own - Math.Max(0, pierce));
+            double general = 0;
             if (variables.HasLocal(victim, AllResist))
-                resist += variables.GetLocal(victim, AllResist).AsNumber();
-            return Math.Max(0, Math.Min(100, resist));
+                general = variables.GetLocal(victim, AllResist).AsNumber();
+            return Math.Max(0, Math.Min(100, own + general));
         }
 
         /// <summary>The number that reaches armor once the victim's resistance has taken its
         /// share: 30 fire against <c>my FireResist 50</c> is 15.</summary>
         public static double Mitigate(EventVariables variables, object victim, double amount, string type)
         {
+            return Mitigate(variables, victim, amount, type, 0);
+        }
+
+        /// <summary>Resistance after the attacker's penetration, then the remaining share.</summary>
+        public static double Mitigate(EventVariables variables, object victim, double amount, string type, double pierce)
+        {
             if (amount <= 0)
                 return 0;
-            return amount * (100 - ResistOf(variables, victim, type)) / 100;
+            return amount * (100 - ResistOf(variables, victim, type, pierce)) / 100;
         }
 
         /// <summary>Resists the hit, then spends it through armor → shield → health, exactly
@@ -72,7 +106,14 @@ namespace Game
         /// left alone, as <see cref="HealthManager.Damage"/> already promises.</summary>
         public static DamageResult Apply(EventVariables variables, object victim, double amount, string type)
         {
-            return HealthManager.Damage(variables, victim, Mitigate(variables, victim, amount, type));
+            return Apply(variables, victim, amount, type, 0);
+        }
+
+        /// <summary>The same hit with the attacker's penetration already resolved. A sheet that
+        /// names no attacker — the pre-F13 wrapper above — pierces nothing.</summary>
+        public static DamageResult Apply(EventVariables variables, object victim, double amount, string type, double pierce)
+        {
+            return HealthManager.Damage(variables, victim, Mitigate(variables, victim, amount, type, pierce));
         }
     }
 }

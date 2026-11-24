@@ -3862,7 +3862,9 @@ namespace Game
                 // resistance is spent before its armor and a fire storm is weaker on a fire-
                 // resistant unit.
                 if (variables != null)
-                    DamageTypes.Apply(variables, other, amount, spec.Type);
+                    // The caster is the attacker, so its crit, pierce and leech are spent per victim
+                    // (Task 37 F13) — the same stats the direct hit spends.
+                    Combat.Apply(variables, sender, other, amount, spec.Type);
                 runtime.RaisePush(other, new PushSignal
                 {
                     Kind = TriggerKind.Message,
@@ -3876,8 +3878,11 @@ namespace Game
         /// <c>damage &lt;target&gt; by &lt;n&gt; [&lt;type&gt;]</c> (Task 9 F2): one actor takes one
         /// typed hit. The victim's <c>&lt;Type&gt;Resist</c> takes its percentage off first, then the
         /// number runs the usual armour \u2192 shield \u2192 health pipeline
-        /// (<see cref="DamageTypes.Apply"/>), so a fireball, a sword and a poison tick need no
-        /// sheet-side arithmetic. A <c>"damage"</c> message still reaches the victim afterwards,
+        /// (<see cref="DamageTypes.Apply(EventVariables, object, double, string, double)"/>), so a fireball,
+        /// a sword and a poison tick need no sheet-side arithmetic. The hitter's own crit, pierce and
+        /// leech are spent by <see cref="Combat.Apply(EventVariables, object, object, double, string)"/>
+        /// before the victim's resistance sees the number. A <c>"damage"</c> message still reaches the
+        /// victim afterwards,
         /// so its effects, i-frames and <c>other's damage</c> reads behave exactly as they do for a
         /// projectile hit. There is no matchup-table gate here, the same as the splash
         /// <c>damage area</c> has always had \u2014 a sheet that wants one writes `me can attack`.
@@ -3924,7 +3929,9 @@ namespace Game
             EventRuntime runtime = context.Runtime;
             if (runtime == null || amount <= 0)
                 return;
-            DamageTypes.Apply(runtime.Variables, victim, amount, type);
+            // The hitter is the attacker: its `CritChance` / `<Type>Pierce` / `LifeLeech` are
+            // spent here (Task 37 F13), and the answer carries what happened for a sheet or HUD.
+            Combat.Apply(runtime.Variables, context.Me, victim, amount, type);
             runtime.RaisePush(victim, new PushSignal
             {
                 Kind = TriggerKind.Message,

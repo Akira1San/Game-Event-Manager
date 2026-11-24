@@ -1,4 +1,5 @@
 using Game;
+using System.IO;
 using System.Text;
 using System.Text.Json;
 
@@ -894,6 +895,217 @@ if (rpgDropRoll != null)
                      (rpgStatsBefore[rolledStat.Stat] + rolledStat.Value)) > 1e-9)
             rpgStatsLanded = false;
 Check(rpgStatsLanded, "every rolled stat lands on the player exactly once");
+// ------------------------------------------------------------------
+// Task 37 F13: crit, penetration and life leech in the damage path
+// ------------------------------------------------------------------
+var combat = new EventVariables();
+object target = new object();
+combat.SetLocal(target, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(target, "Health", ValueBox.OfNumber(100));
+
+var plainHit = Combat.Apply(combat, null, target, 20, "steel", 0);
+Check(!plainHit.Critical && Math.Abs(plainHit.Result.HealthLost - 20) < 1e-9,
+    "a hit with no attacker spends nothing extra: 20 steel takes 20 health");
+
+object combatHero = new object();
+combat.SetLocal(combatHero, "CritChance", ValueBox.OfNumber(50));
+var noCritHit = Combat.Apply(combat, combatHero, target, 20, "steel", 0.75);
+var critHit = Combat.Apply(combat, combatHero, target, 20, "steel", 0.25);
+Check(!noCritHit.Critical && Math.Abs(noCritHit.Result.HealthLost - 20) < 1e-9 &&
+      critHit.Critical && Math.Abs(critHit.Result.HealthLost - 40) < 1e-9,
+    "`CritChance 50` doubles the hit when the roll is under 50 and leaves it alone above it");
+
+combat.SetLocal(target, "Health", ValueBox.OfNumber(100));
+combat.SetGlobal("CritMultiplier", ValueBox.OfNumber(3));
+var tripleHit = Combat.Apply(combat, combatHero, target, 20, "steel", 0.1);
+Check(tripleHit.Critical && Math.Abs(tripleHit.Amount - 60) < 1e-9 &&
+      Math.Abs(tripleHit.Result.HealthLost - 60) < 1e-9,
+    "the global `CritMultiplier` decides the crit's size (3 here), and the crit is the number the victim meets");
+combat.SetGlobal("CritMultiplier", ValueBox.OfNumber(2));
+Check(Math.Abs(Combat.CritMultiplierOf(combat, null) - 2) < 1e-9,
+    "a crit multiplies by 2 when nothing sets `CritMultiplier`");
+
+object fireVictim = new object();
+combat.SetLocal(fireVictim, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(fireVictim, "Health", ValueBox.OfNumber(100));
+combat.SetLocal(fireVictim, "FireResist", ValueBox.OfNumber(50));
+object piercer = new object();
+combat.SetLocal(piercer, "FirePierce", ValueBox.OfNumber(25));
+var ordinaryFire = Combat.Apply(combat, null, fireVictim, 20, "fire", 0);
+var piercedFire = Combat.Apply(combat, piercer, fireVictim, 20, "fire", 0);
+Check(Math.Abs(ordinaryFire.Result.HealthLost - 10) < 1e-9 &&
+      Math.Abs(piercedFire.Result.HealthLost - 15) < 1e-9,
+    "`FirePierce 25` shaves 25 points off `FireResist 50`, so 20 fire lands 15 instead of 10");
+
+combat.SetLocal(fireVictim, "AllResist", ValueBox.OfNumber(30));
+var piercedGeneral = Combat.Apply(combat, piercer, fireVictim, 20, "fire", 0);
+Check(Math.Abs(DamageTypes.ResistOf(combat, fireVictim, "fire", 25) - 55) < 1e-9 &&
+      Math.Abs(piercedGeneral.Result.HealthLost - 9) < 1e-9,
+    "pierce comes off the type's own resist, never off `AllResist` (50-25+30 = 55, so 20 fire lands 9)");
+Check(DamageTypes.PierceStat("fire") == "FirePierce" && DamageTypes.PierceStat("Cold") == "ColdPierce" &&
+      DamageTypes.PierceStat("") == "",
+    "every damage type has a pierce stat name (`fire` becomes `FirePierce`)");
+
+object leechVictim = new object();
+combat.SetLocal(leechVictim, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(leechVictim, "Health", ValueBox.OfNumber(100));
+object leechHero = new object();
+combat.SetLocal(leechHero, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(leechHero, "Health", ValueBox.OfNumber(50));
+combat.SetLocal(leechHero, "LifeLeech", ValueBox.OfNumber(50));
+var leechHit = Combat.Apply(combat, leechHero, leechVictim, 20, "steel", 0);
+Check(Math.Abs(leechHit.Result.HealthLost - 20) < 1e-9 && Math.Abs(leechHit.Leached - 10) < 1e-9 &&
+      Math.Abs(HealthManager.Read(combat, leechHero, "Health") - 60) < 1e-9,
+    "`LifeLeech 50` heals back half of the 20 health the victim actually lost");
+
+object armoredVictim = new object();
+combat.SetLocal(armoredVictim, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(armoredVictim, "Health", ValueBox.OfNumber(100));
+combat.SetLocal(armoredVictim, "Armor", ValueBox.OfNumber(100));
+object absorbedHero = new object();
+combat.SetLocal(absorbedHero, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(absorbedHero, "Health", ValueBox.OfNumber(50));
+combat.SetLocal(absorbedHero, "LifeLeech", ValueBox.OfNumber(50));
+var absorbedHit = Combat.Apply(combat, absorbedHero, armoredVictim, 20, "steel", 0);
+Check(Math.Abs(absorbedHit.Result.HealthLost) < 1e-9 && Math.Abs(absorbedHit.Leached) < 1e-9 &&
+      Math.Abs(HealthManager.Read(combat, absorbedHero, "Health") - 50) < 1e-9,
+    "a fully absorbed hit leeches nothing — leech is a share of real health lost");
+
+// A hit on itself is not a hit between two creatures: crit and leech stay out of it, so a
+// leeching hero cannot heal from a burn ticking on `me` or a storm catching its own caster.
+object selfVictim = new object();
+combat.SetLocal(selfVictim, "MaxHealth", ValueBox.OfNumber(100));
+combat.SetLocal(selfVictim, "Health", ValueBox.OfNumber(50));
+combat.SetLocal(selfVictim, "CritChance", ValueBox.OfNumber(100));
+combat.SetLocal(selfVictim, "LifeLeech", ValueBox.OfNumber(50));
+var selfHit = Combat.Apply(combat, selfVictim, selfVictim, 20, "steel", 0);
+Check(!selfHit.Critical && Math.Abs(selfHit.Amount - 20) < 1e-9 &&
+      Math.Abs(selfHit.Result.HealthLost - 20) < 1e-9 && Math.Abs(selfHit.Leached) < 1e-9 &&
+      Math.Abs(HealthManager.Read(combat, selfVictim, "Health") - 30) < 1e-9,
+    "a hit on itself skips crit and leech (`CritChance 100`, `LifeLeech 50`): the hero just loses the 20");
+
+// The scene's own three sheets, parsed from disk: a syntax error in the RPG_Temp slice fails
+// here instead of only showing up as a console warning when the scene is played.
+foreach (string sheetName in new[] { "Game_rpg", "hero_rpg", "enemy_rpg" })
+{
+    ProgramFile rpgTempSheet = new EventParser().Parse(File.ReadAllText($"Source/Game/GameFiles/{sheetName}.events"));
+    Check(rpgTempSheet.Events.Count > 0 && rpgTempSheet.Events[0].Body.Count > 0,
+        $"the RPG_Temp sheet `{sheetName}.events` parses");
+}
+
+// ------------------------------------------------------------------
+// Task 37 F14: a rolled item keeps its affixes across a save and a reload
+// ------------------------------------------------------------------
+var itemSaveWorld = new FakeWorld();
+var itemSaveRuntime = FreshEngine(itemSaveWorld);
+var itemSaveHero = new FakeActor("Hero");
+var f14WornRing = new FakeActor("Fiery Ring");
+var f14WornCharm = new FakeActor("Strong Charm");
+var f14CarriedRing = new FakeActor("Mana Ring");
+foreach (FakeActor item in new[] { itemSaveHero, f14WornRing, f14WornCharm, f14CarriedRing })
+    itemSaveWorld.AddActor(item);
+itemSaveRuntime.AddSheet(itemSaveHero, parser.Parse("when game starts\n  set Ready to 1\n"), "Hero");
+HealthManager.Set(itemSaveRuntime.Variables, itemSaveHero, "MaxHealth", 100);
+HealthManager.Set(itemSaveRuntime.Variables, itemSaveHero, "Health", 100);
+itemSaveRuntime.Levels.Resume("Level1", 1, 0, 0, itemSaveRuntime.Variables);
+
+var wornRingRoll = new ItemRoll { Base = "Ring", Rarity = "Rare", ItemLevel = 12, DisplayName = "Fiery Ring" };
+wornRingRoll.Stats.Add(new ItemStat("FireResist", 10));
+wornRingRoll.AffixNames.Add("Fiery");
+var wornCharmRoll = new ItemRoll { Base = "Charm", Rarity = "Magic", ItemLevel = 6, DisplayName = "Strong Charm" };
+wornCharmRoll.Stats.Add(new ItemStat("Strength", 4));
+var carriedRingRoll = new ItemRoll { Base = "Ring", Rarity = "Magic", ItemLevel = 3, DisplayName = "Mana Ring" };
+carriedRingRoll.Stats.Add(new ItemStat("MaxMana", 20));
+
+itemSaveRuntime.Affixes.Stamp(f14WornRing, wornRingRoll);
+itemSaveRuntime.BagAdd(itemSaveHero, "Ring", f14WornRing);
+itemSaveRuntime.EquipFromBag(itemSaveHero, "Ring");
+itemSaveRuntime.Affixes.Stamp(f14WornCharm, wornCharmRoll);
+itemSaveRuntime.BagAdd(itemSaveHero, "Charm", f14WornCharm);
+itemSaveRuntime.EquipFromBag(itemSaveHero, "Charm");
+itemSaveRuntime.Affixes.Stamp(f14CarriedRing, carriedRingRoll);
+itemSaveRuntime.BagAdd(itemSaveHero, "Ring", f14CarriedRing);
+
+SaveData itemSave = SaveSnapshot.Capture(itemSaveRuntime, new SaveScene { Name = "Level1" });
+SaveActor savedItemHero = null;
+foreach (SaveActor entry in itemSave.Actors)
+    if (entry.Actor == "Hero")
+        savedItemHero = entry;
+Check(itemSave.Items.Count == 3 && itemSave.Items[0].Actor == "Fiery Ring" &&
+      itemSave.Items[1].Actor == "Mana Ring" && itemSave.Items[2].Actor == "Strong Charm",
+    "a save keeps one record per rolled item, sorted by actor name");
+SaveItemRoll savedWornRing = itemSave.Items[0];
+Check(savedWornRing.Base == "Ring" && savedWornRing.Rarity == "Rare" &&
+      savedWornRing.ItemLevel == 12 && savedWornRing.DisplayName == "Fiery Ring" &&
+      savedWornRing.Stats.Count == 1 && savedWornRing.Stats[0].Stat == "FireResist" &&
+      Math.Abs(savedWornRing.Stats[0].Value - 10) < 1e-9 &&
+      savedWornRing.Affixes.Count == 1 && savedWornRing.Affixes[0] == "Fiery",
+    "a roll record keeps its base, rarity, item level, display name, stats and affixes");
+Check(savedWornRing.WornBy == "Hero" && savedWornRing.WornName == "Ring",
+    "a worn item records who wore it and under which bag name");
+Check(savedItemHero != null &&
+      savedItemHero.Variables.Exists(v => v.Name == "FireResist" && Math.Abs(v.Number - 10) < 1e-9) &&
+      savedItemHero.Variables.Exists(v => v.Name == "Strength" && Math.Abs(v.Number - 4) < 1e-9),
+    "the wearer's saved variables already carry the affix stats the items added");
+SaveBagEntry savedBagRing = savedItemHero?.Bag.Find(entry => entry.Thing == "Ring");
+Check(savedBagRing != null && savedBagRing.Count == 1 && savedBagRing.Instances.Count == 1 &&
+      savedBagRing.Instances[0] == "Mana Ring",
+    "a bag entry names the carried instance, so the rolled ring in the bag comes back as itself");
+
+string firstItemSave = SaveFile.Serialize(itemSave);
+
+// A load into a fresh world with fresh actors of the same names: the scene reload brings new
+// instances, and the save has to give each its own roll without re-applying the stats.
+var itemLoadWorld = new FakeWorld();
+var itemLoadRuntime = FreshEngine(itemLoadWorld);
+var itemLoadHero = new FakeActor("Hero");
+var itemLoadRing = new FakeActor("Fiery Ring");
+var itemLoadCharm = new FakeActor("Strong Charm");
+var itemLoadCarriedRing = new FakeActor("Mana Ring");
+foreach (FakeActor item in new[] { itemLoadHero, itemLoadRing, itemLoadCharm, itemLoadCarriedRing })
+    itemLoadWorld.AddActor(item);
+var itemLookup = new Dictionary<string, object>
+{
+    ["Hero"] = itemLoadHero,
+    ["Fiery Ring"] = itemLoadRing,
+    ["Strong Charm"] = itemLoadCharm,
+    ["Mana Ring"] = itemLoadCarriedRing,
+};
+bool itemSceneReloaded = false;
+bool itemLoaded = SaveSnapshot.Load(itemLoadRuntime, itemSave,
+    name =>
+    {
+        itemSceneReloaded = true;
+        itemLoadRuntime.AddSheet(itemLoadHero, parser.Parse("when game starts\n  set Ready to 1\n"), "Hero");
+        return name == "Level1";
+    },
+    null, null,
+    name => itemLookup.TryGetValue(name, out object found) ? found : null);
+Check(itemLoaded && itemSceneReloaded, "a save with rolled items loads after the scene reloads");
+Check(Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "FireResist").AsNumber() - 10) < 1e-9 &&
+      Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "Strength").AsNumber() - 4) < 1e-9,
+    "restoring a worn roll does not double its stats (10 fire resist and 4 strength, not 20 and 8)");
+Check(itemLoadRuntime.Affixes.HasRoll(itemLoadRing) && itemLoadRuntime.Affixes.HasRoll(itemLoadCharm) &&
+      itemLoadRuntime.Affixes.HasRoll(itemLoadCarriedRing),
+    "every rolled instance gets its own roll back");
+Check(ReferenceEquals(itemLoadRuntime.Affixes.WornActor(itemLoadHero, "Ring"), itemLoadRing) &&
+      ReferenceEquals(itemLoadRuntime.Affixes.WearerOf(itemLoadCharm), itemLoadHero),
+    "a worn item is still worn by the same actor, keyed by the restored instance");
+Check(itemLoadRuntime.BagCount(itemLoadHero, "Ring") == 1,
+    "the carried ring is back in the bag exactly once");
+
+string secondItemSave = SaveFile.Serialize(SaveSnapshot.Capture(itemLoadRuntime, new SaveScene { Name = "Level1" }));
+Check(firstItemSave == secondItemSave, "save -> load -> save is byte-stable for worn and carried rolled items");
+
+Check(itemLoadRuntime.TakeBagItem(itemLoadHero, "Ring", out object itemLoadTaken) &&
+      ReferenceEquals(itemLoadTaken, itemLoadCarriedRing),
+    "taking the carried ring out of the bag returns the rolled instance, not just an actor called Ring");
+itemLoadRuntime.UnequipItem(itemLoadHero, "Ring");
+itemLoadRuntime.UnequipItem(itemLoadHero, "Charm");
+Check(Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "FireResist").AsNumber()) < 1e-9 &&
+      Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "Strength").AsNumber()) < 1e-9,
+    "unequipping a restored ring takes back exactly what its roll added (back to 0, never below)");
+
 EnemyTypes.LoadData(null);
     }
 }

@@ -2058,11 +2058,143 @@ brackets.
       -> **2771 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc warnings).
       Word book + `keywords.html` note that `my AllResist` meets every typed hit; no new word.
 
-**Blocked / later (do not start from this list):** damage numbers and hit feedback (needs F2);
-crit/leech/penetration behavior (needs F2); save/load of rolled items — `ItemAffixes` is in-memory
-and actor-keyed while `save stats` stores globals (belongs with the save/load task); cast time /
+- [x] **F13 — Spend crit / leech / pierce in the damage path (C#, medium) [E4, F2, F12].** F12
+      stores `CritChance`, `LifeLeech` and `FirePierce` beside `AllResist`, and only `AllResist` has
+      a consumer (`DamageTypes.ResistOf`), so a rare sword's crit chance is a number nobody reads;
+      pierce is also one name today, so a cold/poison counterpart is a new name plus the same
+      reader. Add a hit result that
+      carries both the attacker and the victim (a richer `DamageTypes` answer, or a new
+      `Runtime/CombatHit.cs` with `Apply` kept as the wrapper callers use today), spend the
+      attacker's stats at the two places that already hold `context.Me` in `FlaxActions`
+      (`DamageTarget` / `ApplyTypedDamage` around 3865 and 3927, and the `damage area` loop), and
+      let the leech come back as health the victim actually lost (`HealthManager.DamageResult`)
+      rather than the number asked for. Crit must draw from the seeded `Rng.NextDouble()` in
+      `ValueEvaluator` so the suite stays deterministic. Document one honest boundary: the
+      `"damage"` message path (`TK_Bullet.events`, `add -my damage to Health`) never enters
+      `DamageTypes`, so spending applies to the `damage` / `damage area` words only.
+      **Risk: medium.** One choke point, but it changes what every existing typed hit does as soon
+      as an author grants pierce or crit, and the `AllResist` interplay (`ResistOf` currently sums
+      and clamps) has to decide whether pierce comes off the type's own resist or off the sum —
+      getting it backwards makes a general-resist tank immune to a pierce stat meant to counter it.
+      Seeded crit is easy to test but easy to make flaky if any test forgets to seed.
+      **Decisions taken (the proposed defaults, now implemented — say the word to change one):**
+      (a) crit multiplier — a global `CritMultiplier` (a new stat name) defaulting to 2, with the
+      attacker's own `my CritMultiplier` winning when it sets one; (b) pierce — flat points off that type's
+      own resist, not off `AllResist`; (c) leech — a percentage of health *actually* lost after armor and shield, so a
+      fully absorbed hit leeches nothing.
+      Done-when: a `CritChance 100` sword crits for exactly the multiplier, a `FirePierce 25`
+      weapon punches through a `FireResist 50` zombie that shrugs off an ordinary fire hit, a
+      `LifeLeech` weapon returns a proportional slice of real health lost (nothing on an absorbed
+      hit), and none of it changes a sheet that rolls no such stats.
+      *Landed 2026-11-24.* New engine-free `Runtime/CombatHit.cs`: `CombatHit` (`Requested`,
+      `Amount`, `Critical`, `Leached`, `Result`) and `Combat.Apply(variables, attacker, victim,
+      amount, type)`, plus an overload that takes the crit roll so the suite is deterministic (the
+      default draws the seeded `Rng.NextDouble()`). The crit multiplies the request *before* the
+      victim's resistance sees it, so a crit is double the number that hits the resist, never a
+      bypass. Pierce is `DamageTypes.PierceStat(type)` (`FirePierce`) spent by the new
+      `ResistOf` / `Mitigate` / `Apply` overloads as flat points off the victim's own
+      `<Type>Resist` **before** `AllResist` is added — a general-resist tank still resists
+      (50-25+30 = 55, so 20 fire lands 9) and pierce cannot turn a hit into healing. Leech heals the
+      attacker a percentage of `DamageResult.HealthLost` — real health taken after armour and shield —
+      through `HealthManager.Add`, so it clamps at `MaxHealth` and a fully absorbed hit returns
+      nothing; `CombatHit.Leached` records what the attacker actually gained, not what it asked for.
+      A hit whose attacker and victim are the same object — a burn ticking on `me`, a storm catching
+      its own caster — skips crit and leech entirely, so a leeching hero never heals from damage it
+      deals to itself; pierce still applies, because the hit is still typed and still meets the
+      caster's own resistance.
+      Both damage words call it (`FlaxActions.ApplyTypedDamage` and the `damage area` loop, where the
+      caster is the attacker, so a splash spends its stats per victim), and every word/path that had
+      no attacker — the old `DamageTypes.Apply(variables, victim, amount, type)` wrapper — behaves
+      exactly as before. The `"damage"` message path (`TK_Bullet.events`,
+      `add -my damage to Health`) still never enters `DamageTypes`, so none of this spending applies
+      to it; both files say so. 13 new checks (no-attacker baseline, `CritChance 50` doubling under
+      the roll and not over it, the global `CritMultiplier 3`, the default 2, `FirePierce 25`
+      shaving `FireResist 50` from 10 to 15 damage, pierce sparing `AllResist`, `PierceStat` naming,
+      `LifeLeech 50` healing 10 of 20 real health, the fully-absorbed zero, a self-hit spending
+      neither crit nor leech, and the three new
+      RPG_Temp sheets parsing from disk) -> **2784 passed, 0 failed**; Game module build 0 errors
+      (14 pre-existing doc warnings).
+      *The scene it is played in:* `Content/scenes/RPG_Temp.scene` got EventSheet components for its
+      existing `Player` and `Enemy` actors pointing at new, private sheets — `hero_rpg.events`
+      (`CritChance 50`, `LifeLeech 30`, `FirePierce 25`, Q = 20 fire, E = 20 steel) and
+      `enemy_rpg.events` (`FireResist 50`, `AllResist 10`, a 6-steel poke every 3 seconds) — plus
+      `Game_rpg.events`, the scene's own global sheet (`set game file to "Game_rpg"`, so `Game.events`'
+      menu state machine is swapped out and the run starts in play). None of the three is shared with
+      another scene: `Hero.events` is the shipped adventure hero and stays untouched (the name was
+      deliberately kept to `hero_rpg` after a case-insensitive-filename collision proved the point).
+      Two sheet-level traps found while writing them: a bare `set Kills to 0` is read as the level
+      statistic `kills <type>` (the parser takes `to` for the type), so the counter is `EnemyKills`;
+      and `when <actor> dies` is not a trigger shape the parser accepts, so the enemy's own
+      `when my Health becomes 0` raises the counter instead.
+- [x] **F14 — Save/load of rolled items (C#, medium-high) [E5, save/load].** `ItemAffixes` keeps its
+      rolls in memory keyed by item actor, and `save stats` stores globals only, so a reloaded save
+      loses every rolled ring's affixes (and F9/F11 make that worse: two same-named rings are
+      distinct instances with different rolls). Add `Runtime/SaveItems.cs` with a `SaveItemRoll`
+      mirror, extend the actor record so a bag entry can name the rolled instance it came from
+      (`SaveBagEntry` holds `thing` + `count` today, while `bagItems` in `EventRuntime` already
+      keeps the ordered instance actors), and restore through `SaveSnapshot.Load` after spawns and
+      actors so the instances exist before their rolls are attached.
+      **Risk: medium-high — the double-count trap.** A saved per-actor local already contains the
+      affix stats that were applied, so restoring a roll must record the application *without*
+      re-adding the stats, or every affix doubles on load. An equip/unequip after load must still
+      subtract exactly once, and a save round-trip must not renumber or re-roll instances.
+      **Open decisions (need your Go):** keep `SchemaVersion = 1` and make the change purely
+      additive (a missing roll list means "no rolls", old saves still load), or bump to 2.
+      Done-when: save → load → save is byte-stable for a character wearing two differently rolled
+      rings and carrying a third, every stat is identical across the round trip (not doubled), and
+      unequipping a restored ring takes back exactly what the roll added.
+      **Decisions taken (the proposed additive option — say the word to change one):** (a)
+      `SchemaVersion` stays 1; the two new sections (`items`, and each bag entry's `instances`) are
+      optional, so a save that predates them simply has no rolls. (b) A roll is identified by its
+      item actor's name, the same identity the spawned/actor records already use, rather than by a
+      new renumbering scheme — a round trip cannot rename an instance. (c) The worn record is
+      rebuilt from the roll with `ItemAffixes.RestoreApplication`, which changes no variables, so
+      the saved locals remain the only copy of the affix stats.
+      *Landed 2026-11-24.* New engine-free `Runtime/SaveItems.cs`: `SaveItemRoll` / `SaveItemStat`
+      mirror `ItemRoll` and add `wornBy` / `wornName`; `SaveItems.Capture` lists every stamped roll
+      sorted by actor name; `SaveItems.Restore` re-stamps each live instance and records a worn one
+      without re-adding its stats. `SaveFile.cs` gained `SaveData.Items` and
+      `SaveBagEntry.Instances` (both defaulted, so older files load unchanged and
+      `EnsureSections` repairs partial ones), `SaveItems.Restore` runs last in `SaveSnapshot.Load`
+      after the scene, the globals, the spawned roots and the actor records, and `SaveSnapshot.Load`
+      clears the old runtime's rolls and applications first (a reloaded scene brings fresh item
+      actors, and a stale application would be subtracted by the next unequip). `SaveActors`
+      writes and restores the carried instances through new `EventRuntime.BagInstances` /
+      `RegisterBagItem` (registering never increments a count), so `equip Ring 2` after a load wears
+      the ring the player actually picked up. `ItemAffixes` gained `AllRolls`, `WornNameOf`,
+      `RestoreApplication` and `Clear`. 13 new checks (one record per item sorted by name, a roll
+      record's base/rarity/level/display name/stats/affixes surviving, the wearer and bag name on a
+      worn record, the wearer's saved variables already holding the affix stats, a bag entry naming
+      its instance, a load into fresh actors, stats not doubled, every roll reattached, the worn
+      instance identity, the carried count, save → load → save byte-stable, taking the carried ring
+      returning the rolled instance, and unequipping a restored ring taking back exactly its roll)
+      -> **2797 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc warnings). Word
+      book + `keywords.html`: `save game` / `load game` now say rolled items keep their own affixes.
+      No new word. Editor play-check still owed: drop two rings, save, load, unequip one.
+- [ ] **F15 — Damage numbers / hit feedback (C#, medium-high) [E4, Task 27 HUD].** Consumes F13's hit
+      result and paints the number a hit produced. There is no world-space text in the bridge today
+      (no `TextRenderer`/`Font` use, and no runtime GUI-control creation), so the model has to be
+      separate from the painter: a pure "a hit of N at this spot" list that `Step(float)` in
+      `FlaxActions` (line 433) ages and drives into an authored label pool via
+      `FindControl`/`SetControl`, with screen placement following the `MarqueeView` precedent
+      (`Camera.ProjectPoint`). Numbers come from an authored `.events` file, not from code. Do the
+      work only after F13, since there is nothing to show until the hit result exists.
+      **Risk: medium-high.** The authored-canvas dependency means the kit cannot verify it alone -
+      it needs an editor play-check with labels placed in a real scene - and a per-hit per-tick
+      painter is where churn shows up (the F7 follow-up already found a label being rewritten 60x/s,
+      so reuse the same "write only when the text changes" rule).
+      **Open decisions (need your Go):** an authored label pool driven automatically by the engine
+      with one toggle, or a per-spell opt-in; and whether the number shown is the mitigated amount
+      (what the victim lost) or the raw request.
+      Done-when: a hit pops the authored label with the right number over the victim, it fades on
+      its own without leaking labels, and a sheet that turns the toggle off paints nothing.
+
+**Blocked / later (do not start from this list):** cast time /
 channel / interrupt, spell schools and spellbooks (nothing in the kit needs them yet); ground-
-targeted spells (`aim`), which need a point value first.
+targeted spells (`aim`), which need a point value first. F13–F15 above now carry the three RPG
+follow-ons this list used to hold (crit/leech/pierce, save/load of rolled items, damage numbers);
+the order is F13 → F14 → F15 — F13 is the foundation the other two consume, F14 is an independent
+correctness hole that must not wait on it, and F15 needs F13 plus authored content.
 
 **Where E3/E7 meet the combat primitives (decided 2026-11-16):** §Parts is the *primitives*
 (`put "x" on cooldown`, `damage <target> by <n> <type>`, `spawn item from "<table>"`); E3/E7

@@ -1726,7 +1726,35 @@ window around a broken runtime.
   `AllResist` is spent by `DamageTypes.ResistOf`, which adds it to the type's own `<Type>Resist` and
   clamps the sum to 0..100, so cheap general resist works against every element and untyped damage
   still meets none; `FirePierce`, `CritChance` and `LifeLeech` are applied to the wearer as ordinary
-  `my` values now and the damage path that spends them belongs with Task 9 F2.
+  `my` values, and since Task 37 F13 the damage path spends all three.
+
+- **The attacker's stats are spent in one place (Task 37 F13):** `Runtime/CombatHit.cs` holds
+  `CombatHit` and `Combat.Apply`, so the `damage` and `damage area` words spend crit, pierce and
+  leech identically and the victim-side rules stay in `DamageTypes`. The order is the design: the
+  crit multiplies the request first (a crit is double the number that meets the resistance, not a
+  bypass), then the attacker's `<Type>Pierce` shaves the victim's *own* `<Type>Resist` — never
+  `AllResist`, because general resist is general — and only the remainder is what the resistance,
+  armour, shield and health see. Leech is a share of `DamageResult.HealthLost`, real health taken,
+  so armour and shield eat the leech too, healed back through `HealthManager.Add`, which clamps at
+  `MaxHealth`. Defaults: the multiplier is the attacker's `my CritMultiplier`, else the global
+  `CritMultiplier`, else 2. When the attacker and the victim are the same actor — a burn ticking on
+  `me`, a storm catching its own caster — crit and leech are skipped, because they are the reward
+  for hurting someone else and a leeching hero must not heal itself; pierce still applies, since
+  the typed hit still meets the caster's own resistance. A `"damage"` message still bypasses all of it: a bullet sheet
+  subtracting `my damage` is the sheet's own arithmetic, not the engine's.
+
+- **A rolled item is saved by instance, and a restored roll is recorded rather than re-added
+  (Task 37 F14):** `ItemAffixes` keys rolls by the item actor, which a save cannot write, so
+  `SaveItemRoll` (`Runtime/SaveItems.cs`) names the instance instead and keeps the roll's base,
+  rarity, item level, display name, stats, affixes, and — for a worn item — its wearer and the bag
+  name it went on under. `SaveBagEntry.Instances` names the carried instances in pickup order, so
+  a rolled ring in the bag comes back as itself and `equip Ring 2` still picks the right one. The
+  restore runs last in `SaveSnapshot.Load` (after the scene, the globals, the spawned roots and
+  the actor records), because the item actors have to exist first and the wearer's saved variables
+  already contain the stats the affixes added: `ItemAffixes.RestoreApplication` rebuilds the worn
+  record from the roll without touching the variables, so a load never doubles an affix and the
+  next unequip subtracts exactly what the roll says. The section is additive, so `SchemaVersion`
+  stays 1: a save without `items` or `instances` simply has no rolls, exactly like an old save.
 
 ## 10. The one-paragraph pitch
 

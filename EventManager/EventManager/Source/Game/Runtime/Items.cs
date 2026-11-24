@@ -52,10 +52,10 @@ namespace Game
     /// a spelling guard: an affix whose stat is not here is skipped with a warning instead of
     /// quietly creating a variable nothing ever reads. Add a name here before using it in data.
     ///
-    /// The last four groups are the Task 37 F12 depth names: <c>AllResist</c> is spent by
-    /// <see cref="DamageTypes.ResistOf"/>; <c>FirePierce</c>, <c>CritChance</c> and <c>LifeLeech</c>
-    /// are applied to the wearer as ordinary `my` values so a sheet can gate on them, and the
-    /// damage path that spends them arrives with Task 9 F2.
+    /// The last four groups are the Task 37 F12 depth names, and all four are spent now: <c>AllResist</c>
+    /// by <see cref="DamageTypes.ResistOf(EventVariables, object, string)"/>, and <c>FirePierce</c>,
+    /// <c>CritChance</c> and <c>LifeLeech</c> by <see cref="Combat"/> when a `damage` word lands
+    /// (Task 37 F13). They are ordinary `my` values too, so a sheet can gate on them.
     /// </summary>
     public static class ItemStats
     {
@@ -611,16 +611,67 @@ namespace Game
             }
 
             var record = new WornItem { Item = item, Wearer = wearer, Name = name ?? "" };
-            foreach (ItemStat stat in roll.Stats)
+            record.Stats = RollStatsOf(roll);
+            foreach (ItemStat stat in record.Stats)
             {
-                if (string.IsNullOrEmpty(stat.Stat) || stat.Value == 0)
-                    continue;
                 double current = variables.GetLocal(wearer, stat.Stat).AsNumber();
                 variables.SetLocal(wearer, stat.Stat, ValueBox.OfNumber(current + stat.Value));
-                record.Stats.Add(new ItemStat(stat.Stat, stat.Value));
             }
             applied.Add(record);
             return true;
+        }
+
+        /// <summary>
+        /// Registers that this item is worn **without** putting its stats on the wearer again
+        /// (Task 37 F14). A loaded save already restored the per-object variables, which carry the
+        /// affix stats the item added before the save; writing them a second time would double
+        /// every affix, so the record is rebuilt from the roll and the numbers are left alone.
+        /// An unequip after the load then subtracts exactly what the roll says, once.
+        /// </summary>
+        public bool RestoreApplication(object wearer, string name, object item)
+        {
+            if (wearer == null || item == null)
+                return false;
+            if (!rolls.TryGetValue(item, out ItemRoll roll))
+                return false;
+
+            WornItem existing = FindByItem(item);
+            if (existing != null)
+            {
+                if (ReferenceEquals(existing.Wearer, wearer))
+                    return true;
+                applied.Remove(existing);
+            }
+
+            var record = new WornItem { Item = item, Wearer = wearer, Name = name ?? "" };
+            record.Stats = RollStatsOf(roll);
+            applied.Add(record);
+            return true;
+        }
+
+        /// <summary>The bag name a worn item was put on under, or "" — the name `unequip` matches.</summary>
+        public string WornNameOf(object item)
+        {
+            WornItem record = FindByItem(item);
+            return record == null ? "" : record.Name;
+        }
+
+        /// <summary>Every item actor that carries a roll, in the order it was stamped — what a
+        /// save copies (Task 37 F14).</summary>
+        public List<KeyValuePair<object, ItemRoll>> AllRolls()
+        {
+            return new List<KeyValuePair<object, ItemRoll>>(rolls);
+        }
+
+        /// <summary>
+        /// Forgets every roll and every application, for a load that replaces the world (Task 37
+        /// F14). The reloaded scene brings fresh item actors, so records keyed by the old ones are
+        /// dead weight — and a stale application would be subtracted by the next unequip.
+        /// </summary>
+        public void Clear()
+        {
+            rolls.Clear();
+            applied.Clear();
         }
 
         /// <summary>
@@ -713,6 +764,20 @@ namespace Game
                     string.Equals(record.Name, wanted, System.StringComparison.OrdinalIgnoreCase))
                     return record;
             return null;
+        }
+
+        private static List<ItemStat> RollStatsOf(ItemRoll roll)
+        {
+            var stats = new List<ItemStat>();
+            if (roll == null)
+                return stats;
+            foreach (ItemStat stat in roll.Stats)
+            {
+                if (string.IsNullOrEmpty(stat.Stat) || stat.Value == 0)
+                    continue;
+                stats.Add(new ItemStat(stat.Stat, stat.Value));
+            }
+            return stats;
         }
 
         private static void Subtract(EventVariables variables, WornItem record)

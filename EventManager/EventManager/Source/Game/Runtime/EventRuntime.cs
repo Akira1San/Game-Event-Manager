@@ -1598,6 +1598,45 @@ namespace Game
         }
 
         /// <summary>
+        /// The actors carried under one bag name, in pickup order, as the names a save writes and
+        /// a load resolves (Task 37 F14). Only the instances are named; the count stays with the
+        /// bag itself.
+        /// </summary>
+        public IEnumerable<string> BagInstances(object owner, string thing)
+        {
+            if (!bagItems.TryGetValue(owner, out var carried) ||
+                !carried.TryGetValue(thing, out var list) || list.Count == 0)
+                return Array.Empty<string>();
+            var names = new List<string>();
+            foreach (object item in list)
+                names.Add(NameOfActor(item));
+            return names;
+        }
+
+        /// <summary>
+        /// Puts one carried instance back under a bag name without touching the count, which the
+        /// save restored from its own stack record (Task 37 F14). Unlike
+        /// <see cref="BagAdd(object, string, object)"/> this
+        /// is not a pickup: it must not increment anything.
+        /// </summary>
+        public void RegisterBagItem(object owner, string thing, object item)
+        {
+            if (owner == null || string.IsNullOrEmpty(thing) || item == null)
+                return;
+            if (!bagItems.TryGetValue(owner, out var carried))
+            {
+                carried = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+                bagItems[owner] = carried;
+            }
+            if (!carried.TryGetValue(thing, out var list))
+            {
+                list = new List<object>();
+                carried[thing] = list;
+            }
+            list.Add(item);
+        }
+
+        /// <summary>
         /// Takes one <paramref name="thing"/> out of the bag (count and carried instance), reporting
         /// whether the bag had one and which actor it came from. <c>equip</c> uses this so the
         /// wearer gets the stats of the ring that was actually picked up.

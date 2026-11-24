@@ -1,0 +1,19 @@
+# ---------------- enemy_rpg.events (RPG_Temp target: Task 37 F13) ----------------
+# The RPG test target, with its own sheet. It carries the victim-side defence the hero's
+# attacker-side stats meet: `FireResist 50` (which `FirePierce` shaves down) and `AllResist 10`
+# (which pierce must leave alone — it is the general defence, not a fire resist).
+
+when me appears
+  set my MaxHealth to 120
+  set my Health to 120
+  set my FireResist to 50
+  set my AllResist to 10
+  print "Enemy ready — FireResist 50, AllResist 10."
+
+# A slow steel poke back, so the hero's `LifeLeech` has health to win back between swings.
+when every 3 seconds
+  damage Player by 6 steel
+
+when my Health becomes 0
+  add 1 to EnemyKills
+  print "Enemy died."
