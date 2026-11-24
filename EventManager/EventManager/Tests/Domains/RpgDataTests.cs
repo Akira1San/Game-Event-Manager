@@ -1,0 +1,753 @@
+using Game;
+using System.Text;
+using System.Text.Json;
+
+// Spell, affix and loot tables, and the combined RPG run.
+partial class Program
+{
+    static void RunRpgDataTests()
+    {
+// ------------------------------------------------------------------
+// Task 9 E3: spell data table + `cast`
+// ------------------------------------------------------------------
+
+var castProg = parser.Parse("when every 0 seconds\n  cast \"Fireball\"\n");
+var castSpec = ActionWords.Parse(castProg.Events[0].Body[0].Words, null);
+Check(castSpec.Verb == ActionVerb.Cast && castSpec.Spell == "Fireball" && castSpec.Thing == "Fireball",
+    "`cast \"Fireball\"` parses to ActionVerb.Cast with its spell name");
+
+var castAtProg = parser.Parse("when every 0 seconds\n  cast \"Heal\" at player\n");
+var castAtSpec = ActionWords.Parse(castAtProg.Events[0].Body[0].Words, null);
+Check(castAtSpec.Verb == ActionVerb.Cast && castAtSpec.Spell == "Heal" && castAtSpec.To == "player",
+    "`cast \"Heal\" at player` carries the spell and the target");
+
+string castWarning = "";
+var bareCastProg = parser.Parse("when every 0 seconds\n  cast Fireball\n");
+var bareCastSpec = ActionWords.Parse(bareCastProg.Events[0].Body[0].Words, message => castWarning = message);
+Check(bareCastSpec.Verb == ActionVerb.Unknown && castWarning.Contains("quotes"),
+    "`cast` without a quoted spell name explains the quotes instead of guessing a target");
+
+Check(Array.Exists(WordRegistry.All, entry => entry.Word == "cast"),
+    "the word registry lists `cast` (docs, autocomplete and typo suggestions)");
+
+// The table: `<Spell><Field>` globals, exactly like weapon data.
+var spellParser = new EventParser();
+SpellData.LoadData(spellParser.Parse(@"when game starts
+  set FireballMana to 10
+  set FireballCooldown to 1.2
+  set FireballDamage to 20
+  set FireballBlast to 180
+  set FireballElement to ""fire""
+  set FireballBullet to ""Fireball""
+  set FireballSpeed to 420
+"));
+Check(SpellData.TryGet(null, "fireball", out SpellStats fireball) &&
+      fireball.Name == "Fireball" && fireball.Mana == 10 && Math.Abs(fireball.Cooldown - 1.2) < 1e-9 &&
+      fireball.Damage == 20 && fireball.Blast == 180 && fireball.Element == "fire" &&
+      fireball.Bullet == "Fireball" && fireball.Speed == 420,
+    "`<Spell><Field>` globals define a spell (casing-insensitive lookup)");
+Check(!SpellData.TryGet(null, "Banana", out _), "a spell nobody defined is not invented");
+Check(SpellData.KnownNames(null).Contains("Fireball"), "the unknown-spell help lists what the project has");
+
+// Cooldowns: per actor AND per spell, so two spells on one sheet are independent.
+var spellTimers = new Cooldowns();
+var mage = new FakeActor("Mage");
+spellTimers.Start(mage, "Fireball", 1.2);
+Check(!spellTimers.Ready(mage, "Fireball") &&
+      Math.Abs(spellTimers.Remaining(mage, "Fireball") - 1.2) < 1e-9,
+    "a started cooldown is live and reports the seconds left");
+Check(spellTimers.Ready(mage, "Heal"), "another spell on the same actor is still ready");
+spellTimers.Tick(1.3);
+Check(spellTimers.Ready(mage, "Fireball") && spellTimers.Completion(mage, "Fireball") == 1,
+    "the cooldown expires on its own, counting one completion");
+spellTimers.Start(mage, "Fireball", 1.2);
+spellTimers.Clear(mage);
+Check(spellTimers.Ready(mage, "Fireball") && spellTimers.Completion(mage, "Fireball") == 0,
+    "a destroyed actor's cooldowns are cleared, completions and all");
+
+// `my <Spell>Cooldown` is a computed readout (like `my Ammo`), never a stored live timer.
+var spellWorld = new FakeWorld();
+var spellMage = new FakeActor("Mage");
+spellWorld.AddActor(spellMage);
+var spellEngine = FreshEngine(spellWorld);
+spellEngine.AddSheet(spellMage, spellParser.Parse("when game starts\n  set Mana to 30\n"));
+spellEngine.Tick(0);
+spellEngine.Cooldowns.Start(spellMage, "Fireball", 1.2);
+var spellContext = new EventContext { Runtime = spellEngine, Variables = spellEngine.Variables, Me = spellMage };
+Check(Math.Abs(spellContext.ReadMy("FireballCooldown").AsNumber() - 1.2) < 1e-9 &&
+      Math.Abs(spellEngine.Cooldowns.Remaining(spellMage, "Fireball") - 1.2) < 1e-9,
+    "`my FireballCooldown` reads the exact countdown (Task 37 F7 follow-up)");
+Check(!spellEngine.Variables.HasLocal(spellMage, "FireballCooldown"),
+    "the cooldown readout is computed, not a mirrored variable");
+
+// The shipped data file defines the two spells the task names.
+var spellDataEvents = spellParser.Parse(File.ReadAllText("Source/Game/GameFiles/SpellData.events"));
+Check(spellDataEvents.Events.Count == 1, "SpellData.events parses (one `when game starts` block)");
+SpellData.LoadData(spellDataEvents);
+SpellData.TryGet(null, "Fireball", out SpellStats fileFireball);
+SpellData.TryGet(null, "Heal", out SpellStats fileHeal);
+Check(fileFireball != null && fileFireball.Mana == 10 && Math.Abs(fileFireball.Cooldown - 1.2) < 1e-9 &&
+      fileFireball.Bullet == "Fireball" && fileFireball.Element == "fire",
+    "the shipped SpellData.events defines Fireball's mana, cooldown and element");
+Check(fileHeal != null && fileHeal.Bullet == "" && fileHeal.Mana == 15,
+    "Heal is a no-projectile spell (the message branch)");
+
+// ------------------------------------------------------------------
+// Task 9 E7: item rarity + affix generator
+// ------------------------------------------------------------------
+
+var rareSpawnProg = parser.Parse("when me appears\n  spawn Ring at me rarity \"Rare\" level 12\n");
+var rareSpawnSpec = ActionWords.Parse(rareSpawnProg.Events[0].Body[0].Words, null);
+Check(rareSpawnSpec.Verb == ActionVerb.Spawn && rareSpawnSpec.Thing == "Ring" &&
+      rareSpawnSpec.To == "me" && rareSpawnSpec.HasRarity && rareSpawnSpec.Rarity == "Rare" &&
+      rareSpawnSpec.HasItemLevel && Math.Abs(rareSpawnSpec.ItemLevel - 12) < 1e-9,
+    "`spawn Ring at me rarity \"Rare\" level 12` parses the item qualifiers");
+
+var plainSpawnProg = parser.Parse("when me appears\n  spawn Sword at me\n");
+var plainSpawnSpec = ActionWords.Parse(plainSpawnProg.Events[0].Body[0].Words, null);
+Check(plainSpawnSpec.Verb == ActionVerb.Spawn && !plainSpawnSpec.HasRarity && !plainSpawnSpec.HasItemLevel,
+    "a plain `spawn` rolls nothing, so every existing item sheet is untouched");
+
+var bothSpawnProg = parser.Parse("when me appears\n  spawn Ring at me offset 20 rarity \"Magic\"\n");
+var bothSpawnSpec = ActionWords.Parse(bothSpawnProg.Events[0].Body[0].Words, null);
+Check(bothSpawnSpec.HasSpawnOffset && Math.Abs(bothSpawnSpec.SpawnOffset - 20) < 1e-9 &&
+      bothSpawnSpec.HasRarity && bothSpawnSpec.Rarity == "Magic",
+    "`offset` and `rarity` may appear together, in either order");
+
+// Base + affix data and the generator's pure math.
+var itemParser = new EventParser();
+ItemData.LoadData(itemParser.Parse(@"when game starts
+  set RingSlot to ""ring""
+  set RingArmor to 3
+"));
+Check(ItemData.TryGet(null, "ring", out ItemBase testRing) && testRing.Slot == "ring" && testRing.Armor == 3,
+    "`<Base><Field>` globals define an item base");
+
+AffixData.LoadData(itemParser.Parse(@"when game starts
+  set RareMinAffixes to 1
+  set RareMaxAffixes to 3
+  set FieryStat to ""FireResist""
+  set FieryMin to 5
+  set FieryMax to 15
+  set FieryItemLevel to 1
+  set FieryWord to ""Fiery""
+  set FoxyStat to ""Dexterity""
+  set FoxyMin to 6
+  set FoxyMax to 14
+  set FoxyItemLevel to 10
+  set FoxyWord to ""Fox""
+  set FoxySuffix to true
+"));
+var testRarity = AffixData.RarityFor(null, "rare");
+Check(testRarity != null && testRarity.MinAffixes == 1 && testRarity.MaxAffixes == 3,
+    "a rarity row sets its affix count range");
+Check(AffixData.RarityFor(null, "Common") != null && AffixData.RarityFor(null, "Rare").MaxAffixes == 3,
+    "built-in rarity counts survive when the data file has no row for them");
+Check(AffixData.RarityFor(null, "Legendary") == null, "an unknown rarity is reported, not invented");
+Check(ItemGenerator.AffixCount(testRarity, 5, 0.0) == 1 &&
+      ItemGenerator.AffixCount(testRarity, 5, 0.999) == 3,
+    "the affix count spans the rarity's range");
+Check(ItemGenerator.AffixCount(testRarity, 1, 0.9) == 1,
+    "the count is clamped to the eligible pool (a small pool never over-rolls)");
+var fieryDef = AffixData.DefOf(null, "Fiery");
+Check(fieryDef != null && fieryDef.Stat == "FireResist" && fieryDef.Min == 5 && fieryDef.Max == 15,
+    "an affix row reads its stat and roll range");
+Check(ItemGenerator.RollValue(fieryDef, 1, 0) == 5 && ItemGenerator.RollValue(fieryDef, 1, 1) == 15,
+    "an affix rolls inside its min..max range");
+Check(ItemGenerator.RollValue(fieryDef, 11, 0) > ItemGenerator.RollValue(fieryDef, 1, 0),
+    "higher item levels roll stronger affix values");
+Check(ItemGenerator.ComposeName(new ItemBase { Name = "Ring" }, new List<AffixDef>
+      {
+          new AffixDef { Name = "Fiery", Word = "Fiery" },
+          new AffixDef { Name = "Fox", Word = "Fox", Suffix = true },
+      }) == "Fiery Ring of the Fox",
+    "the item's display name puts prefixes before and suffixes after the base");
+Check(ItemGenerator.Roll(null, "Banana", "Rare", 1) == null, "a base nobody defined rolls nothing");
+
+// The shipped tables, and a real roll through them.
+var itemDataEvents = itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events"));
+var affixDataEvents = itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/AffixData.events"));
+Check(itemDataEvents.Events.Count == 1, "ItemData.events parses");
+Check(affixDataEvents.Events.Count == 1, "AffixData.events parses");
+ItemData.LoadData(itemDataEvents);
+AffixData.LoadData(affixDataEvents);
+Check(ItemData.TryGet(null, "Sword", out ItemBase dataSword) && dataSword.Damage == 12 && dataSword.Slot == "weapon",
+    "the shipped ItemData.events defines the Sword's base damage");
+Check(AffixData.All(null).Count == 11, "the shipped AffixData.events defines eleven affixes");
+Check(AffixData.RarityFor(null, "Rare").MaxAffixes == 3 && AffixData.RarityFor(null, "Common").MaxAffixes == 0,
+    "the shipped rarities read Common 0 / Rare 1-3");
+
+// ------------------------------------------------------------------
+// Task 9 F6: weighted loot tables, and the level a drop rolls at
+// ------------------------------------------------------------------
+
+var lootSpawnProg = parser.Parse("when me appears\n  spawn item from \"Loot\" at me\n");
+var lootSpawnSpec = ActionWords.Parse(lootSpawnProg.Events[0].Body[0].Words, null);
+Check(lootSpawnSpec.Verb == ActionVerb.SpawnItem && lootSpawnSpec.Thing == "Loot" &&
+      lootSpawnSpec.To == "me",
+    "`spawn item from \"Loot\" at me` parses the table and the spot");
+
+var lootRollProg = parser.Parse("when me appears\n  roll \"Rare\" from \"BossLoot\"\n");
+var lootRollSpec = ActionWords.Parse(lootRollProg.Events[0].Body[0].Words, null);
+Check(lootRollSpec.Verb == ActionVerb.RollLoot && lootRollSpec.Rarity == "Rare" &&
+      lootRollSpec.HasRarity && lootRollSpec.Thing == "BossLoot",
+    "`roll \"Rare\" from \"BossLoot\"` parses the rarity and the table");
+
+var lootDataEvents = itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/Loot.events"));
+Loot.LoadData(lootDataEvents);
+Check(lootDataEvents.Events.Count == 1, "Loot.events parses");
+CheckStrings("BossLoot, Loot", string.Join(", ", Loot.TableNames()),
+    "the shipped Loot.events defines both tables");
+var lootEntries = Loot.Entries(null, "Loot");
+Check(lootEntries.Count == 3, $"the Loot table has three rows (got {lootEntries.Count})");
+double lootWeight = 0;
+foreach (LootEntry shippedLootEntry in lootEntries)
+    lootWeight += shippedLootEntry.Weight;
+Check(Math.Abs(lootWeight - 100) < 1e-9, $"the Loot table's weights add up (got {lootWeight})");
+Check(lootEntries[0].Base == "Ring" && lootEntries[0].Rarity == "Magic",
+    "a row reads its base and rarity from the shipped file");
+Check(Loot.Pick(lootEntries, 0) == lootEntries[0] && Loot.Pick(lootEntries, 0.99) == lootEntries[2],
+    "a weighted pick walks the rows in file order");
+Check(Loot.Pick(lootEntries, 0.6) == lootEntries[1],
+    "the middle of the weights lands on the second row");
+Check(Loot.Pick(new List<LootEntry> { new LootEntry { Weight = 0 } }, 0.5) == null,
+    "a table with no weight in it picks nothing");
+
+Check(Loot.TryRoll(null, "Nope", "", 1, out _, out _) == LootOutcome.UnknownTable,
+    "an unknown table is reported, not invented");
+Check(Loot.TryRoll(null, "Loot", "Legendary", 1, out _, out _) == LootOutcome.UnknownRarity,
+    "an unknown rarity is reported");
+Check(Loot.TryRoll(null, "Loot", "Rare", 12, out LootEntry pickedEntry, out ItemRoll tableRoll) == LootOutcome.Rolled &&
+      pickedEntry != null && tableRoll != null && tableRoll.Base == pickedEntry.Base,
+    "a table roll spawns the winning row's own base");
+
+// The item level a drop rolls at: the dropper's `my Level`, then the ItemLevel global, then 1.
+var lootLevelVariables = new EventVariables();
+var lootDropper = new FakeActor("Zombie");
+lootLevelVariables.SetLocal(lootDropper, "Level", Game.ValueBox.OfNumber(12));
+Check(Math.Abs(Loot.LevelFor(lootLevelVariables, lootDropper) - 12) < 1e-9,
+    "a drop reads the enemy's own `my Level`");
+Check(Math.Abs(Loot.LevelFor(lootLevelVariables, new FakeActor("NoLevel")) - 1) < 1e-9,
+    "a sheet with no level drops level-1 loot");
+lootLevelVariables.SetGlobal("ItemLevel", Game.ValueBox.OfNumber(7));
+Check(Math.Abs(Loot.LevelFor(lootLevelVariables, new FakeActor("NoLevel")) - 7) < 1e-9,
+    "...unless the ItemLevel global says otherwise");
+
+// The level gate: a level-1 drop never rolls a level-10 affix, a level-12 drop can.
+Rng.Seed(5);
+bool lowDropFoxy = false;
+bool lowDropWrongLevel = false;
+for (int i = 0; i < 200; i++)
+{
+    if (Loot.TryRoll(null, "BossLoot", "", 1, out _, out ItemRoll lowDrop) != LootOutcome.Rolled)
+        continue;
+    if (lowDrop.ItemLevel != 1)
+        lowDropWrongLevel = true;
+    if (lowDrop.AffixNames.Contains("Foxy"))
+        lowDropFoxy = true;
+}
+Check(!lowDropFoxy, "a level-1 drop never rolls a level-10 affix");
+Check(!lowDropWrongLevel, "a level-1 drop is rolled at item level 1");
+
+Rng.Seed(9);
+bool highDropFoxy = false;
+bool highDropWrongLevel = false;
+int highDropCount = 0;
+for (int i = 0; i < 200; i++)
+{
+    if (Loot.TryRoll(null, "BossLoot", "", 12, out _, out ItemRoll highDrop) != LootOutcome.Rolled)
+        continue;
+    highDropCount++;
+    if (highDrop.ItemLevel != 12)
+        highDropWrongLevel = true;
+    if (highDrop.AffixNames.Contains("Foxy"))
+        highDropFoxy = true;
+}
+Check(highDropCount == 200 && !highDropWrongLevel, "a level-12 drop is rolled at item level 12");
+Check(highDropFoxy, "the level-10 affix does appear in level-12 drops");
+
+// `enemy type` now carries a Level, so a death can pass its own level.
+EnemyTypes.LoadData(itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/EnemyTypes.events")));
+var levelRuntime = FreshEngine(new FakeWorld());
+var levelZombie = new FakeActor("Zombie");
+levelRuntime.AddSheet(levelZombie, arcadeEnemyProgram);
+levelRuntime.Tick(0);
+Check(Math.Abs(levelRuntime.Variables.GetLocal(levelZombie, "Level").AsNumber() - 1) < 1e-9,
+    "`enemy type` writes the type's Level as `my Level`");
+EnemyTypes.LoadData(null);
+
+Rng.Seed(7);
+ItemRoll rareRoll = ItemGenerator.Roll(null, "Ring", "Rare", 12);
+Check(rareRoll != null && rareRoll.AffixNames.Count >= 1 && rareRoll.AffixNames.Count <= 3,
+    "a rare ring rolls 1-3 affixes");
+Check(rareRoll.Stats.Count == rareRoll.AffixNames.Count, "a ring with no base stats grants exactly its affixes");
+CheckStrings("Rare", rareRoll.Rarity, "the roll records its rarity");
+Check(rareRoll.DisplayName.Contains("Ring"), "the rolled item carries a display name");
+bool duplicateStat = false;
+for (int i = 0; i < rareRoll.Stats.Count; i++)
+    for (int j = i + 1; j < rareRoll.Stats.Count; j++)
+        if (rareRoll.Stats[i].Stat == rareRoll.Stats[j].Stat)
+            duplicateStat = true;
+Check(!duplicateStat, "the same stat never rolls twice on one item");
+
+Check(ItemGenerator.Roll(null, "Ring", "Common", 5).AffixNames.Count == 0,
+    "a common item rolls no affixes");
+
+Rng.Seed(42);
+ItemRoll repeatedA = ItemGenerator.Roll(null, "Ring", "Rare", 12);
+Rng.Seed(42);
+ItemRoll repeatedB = ItemGenerator.Roll(null, "Ring", "Rare", 12);
+CheckStrings(string.Join(",", repeatedA.AffixNames), string.Join(",", repeatedB.AffixNames),
+    "a seeded roll replays the exact same affixes");
+Check(repeatedA.Stats.Count == repeatedB.Stats.Count, "...and the same stat count");
+
+// Item-level gating: a level-1 roll never includes a level-10 affix.
+Rng.Seed(3);
+bool gatedAffixLeaked = false;
+for (int i = 0; i < 50; i++)
+{
+    ItemRoll lowRoll = ItemGenerator.Roll(null, "Ring", "Rare", 1);
+    foreach (string affixName in lowRoll.AffixNames)
+        if (AffixData.DefOf(null, affixName).ItemLevel > 1)
+            gatedAffixLeaked = true;
+}
+Check(!gatedAffixLeaked, "an affix above the item level never rolls");
+
+Rng.Seed(11);
+bool sawLateAffix = false;
+for (int i = 0; i < 200; i++)
+{
+    ItemRoll highRoll = ItemGenerator.Roll(null, "Ring", "Rare", 12);
+    if (highRoll.AffixNames.Contains("Foxy"))
+        sawLateAffix = true;
+}
+Check(sawLateAffix, "the level-10 affix does roll at item level 12");
+
+// Applying a roll: exactly the rolled numbers go on, and come back off.
+var affixStore = new ItemAffixes();
+var wearerVariables = new EventVariables();
+var wearer = new FakeActor("Player");
+var rolledRing = new FakeActor("Ring");
+var manualRoll = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Fiery Ring" };
+manualRoll.Stats.Add(new ItemStat("FireResist", 12));
+manualRoll.Stats.Add(new ItemStat("damage", 3));
+affixStore.Stamp(rolledRing, manualRoll);
+Check(affixStore.HasRoll(rolledRing), "a stamped item remembers its roll");
+Check(affixStore.Apply(wearerVariables, wearer, "Ring", rolledRing), "equipping a rolled item applies it");
+Check(wearerVariables.GetLocal(wearer, "FireResist").AsNumber() == 12 &&
+      wearerVariables.GetLocal(wearer, "damage").AsNumber() == 3,
+    "the wearer gains exactly the rolled stats");
+Check(affixStore.Remove(wearerVariables, wearer, "Ring"), "unequipping removes the roll");
+Check(wearerVariables.GetLocal(wearer, "FireResist").AsNumber() == 0 &&
+      wearerVariables.GetLocal(wearer, "damage").AsNumber() == 0,
+    "the wearer's stats go back to exactly what they were");
+Check(!affixStore.Apply(wearerVariables, wearer, "Sword", new FakeActor("Sword")),
+    "a hand-authored item with no roll applies nothing (its own sheet does the work)");
+
+// The bag keeps which actor was picked up, so `equip Ring` applies THAT ring's affixes.
+var ringBagWorld = new FakeWorld();
+var ringBagPlayer = new FakeActor("Player");
+ringBagWorld.AddActor(ringBagPlayer);
+var ringBagEngine = FreshEngine(ringBagWorld);
+var droppedRing = new FakeActor("Ring");
+ringBagEngine.Affixes.Stamp(droppedRing, manualRoll);
+ringBagEngine.BagAdd(ringBagPlayer, "Ring", droppedRing);
+Check(ringBagEngine.BagCount(ringBagPlayer, "Ring") == 1 && ringBagEngine.BagHas(ringBagPlayer, "Ring"),
+    "`add Ring to my bag` still counts by name (`my bag` reads `Ring`)");
+Check(ringBagEngine.TakeBagItem(ringBagPlayer, "Ring", out object takenRing) && ReferenceEquals(takenRing, droppedRing),
+    "the bag reports which ring was carried out");
+Check(ringBagEngine.BagCount(ringBagPlayer, "Ring") == 0, "taking an item decrements the count");
+ringBagEngine.BagAdd(ringBagPlayer, "Ring", droppedRing);
+ringBagEngine.TakeBagItem(ringBagPlayer, "Ring", out object wornRing);
+ringBagEngine.EquipItem(ringBagPlayer, "Ring", wornRing);
+Check(ringBagEngine.Variables.GetLocal(ringBagPlayer, "FireResist").AsNumber() == 12,
+    "`equip` applies the rolled ring's stats to the wearer");
+Check(ringBagEngine.IsEquipped(ringBagPlayer, "Ring"), "the wearer still records the item as worn");
+ringBagEngine.UnequipItem(ringBagPlayer, "Ring");
+Check(ringBagEngine.Variables.GetLocal(ringBagPlayer, "FireResist").AsNumber() == 0,
+    "unequipping takes back exactly the rolled stats");
+
+// ---- Task 9 F1: applied stats are keyed by the item instance, not by (wearer, name) ----
+// Two rings are both called "Ring"; they must stack and unstack independently.
+var twoRingStore = new ItemAffixes();
+var twoRingVariables = new EventVariables();
+var twoRingWearer = new FakeActor("Player");
+var firstRing = new FakeActor("Ring");
+var secondRing = new FakeActor("Ring");
+var firstRoll = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Fiery Ring" };
+firstRoll.Stats.Add(new ItemStat("FireResist", 10));
+var secondRoll = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Strong Ring" };
+secondRoll.Stats.Add(new ItemStat("FireResist", 25));
+secondRoll.Stats.Add(new ItemStat("Strength", 4));
+twoRingStore.Stamp(firstRing, firstRoll);
+twoRingStore.Stamp(secondRing, secondRoll);
+Check(twoRingStore.Apply(twoRingVariables, twoRingWearer, "Ring", firstRing),
+    "the first of two same-named rings applies");
+Check(twoRingStore.Apply(twoRingVariables, twoRingWearer, "Ring", secondRing),
+    "the second ring applies instead of overwriting the first's record");
+Check(twoRingVariables.GetLocal(twoRingWearer, "FireResist").AsNumber() == 35 &&
+      twoRingVariables.GetLocal(twoRingWearer, "Strength").AsNumber() == 4,
+    "two same-named rings stack (10 + 25 fire resist, +4 strength)");
+Check(twoRingStore.Apply(twoRingVariables, twoRingWearer, "Ring", firstRing) &&
+      twoRingVariables.GetLocal(twoRingWearer, "FireResist").AsNumber() == 35,
+    "re-equipping the same instance is idempotent, not a second stack");
+Check(twoRingStore.Remove(twoRingVariables, twoRingWearer, "Ring") &&
+      twoRingVariables.GetLocal(twoRingWearer, "FireResist").AsNumber() == 25 &&
+      twoRingVariables.GetLocal(twoRingWearer, "Strength").AsNumber() == 4,
+    "unequipping one ring takes back only that ring's stats");
+Check(twoRingStore.Remove(twoRingVariables, twoRingWearer, "Ring") &&
+      twoRingVariables.GetLocal(twoRingWearer, "FireResist").AsNumber() == 0 &&
+      twoRingVariables.GetLocal(twoRingWearer, "Strength").AsNumber() == 0,
+    "unequipping the second ring returns the wearer to baseline");
+Check(!twoRingStore.Remove(twoRingVariables, twoRingWearer, "Ring"),
+    "unequipping a ring that is not worn removes nothing");
+
+// The same two rings through the real path: bag -> equip -> unequip.
+var twoRingWorld = new FakeWorld();
+var twoRingPlayer = new FakeActor("Player");
+var bagRingA = new FakeActor("Ring");
+var bagRingB = new FakeActor("Ring");
+twoRingWorld.AddActor(twoRingPlayer);
+var twoRingEngine = FreshEngine(twoRingWorld);
+twoRingEngine.Affixes.Stamp(bagRingA, firstRoll);
+twoRingEngine.Affixes.Stamp(bagRingB, secondRoll);
+twoRingEngine.BagAdd(twoRingPlayer, "Ring", bagRingA);
+twoRingEngine.BagAdd(twoRingPlayer, "Ring", bagRingB);
+twoRingEngine.TakeBagItem(twoRingPlayer, "Ring", out object equippedA);
+twoRingEngine.EquipItem(twoRingPlayer, "Ring", equippedA);
+twoRingEngine.TakeBagItem(twoRingPlayer, "Ring", out object equippedB);
+twoRingEngine.EquipItem(twoRingPlayer, "Ring", equippedB);
+Check(twoRingEngine.Variables.GetLocal(twoRingPlayer, "FireResist").AsNumber() == 35,
+    "two same-named rings from the bag both count while worn");
+twoRingEngine.UnequipItem(twoRingPlayer, "Ring");
+twoRingEngine.UnequipItem(twoRingPlayer, "Ring");
+Check(twoRingEngine.Variables.GetLocal(twoRingPlayer, "FireResist").AsNumber() == 0 &&
+      twoRingEngine.Variables.GetLocal(twoRingPlayer, "Strength").AsNumber() == 0,
+    "unequipping them in turn leaves no stats behind");
+
+// A worn item that is destroyed hands its stats back (destroy on a ring, or a scene unload).
+var brokenRingStore = new ItemAffixes();
+var brokenRingVariables = new EventVariables();
+var brokenRingWearer = new FakeActor("Player");
+var brokenRing = new FakeActor("Ring");
+var brokenRoll = new ItemRoll { Base = "Ring", Rarity = "Magic" };
+brokenRoll.Stats.Add(new ItemStat("MaxMana", 15));
+brokenRingStore.Stamp(brokenRing, brokenRoll);
+brokenRingStore.Apply(brokenRingVariables, brokenRingWearer, "Ring", brokenRing);
+Check(ReferenceEquals(brokenRingStore.WearerOf(brokenRing), brokenRingWearer) &&
+      brokenRingVariables.GetLocal(brokenRingWearer, "MaxMana").AsNumber() == 15,
+    "a worn instance reports its wearer");
+brokenRingStore.Forget(brokenRingVariables, brokenRing);
+Check(brokenRingVariables.GetLocal(brokenRingWearer, "MaxMana").AsNumber() == 0,
+    "destroying a worn item takes its stats back off the wearer");
+Check(!brokenRingStore.HasRoll(brokenRing),
+    "a destroyed item also forgets its roll");
+
+// ---- Task 37 F9: one item per slot, from `ItemData.Slot` ----
+// The rule is data, not a new word: `ItemData.events` says a ring's slot is `ring`, and that
+// becomes the wearer's `my RingSlot`. A second ring swaps the first — its stats come back exactly,
+// it returns to the bag and its `gets unequipped` runs — instead of stacking.
+ItemData.LoadData(itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+Check(EquipSlots.VariableForSlot("ring") == "RingSlot" &&
+      EquipSlots.VariableForSlot("weapon") == "WeaponSlot" &&
+      EquipSlots.VariableForSlot("off hand") == "OffHandSlot" &&
+      EquipSlots.VariableForSlot("RingSlot") == "RingSlot",
+    "a base's Slot becomes the wearer variable (`ring` -> `my RingSlot`, `off hand` -> `OffHandSlot`)");
+Check(EquipSlots.VariableForSlot("") == "" && EquipSlots.VariableForSlot("  ") == "",
+    "an empty slot name asks for no variable");
+
+var slotWorld = new FakeWorld();
+var slotEngine = FreshEngine(slotWorld);
+var slotPlayer = new FakeActor("Player");
+slotWorld.AddActor(slotPlayer);
+var slotRingA = new FakeActor("Ring");
+var slotRingB = new FakeActor("Ring");
+CheckStrings("RingSlot", slotEngine.SlotOf("Ring"), "`equip Ring` finds the ring slot in the data");
+Check(slotEngine.SlotOf("Potion") == "",
+    "an item with no base has no slot (hand-authored items are unchanged)");
+
+var slotRollA = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+slotRollA.Stats.Add(new ItemStat("FireResist", 10));
+var slotRollB = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Strong Ring" };
+slotRollB.Stats.Add(new ItemStat("FireResist", 25));
+slotEngine.Affixes.Stamp(slotRingA, slotRollA);
+slotEngine.Affixes.Stamp(slotRingB, slotRollB);
+
+var slotProgram = parser.Parse(@"when me overlaps Bomb
+  equip Ring");
+var slotSheet = slotEngine.AddSheet(slotPlayer, slotProgram);
+// the ring's own sheet hears `gets unequipped` with the wearer as `me`
+var slotRingEvents = parser.Parse(@"when me gets unequipped
+  set Displaced to 1");
+slotEngine.AddSheet(slotRingA, slotRingEvents, "Ring");
+
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingA);
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingB);
+slotEngine.PushContact(TriggerKind.Overlaps, slotSheet.Actor, bomb);
+slotEngine.Tick(0);
+CheckStrings("Ring", slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText(),
+    "`equip Ring` writes the base's slot as `my RingSlot`");
+Check(Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 10) < 1e-9,
+    "...and the first ring's roll is on the wearer");
+Check(ReferenceEquals(slotEngine.Affixes.WornActor(slotPlayer, "Ring"), slotRingA),
+    "the worn ring is the instance that was carried out of the bag");
+
+slotEngine.PushContact(TriggerKind.Overlaps, slotSheet.Actor, bomb);
+slotEngine.Tick(1);
+Check(Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "a second ring swaps the first instead of stacking (10 -> 25)");
+Check(slotEngine.Variables.GetGlobal("Displaced").AsNumber() == 1,
+    "the swapped-out ring's `gets unequipped` runs");
+Check(slotEngine.BagCount(slotPlayer, "Ring") == 1 &&
+      slotEngine.TakeBagItem(slotPlayer, "Ring", out object slotReturnedRing) &&
+      ReferenceEquals(slotReturnedRing, slotRingA),
+    "the swapped-out ring goes back to the bag with the actor that carried its roll");
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingA);
+
+slotEngine.BagAdd(slotPlayer, "Sword");
+string slotSwordDisplaced = slotEngine.EquipFromBag(slotPlayer, "Sword");
+Check(slotSwordDisplaced == "" && slotEngine.Variables.GetLocal(slotPlayer, "WeaponSlot").AsText() == "Sword",
+    "a sword fills `my WeaponSlot` without displacing anything");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText() == "Ring" &&
+      Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "...and the ring in the ring slot is untouched (a sword cannot take it)");
+
+slotEngine.UnequipItem(slotPlayer, "Ring");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText() == "",
+    "unequipping a ring empties `my RingSlot`");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "WeaponSlot").AsText() == "Sword",
+    "...and leaves the other slots alone");
+
+// ---- Task 37 F11: carried items are distinguishable, and `equip` can pick one ----
+// `my bag` keeps the stack name (`Ring x2`); `my bag items` names each carried instance the way a
+// player would (`Fiery Ring`), and `equip Ring 2` wears the second one.
+var bagPickEquipSpec = parser.Parse("when me appears\n  equip Ring 2\n");
+var bagPickEquipNode = (EquipNode)bagPickEquipSpec.Events[0].Body[0].Statement!;
+Check(bagPickEquipNode.Thing == "Ring" && bagPickEquipNode.Index == 1,
+    "`equip Ring 2` parses the count as a 0-based index (1)");
+Check(((EquipNode)parser.Parse("when me appears\n  equip Sword\n").Events[0].Body[0].Statement!).Index == 0,
+    "`equip Sword` still wears the first carried one");
+ExpectParseError("when me appears\n  equip Ring 0\n", "from 1",
+    "`equip Ring 0` is a friendly error, not a silent first item");
+
+var bagPickWorld = new FakeWorld();
+var bagPickEngine = FreshEngine(bagPickWorld);
+var bagPickPlayer = new FakeActor("Player");
+var bagPickRingA = new FakeActor("Ring");
+var bagPickRingB = new FakeActor("Ring");
+bagPickWorld.AddActor(bagPickPlayer);
+var bagPickRollA = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+bagPickRollA.Stats.Add(new ItemStat("FireResist", 10));
+var bagPickRollB = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Strong Ring" };
+bagPickRollB.Stats.Add(new ItemStat("FireResist", 25));
+bagPickEngine.Affixes.Stamp(bagPickRingA, bagPickRollA);
+bagPickEngine.Affixes.Stamp(bagPickRingB, bagPickRollB);
+bagPickEngine.BagAdd(bagPickPlayer, "Ring", bagPickRingA);
+bagPickEngine.BagAdd(bagPickPlayer, "Ring", bagPickRingB);
+bagPickEngine.BagAdd(bagPickPlayer, "Sword");
+CheckStrings("Ring x2, Sword", bagPickEngine.BagText(bagPickPlayer),
+    "`my bag` still reads stack names (`Ring x2, Sword`)");
+CheckStrings("Fiery Ring, Strong Ring, Sword", bagPickEngine.BagItemsText(bagPickPlayer),
+    "`my bag items` names each carried instance (`Fiery Ring, Strong Ring, Sword`)");
+
+var bagPickProgram = parser.Parse(@"when me overlaps Bomb
+  set Shown to my bag items
+  equip Ring 2");
+var bagPickSheet = bagPickEngine.AddSheet(bagPickPlayer, bagPickProgram);
+bagPickEngine.PushContact(TriggerKind.Overlaps, bagPickSheet.Actor, bomb);
+bagPickEngine.Tick(0);
+CheckStrings("Fiery Ring, Strong Ring, Sword", bagPickEngine.Variables.GetGlobal("Shown").AsText(),
+    "a sheet reads `my bag items` as a value");
+Check(Math.Abs(bagPickEngine.Variables.GetLocal(bagPickPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "`equip Ring 2` wears the second ring (25 fire resist, not the first one's 10)");
+CheckStrings("Ring", bagPickEngine.Variables.GetLocal(bagPickPlayer, "RingSlot").AsText(),
+    "...and it lands in the ring slot F9 gates");
+CheckStrings("Fiery Ring, Sword", bagPickEngine.BagItemsText(bagPickPlayer),
+    "the bag still holds the other ring, by its own name");
+Check(bagPickEngine.EquipFromBag(bagPickPlayer, "Ring", 3) == "" &&
+      Math.Abs(bagPickEngine.Variables.GetLocal(bagPickPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "asking for a ring the bag does not have changes nothing");
+
+var bagTwinEngine = FreshEngine(new FakeWorld());
+var bagTwinOwner = new FakeActor("Player");
+var bagTwinRoll = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+var bagTwinA = new FakeActor("Ring");
+var bagTwinB = new FakeActor("Ring");
+bagTwinEngine.Affixes.Stamp(bagTwinA, bagTwinRoll);
+bagTwinEngine.Affixes.Stamp(bagTwinB, bagTwinRoll);
+bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinA);
+bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinB);
+CheckStrings("Fiery Ring x2", bagTwinEngine.BagItemsText(bagTwinOwner),
+    "two instances with the same display name collapse to `Fiery Ring x2`");
+
+// ------------------------------------------------------------------
+// Task 37 Part F: one combined RPG run, as content
+// ------------------------------------------------------------------
+
+// The run is content, not a fixture: one GameFiles sheet, joined to the caster and the zombie the
+// way an authored scene joins them. `when Q is pressed` goes to the caster's sheet only, and a
+// stand-in for FlaxActions (the same shape the cooldown and buff checks use) hands the four bridge
+// words to the runtime managers, so the sheet's own conditions, buff, cooldown, typed damage and
+// loot are played as one loop instead of one word at a time.
+string rpgSheetPath = "Source/Game/GameFiles/RPG_Duel.events";
+var rpgProgram = parser.Parse(File.ReadAllText(rpgSheetPath));
+Check(rpgProgram.Events.Count == 7,
+    $"the combined RPG sheet keeps its seven blocks (got {rpgProgram.Events.Count})");
+
+var rpgVerbs = new List<ActionVerb>();
+string rpgRollTable = "";
+bool rpgFireballIsTyped = false;
+bool rpgBurnIsTyped = false;
+foreach (EventNode rpgEvent in rpgProgram.Events)
+{
+    foreach (BodyLineNode rpgLine in rpgEvent.Body)
+    {
+        if (rpgLine.IsCondition || !(rpgLine.Statement is RawActionNode rpgRaw))
+            continue;
+        ActionSpec rpgSpec = ActionWords.Parse(rpgRaw.Words, _ => { });
+        rpgVerbs.Add(rpgSpec.Verb);
+        if (rpgSpec.Verb == ActionVerb.Damage && rpgSpec.Thing == "Zombie")
+            rpgFireballIsTyped = rpgSpec.Type == "fire";
+        if (rpgSpec.Verb == ActionVerb.Damage && rpgSpec.Thing == "me")
+            rpgBurnIsTyped = rpgSpec.Type == "fire";
+        if (rpgSpec.Verb == ActionVerb.RollLoot)
+            rpgRollTable = rpgSpec.Thing;
+    }
+}
+Check(rpgVerbs.Contains(ActionVerb.Damage) && rpgVerbs.Contains(ActionVerb.AddBuff) &&
+      rpgVerbs.Contains(ActionVerb.PutOnCooldown) && rpgVerbs.Contains(ActionVerb.RollLoot),
+    "the sheet carries the cast, the burn and the cooldown as real words");
+Check(rpgFireballIsTyped, "the fireball is a typed hit on the zombie (`damage Zombie by 60 fire`)");
+Check(rpgBurnIsTyped, "the burn tick is typed too, so the resist applies to the damage over time");
+
+Check(rpgRollTable == "BossLoot", "the death rolls the ring table rather than a hand-written item");
+
+Loot.LoadData(itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/Loot.events")));
+EnemyTypes.LoadData(itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/EnemyTypes.events")));
+
+var rpgWorld = new FakeWorld();
+var rpgHero = new FakeActor("Hero");
+var rpgZombie = new FakeActor("Zombie");
+rpgWorld.AddActor(rpgHero);
+rpgWorld.AddActor(rpgZombie);
+var rpgEngine = FreshEngine(rpgWorld);
+rpgEngine.AddSheet(rpgHero, rpgProgram);
+rpgEngine.AddSheet(rpgZombie, rpgProgram);
+
+object rpgDropped = null;
+ItemRoll rpgDropRoll = null;
+rpgEngine.OnRawAction = (context, words) =>
+{
+    ActionSpec spec = ActionWords.Parse(words, _ => { });
+    switch (spec.Verb)
+    {
+        case ActionVerb.PutOnCooldown:
+            rpgEngine.Cooldowns.Start(context.Me, spec.Thing, spec.Duration);
+            break;
+        case ActionVerb.AddBuff:
+            BuffCommands.ExecuteAdd(context, spec);
+            break;
+        case ActionVerb.Damage:
+            object victim = string.Equals(spec.Thing, "me", StringComparison.OrdinalIgnoreCase)
+                ? context.Me
+                : string.Equals(spec.Thing, "other", StringComparison.OrdinalIgnoreCase)
+                    ? context.Other
+                    : rpgEngine.FindNamedActor(spec.Thing);
+            DamageTypes.Apply(context.Variables, victim, spec.Number, spec.Type);
+            break;
+        case ActionVerb.RollLoot:
+            string rarity = spec.HasRarity ? spec.Rarity : "";
+            if (Loot.TryRoll(context.Variables, spec.Thing, rarity,
+                    Loot.LevelFor(context.Variables, context.Me), out _, out ItemRoll dropRoll) ==
+                LootOutcome.Rolled)
+                rpgDropRoll = dropRoll;
+            break;
+    }
+};
+
+rpgEngine.Tick(0);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() - 45) < 1e-9 &&
+      Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "FireResist").AsNumber() - 50) < 1e-9,
+    "`me appears` gives the duel its zombie body: 45 health and `my FireResist 50`");
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Level").AsNumber() - 1) < 1e-9,
+    "...and the level `enemy type \"Zombie\"` writes, which the drop will roll at");
+
+// ---- the cast ----
+rpgEngine.RaisePush(rpgHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+rpgEngine.Tick(0.05);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() - 15) < 1e-9,
+    "60 fire against `my FireResist 50` takes 30 off the zombie's 45 health");
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgHero, "Mana").AsNumber() - 80) < 1e-9 &&
+      !rpgEngine.Cooldowns.Ready(rpgHero, "fireball"),
+    "the first cast spends its mana and starts the shared `fireball` cooldown");
+rpgEngine.Tick(0.15);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "BurnTicks").AsNumber() - 3) < 1e-9,
+    "`when buff \"burn\" starts` runs on the zombie, not on the caster");
+
+// ---- the refused second cast ----
+double rpgCooling = rpgEngine.Cooldowns.Remaining(rpgHero, "fireball");
+rpgEngine.RaisePush(rpgHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+rpgEngine.Tick(0.25);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() - 15) < 1e-9 &&
+      Math.Abs(rpgEngine.Variables.GetLocal(rpgHero, "Mana").AsNumber() - 80) < 1e-9,
+    "a press while `my \"fireball\" is ready` is false is refused: no damage, no mana");
+Check(rpgEngine.Cooldowns.Remaining(rpgHero, "fireball") < rpgCooling + 1e-9,
+    "the refused cast does not restart the cooldown either");
+
+// ---- the burn ticks, resist and all ----
+rpgEngine.Tick(1.35);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() - 10) < 1e-9,
+    "the first burn tick is typed too: 10 fire against `FireResist 50` lands 5, not 10");
+rpgEngine.Tick(2.35);
+Check(Math.Abs(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() - 5) < 1e-9,
+    "the burn keeps ticking while `my BurnTicks` has a tick left");
+rpgEngine.Tick(3.35);
+Check(rpgEngine.Variables.GetLocal(rpgZombie, "Health").AsNumber() == 0 &&
+      rpgEngine.Variables.GetLocal(rpgZombie, "BurnTicks").AsNumber() == 0,
+    "the third tick finishes the zombie and its burn runs out with it");
+Check(rpgEngine.Cooldowns.Ready(rpgHero, "fireball"),
+    "the shared cooldown is ready again without anything polling for it");
+
+// ---- the drop ----
+rpgEngine.Tick(4.35);
+// The bridge half of a drop: a scene actor named after the roll's base, its affixes stamped on it,
+// and the item's sheet attached, so the pickup and the equip can find it by name.
+if (rpgDropRoll != null)
+{
+    rpgDropped = new FakeActor(rpgDropRoll.Base);
+    rpgWorld.AddActor(rpgDropped);
+    rpgEngine.Affixes.Stamp(rpgDropped, rpgDropRoll);
+    rpgEngine.AddSheet(rpgDropped, new ProgramFile());
+}
+Check(rpgDropped != null && rpgDropRoll != null && rpgDropRoll.Base == "Ring" &&
+      rpgDropRoll.Rarity == "Rare",
+    "the death rolls a rare ring out of `BossLoot`");
+Check(rpgDropRoll != null && rpgDropRoll.ItemLevel == 1,
+    "the drop rolls at the zombie's own level (1), not at a number written in the sheet");
+Check(rpgDropRoll != null && rpgDropRoll.Stats.Count > 0 && rpgDropRoll.Stats.Count <= 3,
+    "the rolled ring carries 1-3 affixes for the player to gain");
+
+// ---- the player picks it up and equips it ----
+rpgEngine.RaisePush(rpgHero, new PushSignal { Kind = TriggerKind.Clicked, Name = "Ring", Other = rpgDropped });
+rpgEngine.Tick(0);
+Check(rpgEngine.BagHas(rpgHero, "Ring"),
+    "`when Ring is clicked` puts the dropped ring in the player's bag");
+
+var rpgStatsBefore = new Dictionary<string, double>();
+if (rpgDropRoll != null)
+    foreach (ItemStat rolledStat in rpgDropRoll.Stats)
+        rpgStatsBefore[rolledStat.Stat] = rpgEngine.Variables.GetLocal(rpgHero, rolledStat.Stat).AsNumber();
+rpgEngine.RaisePush(rpgHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "1" });
+rpgEngine.Tick(0);
+Check(rpgDropped != null && ReferenceEquals(rpgEngine.Affixes.WearerOf(rpgDropped), rpgHero),
+    "pressing 1 equips the very ring the table rolled");
+bool rpgStatsLanded = rpgDropRoll != null && rpgDropRoll.Stats.Count > 0;
+if (rpgDropRoll != null)
+    foreach (ItemStat rolledStat in rpgDropRoll.Stats)
+        if (Math.Abs(rpgEngine.Variables.GetLocal(rpgHero, rolledStat.Stat).AsNumber() -
+                     (rpgStatsBefore[rolledStat.Stat] + rolledStat.Value)) > 1e-9)
+            rpgStatsLanded = false;
+Check(rpgStatsLanded, "every rolled stat lands on the player exactly once");
+EnemyTypes.LoadData(null);
+    }
+}
