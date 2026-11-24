@@ -11131,6 +11131,143 @@ Check(brokenRingVariables.GetLocal(brokenRingWearer, "MaxMana").AsNumber() == 0,
 Check(!brokenRingStore.HasRoll(brokenRing),
     "a destroyed item also forgets its roll");
 
+// ---- Task 37 F9: one item per slot, from `ItemData.Slot` ----
+// The rule is data, not a new word: `ItemData.events` says a ring's slot is `ring`, and that
+// becomes the wearer's `my RingSlot`. A second ring swaps the first — its stats come back exactly,
+// it returns to the bag and its `gets unequipped` runs — instead of stacking.
+ItemData.LoadData(itemParser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+Check(EquipSlots.VariableForSlot("ring") == "RingSlot" &&
+      EquipSlots.VariableForSlot("weapon") == "WeaponSlot" &&
+      EquipSlots.VariableForSlot("off hand") == "OffHandSlot" &&
+      EquipSlots.VariableForSlot("RingSlot") == "RingSlot",
+    "a base's Slot becomes the wearer variable (`ring` -> `my RingSlot`, `off hand` -> `OffHandSlot`)");
+Check(EquipSlots.VariableForSlot("") == "" && EquipSlots.VariableForSlot("  ") == "",
+    "an empty slot name asks for no variable");
+
+var slotWorld = new FakeWorld();
+var slotEngine = FreshEngine(slotWorld);
+var slotPlayer = new FakeActor("Player");
+slotWorld.AddActor(slotPlayer);
+var slotRingA = new FakeActor("Ring");
+var slotRingB = new FakeActor("Ring");
+CheckStrings("RingSlot", slotEngine.SlotOf("Ring"), "`equip Ring` finds the ring slot in the data");
+Check(slotEngine.SlotOf("Potion") == "",
+    "an item with no base has no slot (hand-authored items are unchanged)");
+
+var slotRollA = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+slotRollA.Stats.Add(new ItemStat("FireResist", 10));
+var slotRollB = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Strong Ring" };
+slotRollB.Stats.Add(new ItemStat("FireResist", 25));
+slotEngine.Affixes.Stamp(slotRingA, slotRollA);
+slotEngine.Affixes.Stamp(slotRingB, slotRollB);
+
+var slotProgram = parser.Parse(@"when me overlaps Bomb
+  equip Ring");
+var slotSheet = slotEngine.AddSheet(slotPlayer, slotProgram);
+// the ring's own sheet hears `gets unequipped` with the wearer as `me`
+var slotRingEvents = parser.Parse(@"when me gets unequipped
+  set Displaced to 1");
+slotEngine.AddSheet(slotRingA, slotRingEvents, "Ring");
+
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingA);
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingB);
+slotEngine.PushContact(TriggerKind.Overlaps, slotSheet.Actor, bomb);
+slotEngine.Tick(0);
+CheckStrings("Ring", slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText(),
+    "`equip Ring` writes the base's slot as `my RingSlot`");
+Check(Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 10) < 1e-9,
+    "...and the first ring's roll is on the wearer");
+Check(ReferenceEquals(slotEngine.Affixes.WornActor(slotPlayer, "Ring"), slotRingA),
+    "the worn ring is the instance that was carried out of the bag");
+
+slotEngine.PushContact(TriggerKind.Overlaps, slotSheet.Actor, bomb);
+slotEngine.Tick(1);
+Check(Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "a second ring swaps the first instead of stacking (10 -> 25)");
+Check(slotEngine.Variables.GetGlobal("Displaced").AsNumber() == 1,
+    "the swapped-out ring's `gets unequipped` runs");
+Check(slotEngine.BagCount(slotPlayer, "Ring") == 1 &&
+      slotEngine.TakeBagItem(slotPlayer, "Ring", out object slotReturnedRing) &&
+      ReferenceEquals(slotReturnedRing, slotRingA),
+    "the swapped-out ring goes back to the bag with the actor that carried its roll");
+slotEngine.BagAdd(slotPlayer, "Ring", slotRingA);
+
+slotEngine.BagAdd(slotPlayer, "Sword");
+string slotSwordDisplaced = slotEngine.EquipFromBag(slotPlayer, "Sword");
+Check(slotSwordDisplaced == "" && slotEngine.Variables.GetLocal(slotPlayer, "WeaponSlot").AsText() == "Sword",
+    "a sword fills `my WeaponSlot` without displacing anything");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText() == "Ring" &&
+      Math.Abs(slotEngine.Variables.GetLocal(slotPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "...and the ring in the ring slot is untouched (a sword cannot take it)");
+
+slotEngine.UnequipItem(slotPlayer, "Ring");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "RingSlot").AsText() == "",
+    "unequipping a ring empties `my RingSlot`");
+Check(slotEngine.Variables.GetLocal(slotPlayer, "WeaponSlot").AsText() == "Sword",
+    "...and leaves the other slots alone");
+
+// ---- Task 37 F11: carried items are distinguishable, and `equip` can pick one ----
+// `my bag` keeps the stack name (`Ring x2`); `my bag items` names each carried instance the way a
+// player would (`Fiery Ring`), and `equip Ring 2` wears the second one.
+var bagPickEquipSpec = parser.Parse("when me appears\n  equip Ring 2\n");
+var bagPickEquipNode = (EquipNode)bagPickEquipSpec.Events[0].Body[0].Statement!;
+Check(bagPickEquipNode.Thing == "Ring" && bagPickEquipNode.Index == 1,
+    "`equip Ring 2` parses the count as a 0-based index (1)");
+Check(((EquipNode)parser.Parse("when me appears\n  equip Sword\n").Events[0].Body[0].Statement!).Index == 0,
+    "`equip Sword` still wears the first carried one");
+ExpectParseError("when me appears\n  equip Ring 0\n", "from 1",
+    "`equip Ring 0` is a friendly error, not a silent first item");
+
+var bagPickWorld = new FakeWorld();
+var bagPickEngine = FreshEngine(bagPickWorld);
+var bagPickPlayer = new FakeActor("Player");
+var bagPickRingA = new FakeActor("Ring");
+var bagPickRingB = new FakeActor("Ring");
+bagPickWorld.AddActor(bagPickPlayer);
+var bagPickRollA = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+bagPickRollA.Stats.Add(new ItemStat("FireResist", 10));
+var bagPickRollB = new ItemRoll { Base = "Ring", Rarity = "Rare", DisplayName = "Strong Ring" };
+bagPickRollB.Stats.Add(new ItemStat("FireResist", 25));
+bagPickEngine.Affixes.Stamp(bagPickRingA, bagPickRollA);
+bagPickEngine.Affixes.Stamp(bagPickRingB, bagPickRollB);
+bagPickEngine.BagAdd(bagPickPlayer, "Ring", bagPickRingA);
+bagPickEngine.BagAdd(bagPickPlayer, "Ring", bagPickRingB);
+bagPickEngine.BagAdd(bagPickPlayer, "Sword");
+CheckStrings("Ring x2, Sword", bagPickEngine.BagText(bagPickPlayer),
+    "`my bag` still reads stack names (`Ring x2, Sword`)");
+CheckStrings("Fiery Ring, Strong Ring, Sword", bagPickEngine.BagItemsText(bagPickPlayer),
+    "`my bag items` names each carried instance (`Fiery Ring, Strong Ring, Sword`)");
+
+var bagPickProgram = parser.Parse(@"when me overlaps Bomb
+  set Shown to my bag items
+  equip Ring 2");
+var bagPickSheet = bagPickEngine.AddSheet(bagPickPlayer, bagPickProgram);
+bagPickEngine.PushContact(TriggerKind.Overlaps, bagPickSheet.Actor, bomb);
+bagPickEngine.Tick(0);
+CheckStrings("Fiery Ring, Strong Ring, Sword", bagPickEngine.Variables.GetGlobal("Shown").AsText(),
+    "a sheet reads `my bag items` as a value");
+Check(Math.Abs(bagPickEngine.Variables.GetLocal(bagPickPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "`equip Ring 2` wears the second ring (25 fire resist, not the first one's 10)");
+CheckStrings("Ring", bagPickEngine.Variables.GetLocal(bagPickPlayer, "RingSlot").AsText(),
+    "...and it lands in the ring slot F9 gates");
+CheckStrings("Fiery Ring, Sword", bagPickEngine.BagItemsText(bagPickPlayer),
+    "the bag still holds the other ring, by its own name");
+Check(bagPickEngine.EquipFromBag(bagPickPlayer, "Ring", 3) == "" &&
+      Math.Abs(bagPickEngine.Variables.GetLocal(bagPickPlayer, "FireResist").AsNumber() - 25) < 1e-9,
+    "asking for a ring the bag does not have changes nothing");
+
+var bagTwinEngine = FreshEngine(new FakeWorld());
+var bagTwinOwner = new FakeActor("Player");
+var bagTwinRoll = new ItemRoll { Base = "Ring", Rarity = "Magic", DisplayName = "Fiery Ring" };
+var bagTwinA = new FakeActor("Ring");
+var bagTwinB = new FakeActor("Ring");
+bagTwinEngine.Affixes.Stamp(bagTwinA, bagTwinRoll);
+bagTwinEngine.Affixes.Stamp(bagTwinB, bagTwinRoll);
+bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinA);
+bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinB);
+CheckStrings("Fiery Ring x2", bagTwinEngine.BagItemsText(bagTwinOwner),
+    "two instances with the same display name collapse to `Fiery Ring x2`");
+
 // ------------------------------------------------------------------
 // Task 37 Part F: one combined RPG run, as content
 // ------------------------------------------------------------------

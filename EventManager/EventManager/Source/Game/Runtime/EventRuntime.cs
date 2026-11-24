@@ -61,6 +61,10 @@ namespace Game
                 return Variables.GetLocal(Me, name);
             if (name == "bag")
                 return ValueBox.OfText(Runtime.BagText(Me));
+            // `my bag items` (Task 37 F11): the same bag by the name each carried instance shows the
+            // player — a rolled ring's display name — so two rings are not just "Ring x2".
+            if (name == "bag items")
+                return ValueBox.OfText(Runtime.BagItemsText(Me));
             if (name == "state")
             {
                 var sheet = Runtime.FindSheetFor(Me);
@@ -563,6 +567,10 @@ namespace Game
             new Dictionary<object, Dictionary<string, List<object>>>();
         /// <summary>wearer -> set of item names currently equipped on that wearer.</summary>
         private readonly Dictionary<object, HashSet<string>> equipped = new Dictionary<object, HashSet<string>>();
+        /// <summary>Slot variable → item name, per wearer (Task 37 F9), so `equip` knows what it is
+        /// about to replace and `unequip` knows which slot to empty.</summary>
+        private readonly Dictionary<object, Dictionary<string, string>> slotItems =
+            new Dictionary<object, Dictionary<string, string>>();
         /// <summary>Per-player join/die/score edges behind the Part F triggers, indexed 1..2.</summary>
         private readonly PlayerWatch[] playerWatches = new PlayerWatch[Players.MaxPlayers + 1];
         /// <summary>victim -> the attacker whose `"damage"` last landed on it, for deathmatch credit.</summary>
@@ -712,6 +720,7 @@ namespace Game
             }
             if (equipped.TryGetValue(actor, out var _))
                 equipped.Remove(actor);
+            slotItems.Remove(actor);
             Typing.ClearActor(actor);
             Choices.ClearActor(actor);
             Dialogue.Forget(actor);
@@ -744,6 +753,9 @@ namespace Game
             Buffs.Reset(Variables);
             Cooldowns.Reset();
             boundTexts.Clear();
+            // Slot occupancy is rebuilt from the wearer's own variables when needed, so a scene
+            // starts from what the actors actually hold (Task 37 F9).
+            slotItems.Clear();
             LiftOff.Reset();
             foreach (var sheet in sheets)
                 sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.SceneStart });
@@ -1592,18 +1604,32 @@ namespace Game
         /// </summary>
         public bool TakeBagItem(object owner, string thing, out object item)
         {
+            return TakeBagItem(owner, thing, 0, out item);
+        }
+
+        /// <summary>
+        /// Takes the <paramref name="index"/>-th (0-based) <paramref name="thing"/> out of the bag and
+        /// reports the actor that carried that instance — `equip Ring 2` asks for index 1, so two
+        /// rings are told apart (Task 37 F11). A bag count above the carried actors' count (items
+        /// added by name only) still decrements, with no actor at that place to report.
+        /// </summary>
+        public bool TakeBagItem(object owner, string thing, int index, out object item)
+        {
             item = null;
             if (!bags.TryGetValue(owner, out var bag) || !bag.TryGetValue(thing, out int count))
                 return false;
+            if (index < 0)
+                index = 0;
             count--;
             if (count <= 0)
                 bag.Remove(thing);
             else
                 bag[thing] = count;
-            if (bagItems.TryGetValue(owner, out var carried) && carried.TryGetValue(thing, out var list) && list.Count > 0)
+            if (bagItems.TryGetValue(owner, out var carried) && carried.TryGetValue(thing, out var list) && list.Count > 0 &&
+                index < list.Count)
             {
-                item = list[0];
-                list.RemoveAt(0);
+                item = list[index];
+                list.RemoveAt(index);
                 if (list.Count == 0)
                     carried.Remove(thing);
             }
@@ -1670,11 +1696,134 @@ namespace Game
             }
             // Take back exactly the stats this item added, never a recomputed guess.
             Affixes.Remove(Variables, wearer, thing);
+            // ...and empty the slot it was in (Task 37 F9), so `my RingSlot` never names a ring
+            // that is no longer worn.
+            ClearEquippedSlot(wearer, thing);
         }
 
         public bool IsEquipped(object wearer, string thing)
         {
             return equipped.TryGetValue(wearer, out var set) && set.Contains(thing);
+        }
+
+        /// <summary>
+        /// The slot an item goes in, as the wearer variable that holds it — `my RingSlot` for a ring
+        /// (Task 37 F9). "" for an item with no `ItemData.events` base, which keeps a hand-authored
+        /// item's pre-F9 behaviour.
+        /// </summary>
+        public string SlotOf(string thing)
+        {
+            return EquipSlots.VariableFor(Variables, thing);
+        }
+
+        /// <summary>
+        /// What <paramref name="wearer"/> has in that slot right now, or "". The recorded slot is
+        /// checked first, then the variable a `my &lt;Slot&gt;Slot` write (or a restored save) left behind.
+        /// </summary>
+        public string EquippedInSlot(object wearer, string slotVariable)
+        {
+            if (string.IsNullOrEmpty(slotVariable))
+                return "";
+            if (slotItems.TryGetValue(wearer, out var map) &&
+                map.TryGetValue(slotVariable, out string held) && !string.IsNullOrEmpty(held))
+                return held;
+            return Variables.GetLocal(wearer, slotVariable).AsText();
+        }
+
+        /// <summary>Records what the wearer now wears in a slot and writes `my &lt;Slot&gt;Slot`.</summary>
+        public void SetEquippedSlot(object wearer, string slotVariable, string thing)
+        {
+            if (string.IsNullOrEmpty(slotVariable))
+                return;
+            if (!slotItems.TryGetValue(wearer, out var map))
+            {
+                map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                slotItems[wearer] = map;
+            }
+            map[slotVariable] = thing;
+            Variables.SetLocal(wearer, slotVariable, ValueBox.OfText(thing));
+        }
+
+        /// <summary>
+        /// Clears a slot variable that still holds <paramref name="thing"/> — `unequip` and `drop`
+        /// call it, so a ring taken off leaves `my RingSlot` empty. A slot already holding another
+        /// item is left alone.
+        /// </summary>
+        public void ClearEquippedSlot(object wearer, string thing)
+        {
+            string slotVariable = SlotOf(thing);
+            if (slotVariable.Length == 0)
+                return;
+            if (!string.Equals(EquippedInSlot(wearer, slotVariable), thing, StringComparison.OrdinalIgnoreCase))
+                return;
+            if (slotItems.TryGetValue(wearer, out var map))
+                map.Remove(slotVariable);
+            Variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
+        }
+
+        /// <summary>
+        /// Equips a name from the bag (Task 37 F9): the item's `&lt;Base&gt;Slot` decides the wearer's slot,
+        /// and an item already in it is swapped out — its stats taken back exactly, its `gets
+        /// unequipped` raised on the wearer's behalf, and the item itself returned to the bag — so a
+        /// second ring replaces the first instead of stacking. Returns the displaced item's name, or
+        /// "" when the slot was free. Items with no base row keep the pre-F9 behaviour.
+        /// </summary>
+        public string EquipFromBag(object wearer, string thing)
+        {
+            return EquipFromBag(wearer, thing, 0);
+        }
+
+        /// <summary>
+        /// Equips the <paramref name="index"/>-th (0-based) carried instance of a name — `equip Ring 2`
+        /// wears the second ring in the bag (Task 37 F11) — so the player picks between same-named
+        /// items. An index the bag does not have changes nothing, like `equip` on a name it lacks.
+        /// </summary>
+        public string EquipFromBag(object wearer, string thing, int index)
+        {
+            if (index < 0)
+                index = 0;
+            if (BagCount(wearer, thing) <= index)
+                return "";
+            if (!TakeBagItem(wearer, thing, index, out object item))
+                return "";
+            string slotVariable = SlotOf(thing);
+            string displaced = slotVariable.Length == 0 ? "" : DisplaceSlot(wearer, slotVariable, thing, item);
+            EquipItem(wearer, thing, item);
+            if (slotVariable.Length > 0)
+                SetEquippedSlot(wearer, slotVariable, thing);
+            // the item's `gets equipped` event runs with the wearer as `me`
+            foreach (var sheet in SheetsUsingSource(thing))
+                sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Equipped, MeOverride = wearer });
+            return displaced;
+        }
+
+        /// <summary>
+        /// Takes whatever is in a slot off before the new item goes on: the stats it added come back
+        /// exactly (`ItemAffixes`), the item returns to the bag with the actor that carried its roll,
+        /// and its `gets unequipped` is queued as a normal push on the wearer's behalf.
+        /// </summary>
+        private string DisplaceSlot(object wearer, string slotVariable, string incoming, object incomingItem)
+        {
+            string previous = EquippedInSlot(wearer, slotVariable);
+            if (previous.Length == 0)
+                return "";
+            // Two rings are both called "Ring", so the name only says which slot is busy; the
+            // instance decides whether this is a re-equip of the same ring or a real swap.
+            object previousItem = Affixes.WornActor(wearer, previous);
+            if (previousItem != null && ReferenceEquals(previousItem, incomingItem))
+                return "";
+            if (previousItem == null && incomingItem == null &&
+                string.Equals(previous, incoming, StringComparison.OrdinalIgnoreCase))
+            {
+                // Two hand-authored props of the same name are indistinguishable, so this is the
+                // old "already wearing it" case; anything else in the slot is a real swap.
+                return "";
+            }
+            UnequipItem(wearer, previous);
+            BagAdd(wearer, previous, previousItem);
+            foreach (var sheet in SheetsUsingSource(previous))
+                sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Unequipped, MeOverride = wearer });
+            return previous;
         }
 
         public void Tick(double time)
@@ -2078,6 +2227,9 @@ namespace Game
         public void ClearEquipment(object wearer)
         {
             equipped.Remove(wearer);
+            // The slot variables themselves are ordinary locals and were restored from the save
+            // above this call, so only the table this session built is dropped (Task 37 F9).
+            slotItems.Remove(wearer);
         }
 
         public bool Matches(SheetInstance sheet, TriggerDescriptor descriptor, PushSignal signal)
@@ -3482,15 +3634,10 @@ namespace Game
 
         private void ExecuteEquip(EventContext context, EquipNode node)
         {
-            string thing = node.Thing;
-            // `equip <thing>` takes the item from the bag and links the item's sheet to me. The
-            // actor that was carried out with it is the one whose affix roll applies (Task 9 E7).
-            if (!context.Runtime.TakeBagItem(context.Me, thing, out object item))
-                return;
-            context.Runtime.EquipItem(context.Me, thing, item);
-            // the item's `gets equipped` event runs with the wearer as `me`
-            foreach (var sheet in context.Runtime.SheetsUsingSource(thing))
-                sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Equipped, MeOverride = context.Me });
+            // `equip <thing>` takes the item from the bag, swaps out whatever occupies its slot and
+            // links the item's sheet to me. The actor carried out with it is the one whose affix roll
+            // applies (Task 9 E7); the slot comes from the base's `&lt;Base&gt;Slot` data (Task 37 F9).
+            context.Runtime.EquipFromBag(context.Me, node.Thing, node.Index);
         }
 
         private void ExecuteDrop(EventContext context, DropNode node)
@@ -3549,6 +3696,47 @@ namespace Game
             var parts = new List<string>();
             foreach (var pair in bag)
                 parts.Add(pair.Value == 1 ? pair.Key : pair.Key + " x" + pair.Value);
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>
+        /// `my bag items` (Task 37 F11): every carried instance by the name the player knows it by —
+        /// a rolled ring's display name (`Fiery Ring`) instead of the stack name — with repeats
+        /// collapsed to `x2` the way `my bag` does, and in the same bag order. An instance added by
+        /// name only (no actor behind it) shows the name it was added under.
+        /// </summary>
+        public string BagItemsText(object owner)
+        {
+            if (!bags.TryGetValue(owner, out var bag) || bag.Count == 0)
+                return "";
+            var names = new List<string>();
+            foreach (var pair in bag)
+            {
+                if (pair.Value <= 0)
+                    continue;
+                int placed = 0;
+                if (bagItems.TryGetValue(owner, out var carried) &&
+                    carried.TryGetValue(pair.Key, out var list) && list.Count > 0)
+                {
+                    for (int i = 0; i < list.Count && placed < pair.Value; i++, placed++)
+                        names.Add(Affixes.DisplayName(pair.Key, list[i]));
+                }
+                for (; placed < pair.Value; placed++)
+                    names.Add(pair.Key);
+            }
+            // Collapse repeats (two plain Swords) while keeping first-seen order, so a bag window
+            // reads "Fiery Ring, Strong Ring, Sword x2".
+            var order = new List<string>();
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string name in names)
+            {
+                if (!counts.ContainsKey(name))
+                    order.Add(name);
+                counts[name] = (counts.TryGetValue(name, out int seen) ? seen : 0) + 1;
+            }
+            var parts = new List<string>();
+            foreach (string name in order)
+                parts.Add(counts[name] == 1 ? name : name + " x" + counts[name]);
             return string.Join(", ", parts);
         }
 

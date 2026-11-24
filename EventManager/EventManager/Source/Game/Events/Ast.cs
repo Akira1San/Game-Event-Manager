@@ -105,6 +105,9 @@ namespace Game
     public class EquipNode : StatementNode
     {
         public string Thing = "";
+        /// <summary>Which carried instance to wear, 0-based (`equip Ring 2` is index 1). Task 37
+        /// F11: two rings are both named `Ring`, so the number is how a player picks one.</summary>
+        public int Index;
     }
 
     public class DropNode : StatementNode

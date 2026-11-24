@@ -38,7 +38,8 @@ namespace Game
     public class ItemBase
     {
         public string Name = "";
-        /// <summary>Which equip slot it wants (`my RingSlot`, Task 9 E5 — data only here).</summary>
+        /// <summary>Which equip slot it wants — `ring` becomes the wearer's `my RingSlot`, read by
+        /// `equip` since Task 37 F9.</summary>
         public string Slot = "";
         public double Damage;
         public double Armor;
@@ -560,6 +561,28 @@ namespace Game
             for (int i = applied.Count - 1; i >= 0; i--)
                 if (ReferenceEquals(applied[i].Wearer, wearer))
                     applied.RemoveAt(i);
+        }
+
+        /// <summary>
+        /// The name a carried instance shows the player (Task 37 F11): the roll's display name
+        /// (`Fiery Ring`) when it has one, otherwise the bag name it was carried under. This is what
+        /// `my bag items` lists, while `my bag` keeps the stack name (`Ring x2`).
+        /// </summary>
+        public string DisplayName(string name, object item)
+        {
+            ItemRoll roll = RollFor(item);
+            if (roll != null && !string.IsNullOrEmpty(roll.DisplayName))
+                return roll.DisplayName;
+            return name ?? "";
+        }
+
+        /// <summary>The item actor a wearer has on under this name (the oldest one), or null — the
+        /// slot swap hands the swapped-out item back to the bag with exactly this actor, so its roll
+        /// survives a re-equip (Task 37 F9).</summary>
+        public object WornActor(object wearer, string name)
+        {
+            WornItem record = FindByWearerAndName(wearer, name);
+            return record == null ? null : record.Item;
         }
 
         /// <summary>The wearer currently wearing this exact item instance, or null.</summary>

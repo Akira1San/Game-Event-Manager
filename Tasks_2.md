@@ -294,7 +294,7 @@ and reads 0, never a silent wrong number.
 
 ---
 
-## Task 30 — Save/Load Game & World Snapshot `[~]`
+## Task 30 — Save/Load Game & World Snapshot `[x]`
 
 Goal: a real save file. Today `save stats` / `load stats` is an in-memory checkpoint of globals
 only (`EventVariables.cs:14,45`; the task notes call it per-session). Quitting the game loses
@@ -769,7 +769,7 @@ when every 0.2 seconds
 
 ---
 
-## Task 34 — Dynamic UI: Lists, Grids & Inventory `[ ]`
+## Task 34 — Dynamic UI: Lists, Grids & Inventory `[x]`
 
 Goal: stop requiring one hand-authored actor per row/slot. A bag, quest log, scoreboard, ability
 bar and vendor all need a UI that fills from data. Task 15 already parks a grid inventory; this
@@ -982,7 +982,7 @@ fill them; a later version can create controls. Either way, the event text stays
 
 ---
 
-## Task 35 — Dialogue & Narrative `[ ]`
+## Task 35 — Dialogue & Narrative `[x]`
 
 Goal: the menu-composed dialogue works for two-line NPCs, but adventures/RPGs outgrow it quickly:
 typewriter text, portraits, branching choices, a backlog and voice lines. Keep the data in
@@ -1700,21 +1700,29 @@ projectile's `Life`/`Speed` is the range. 25 new checks (parse both shapes + the
 table load/lookup/case, clock liveness/expiry/clear/per-spell isolation, computed cooldown read,
 shipped data file) → **1476/1476 green**; module build 0 errors.
 
-**E4 — Damage types and resistances (events-only)**
-- [ ] Messages carry the element: `"damage"`, `"fire"`, `"cold"`, `"poison"`.
-- [ ] Victim subtracts resistance in three lines (math is one operation per line):
+**E4 — Damage types and resistances (events-only)** `[x]`
+- [x] Messages carry the element: `"damage"`, `"fire"`, `"cold"`, `"poison"`.
+- [x] Victim subtracts resistance in three lines (math is one operation per line):
       `set my LastDmg to other's damage` → `set my LastDmg to my LastDmg - my FireResist` →
       `set my health to my health - my LastDmg`.
-- [ ] Immunity = a large resistance (`my FireResist 999`) rather than a new word.
-- [ ] Done-when: one fireball hurts a normal zombie and barely scratches a fire-resistant one.
+- [x] Immunity = a large resistance (`my FireResist 999`) rather than a new word.
+- [x] Done-when: one fireball hurts a normal zombie and barely scratches a fire-resistant one.
+      *Closed 2026-11-24 as superseded, not written:* Part C's `damage <target> by <n> <type>`
+      subtracts the victim's `<Type>Resist` in the engine (F2), so E4's three per-element sheet
+      lines were retired rather than authored; `999` clamps to full immunity there, and
+      `RPG_Duel.events` carries a `my FireResist 50` zombie to prove it. No per-element `send
+      message` blocks exist in any shipped sheet.
 
 **E5 — Equip slots and attributes (events-only)**
-- [ ] `my WeaponSlot` / `my ArmorSlot` / `my RingSlot` strings; `equip` refuses while the slot is
+- [x] `my WeaponSlot` / `my ArmorSlot` / `my RingSlot` strings; `equip` refuses while the slot is
       taken until the old item is `drop`ped (or auto-swap: unequip, then equip).
+      *Landed 2026-11-24 as F9:* the slot string is data (`<Base>Slot` in `ItemData.events`) and
+      `equip` **auto-swaps** — the old item comes off with exactly the stats it added and goes back
+      to the bag — so two rings cannot both be worn. The attributes half below is still open.
 - [ ] Attributes `my Strength/Dexterity/Vitality/Energy` feeding health/mana/damage with one-op
       formulas.
 - [ ] Done-when: two rings cannot both occupy the ring slot; strength above a threshold raises
-      melee damage.
+      melee damage. **Half met:** the ring half ships with F9; the strength threshold does not.
 
 **E6 — XP and levels (events-only)**
 - [ ] `add <n> to XP` on kill; threshold blocks (`when XP becomes 100 → set my Level to 2`), or the
@@ -1933,11 +1941,31 @@ brackets.
       returning a verdict, matching how `Steering`/`PhysicsMovement`/`Separation` keep rules out of
       the bridge. Done-when: mana refusal, cooldown refusal and one-spend-per-cast are unit tests
       rather than a doc paragraph, and the bridge only executes the verdict.
-- [ ] **F9 — Equip slots from `ItemData.Slot` (C#, small) [E5].** `ItemData.events` already ships
+- [x] **F9 — Equip slots from `ItemData.Slot` (C#, small) [E5].** `ItemData.events` already ships
       `RingSlot`/`AmuletSlot`/`SwordSlot` and nothing reads them, so two rings both "work". Gate
       `equip` on the slot variable and either refuse or auto-unequip the old item. Done-when: the
       second ring is refused (or swaps the first, with its stats fully removed) and a sword cannot
       sit in the ring slot.
+      *Landed 2026-11-24 (swap, not refuse).* A base's `<Base>Slot` now names the wearer variable
+      that holds what is worn there — `set RingSlot to "ring"` becomes `my RingSlot` — through the
+      new pure `Runtime/EquipSlots.cs`: `VariableFor` reads the base via `ItemData.TryGet`, and
+      `VariableForSlot` turns `ring` into `RingSlot`, `off hand` into `OffHandSlot`, and accepts a
+      row that already spells the variable. `equip` goes through the new
+      `EventRuntime.EquipFromBag`, which **swaps**: the item already in that slot is taken off (its
+      rolled stats handed back exactly by `ItemAffixes`, its `gets unequipped` queued with the
+      wearer as `me`) and returned to the bag as the actor that carried its roll, so a second ring
+      replaces the first instead of stacking and can be equipped again later with its roll intact.
+      The swap compares **instances**, not names — two rings are both `Ring` — through the new
+      `ItemAffixes.WornActor(wearer, name)`; a re-equip of the same instance displaces nothing.
+      `unequip` and `drop` empty the slot variable, and an item with no base row keeps the pre-F9
+      behaviour (no gate, no variable). 14 new checks (the slot mapping incl. a multi-word slot and
+      an already-spelled one, an empty slot name, `equip Ring` writing `my RingSlot`, the first
+      ring's roll landing, the worn instance reported, the second ring swapping 10 → 25 fire
+      resist, the displaced ring's `gets unequipped` firing once, that ring back in the bag as the
+      same actor, a sword filling `my WeaponSlot` without touching the ring, and unequip emptying
+      the slot while leaving the others alone) -> **2730 passed, 0 failed**; Game module build 0
+      errors (14 pre-existing doc warnings). No word was added, so the word book and `keywords.html`
+      only gained the `equip` note.
 - [x] **F10 — One `<Owner><Field>` table loader (C#, medium refactor) [all data systems].**
       `WeaponData`, `SpellData`, `ItemData`, `AffixData`, `EnemyTypes` and `Matchups` are six copies
       of the same split-literal-read logic; the next tables (Abilities, Buffs, Loot) would be
@@ -1957,11 +1985,32 @@ brackets.
       behaviour change: **2613 passed, 0 failed**; `dotnet build Source/Game.csproj -c
       Editor.Windows.Debug` 0 errors (14 pre-existing doc warnings). A seventh table is a field
       array, a `DataTable` and the switch that writes the stats.
-- [ ] **F11 — Item identity the player can see (C# + data, medium) [E7, Task 34].** The bag tracks
+- [x] **F11 — Item identity the player can see (C# + data, medium) [E7, Task 34].** The bag tracks
       which actor an item came from, but sheets still read `Ring x2` and `equip Ring` always takes
       the first carried instance. Show instance names (`my bag items` / display names from
       `my ItemName`), and allow choosing (`equip Ring 2`). Done-when: two different rings are
       distinguishable and the intended one is equipped. The grid UI itself stays with Task 34.
+      *Landed 2026-11-24.* `my bag` is unchanged (a stack name is what `equip`, `drop` and
+      `my bag has` take), and the new computed value **`my bag items`** lists every carried instance
+      by the name the player knows it by: `ItemAffixes.DisplayName` reads the instance's
+      `ItemRoll.DisplayName` (`Fiery Ring`) and falls back to the bag name for an unrolled item,
+      with repeats collapsed to `x2` in bag order, so a sheet can show `Fiery Ring, Strong Ring,
+      Sword x2` instead of `Ring x2, Sword`. It is a normal value (`set text of BagList to my bag
+      items`), parsed as one two-word `my` name like `my picked choice`. **`equip <thing>
+      <n>`** chooses among same-named items: `EquipNode.Index` is 0-based behind a 1-based word
+      (`equip Ring 2` is the second carried ring), `TakeBagItem(owner, thing, index, out item)`
+      hands back that instance's actor so its own affixes ride along, and `EquipFromBag(wearer,
+      thing, index)` keeps F9's rule — the worn ring is still swapped out and returned to the bag.
+      An index the bag does not have is a silent no-op (the same shape as `equip` on a name it does
+      not carry), and `equip Ring 0` is a load-time error that says the count starts at 1. 11 new
+      checks (both `equip` shapes and the index, the zero-index error, `my bag` still `Ring x2,
+      Sword`, `my bag items` naming `Fiery Ring, Strong Ring, Sword`, the value read through a
+      sheet, `equip Ring 2` wearing the 25-resist ring into `my RingSlot` while the first stays in
+      the bag by its own name, an out-of-range index changing nothing, and same-display-name
+      instances collapsing to `Fiery Ring x2`) -> **2741 passed, 0 failed**; Game module build 0
+      errors (14 pre-existing doc warnings). `fill list` / `fill grid from my bag` still paint stack
+      names — a bag window with one icon per ring is Task 34's own work — so `my bag items` is where
+      an instance list comes from today.
 - [ ] **F12 — Data depth that costs no code (data only, small) [E4/E5/E7].** `AllResist`,
       `FirePierce`, `CritChance`, `LifeLeech` are new names in `ItemStats.Names` plus affix rows;
       base-specific affix pools (a ring should not roll weapon damage) via an `<Affix>Bases` field;
@@ -2987,7 +3036,7 @@ when message "close dialogue" arrives
 
 ---
 
-## Task 51 — Self-Test Sheet: Automated Play-Checks `[~]`
+## Task 51 — Self-Test Sheet: Automated Play-Checks `[x]`
 
 Goal: stop asking a human to open the editor, hold W, and *look* at a cube. Right now every shipped
 mechanic ends with a `[ ] Verify (user, editor)` line — jump height, checkpoint respawn, steering,
@@ -3097,7 +3146,7 @@ once Task 28 lands. Task 36 Part G's five-step platformer check becomes five cas
 
 ### Parts
 
-- [X] **Part A — `expect` and `pass`.** Parser + `ActionWords` + `WordRegistry` rows, `expect`
+- [x] **Part A — `expect` and `pass`.** Parser + `ActionWords` + `WordRegistry` rows, `expect`
       re-parsing its tail through `Conditions.Parse`, `EventRuntime` evaluation with the case state
       in `Runtime/SelfTest.cs`. Friendly error for `expect` with no condition (`expect is 0`),
       and for `pass` outside a case. No new comparison semantics anywhere.

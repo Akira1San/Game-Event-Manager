@@ -1677,6 +1677,31 @@ window around a broken runtime.
   every gate and `bind progress of` keep the exact number. Quantizing the readout instead would
   have cost a gate and a smooth bar their fractions to serve one label.
 
+- **One item per slot, chosen by item data (Task 37 F9):** `equip` reads the base's
+  `<Base>Slot` field from `ItemData.events` and turns it into the wearer variable that holds what
+  is worn there (`ring` → `my RingSlot`, `off hand` → `OffHandSlot`; a row that already spells the
+  variable is taken as it is). A slot already occupied **swaps**: the old item's rolled stats come
+  off exactly, its `gets unequipped` runs with the wearer as `me`, and it returns to the bag as the
+  actor that carried its roll, so it can be equipped again with its affixes intact. The swap
+  compares item **instances**, not names — two rings are both `Ring` — so re-equipping the same
+  ring displaces nothing while a different ring replaces the first. `unequip` and `drop` empty the
+  slot variable. An item with no base row (a hand-authored prop like a potion) has no slot and keeps
+  its old behaviour, so no shipped sheet changed; the runtime and *not* the bridge owns this rule
+  (`Runtime/EquipSlots.cs` + `EventRuntime.EquipFromBag`), which is why the suite drives it
+  headlessly.
+
+- **Carried items are distinguishable (Task 37 F11):** `my bag` keeps its stack names (``Ring
+  x2``) because `equip`, `drop` and `my bag has` all take names, while the new computed value `my
+  bag items` lists every carried instance by the name the player knows it by — a rolled item's
+  `ItemRoll.DisplayName` (`Fiery Ring`) through `ItemAffixes.DisplayName`, falling back to the bag
+  name for an unrolled one, repeats collapsed to `x2` in bag order. `equip <thing> <n>` picks among
+  same-named items: the word counts from 1, `EquipNode.Index` is the 0-based number the runtime
+  takes, and `TakeBagItem(owner, thing, index, ...)` hands back that instance's actor so its own
+  affixes ride along into the slot F9 gates. An index the bag does not have changes nothing (the
+  same silence as `equip` on a name it does not carry), while `equip Ring 0` is a load-time error
+  that explains the count. `fill list` / `fill grid from my bag` still paint stack names; a bag
+  window with one icon per ring stays with Task 34, so `my bag items` is today's instance list.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

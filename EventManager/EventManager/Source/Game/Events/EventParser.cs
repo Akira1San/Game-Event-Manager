@@ -1086,6 +1086,12 @@ namespace Game
                         index += 3;
                         return new VariableValue { Line = t.Line, Owner = "my", Name = pair };
                     }
+                    // `my bag items` — the carried instances by their display names (Task 37 F11).
+                    if (pair == "bag items")
+                    {
+                        index += 3;
+                        return new VariableValue { Line = t.Line, Owner = "my", Name = pair };
+                    }
                     if (pair == "current order" || pair == "order target" || pair == "order queue" ||
                         pair == "aim x" || pair == "aim z" || pair == "aim target" ||
                         pair == "selected unit" || pair == "selected building" ||
@@ -2178,14 +2184,24 @@ namespace Game
         private StatementNode ParseEquip(BodyLineNode line)
         {
             var words = line.Words;
-            // `equip Sword` — takes Sword from the bag and equips it on me
+            // `equip Sword` / `equip Ring 2` — takes that carried instance from the bag and wears it.
+            // The number picks among same-named items (Task 37 F11) and counts from 1, the way the
+            // grid and list rows do.
             if (words.Count >= 2 && words[1].Type == TokenType.Word)
             {
                 var node = new EquipNode { Line = line.Line, Thing = words[1].Text };
+                if (words.Count >= 3 && words[2].Type == TokenType.Number)
+                {
+                    if (!int.TryParse(words[2].Text, out int number) || number < 1)
+                        throw new ParseException("`equip` counts carried items from 1, like `equip Ring 2`", words[2].Line);
+                    node.Index = number - 1;
+                    CheckEndOfLine(words, 3, line.Line, "equip Ring 2");
+                    return node;
+                }
                 CheckEndOfLine(words, 2, line.Line, "equip Sword");
                 return node;
             }
-            throw new ParseException("`equip` looks like this: `equip Sword`", line.Line);
+            throw new ParseException("`equip` looks like this: `equip Sword` or `equip Ring 2`", line.Line);
         }
 
         private StatementNode ParseDrop(BodyLineNode line)

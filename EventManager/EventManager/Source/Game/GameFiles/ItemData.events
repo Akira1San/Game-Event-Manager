@@ -7,7 +7,8 @@
 # actor's `me appears`, exactly like WeaponData.events and EnemyTypes.events.
 #
 # FIELDS (per base, one variable each — the base name plus the field):
-#   <Base>Slot        the equip slot this base wants (`my RingSlot`, E5 is content only)
+#   <Base>Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`,
+#                     and `equip` refuses to wear two things in one slot (Task 37 F9)
 #   <Base>Damage      base damage the item grants (applied on `equip`)
 #   <Base>Armor       base armor the item grants (applied on `equip`)
 #   <Base>ItemLevel   the item level this base is meant for (informational)
