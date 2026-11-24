@@ -10,12 +10,18 @@
 # AFFIX ROWS
 #   <Affix>Stat        which `my` variable it grants — must be one of the names in ItemStats
 #                      (damage, armor, FireResist, ColdResist, PoisonResist, Strength, Dexterity,
-#                      Vitality, Energy, MaxHealth, MaxMana). A typo is skipped with a warning
-#                      rather than creating a variable nothing ever reads.
+#                      Vitality, Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance,
+#                      LifeLeech). A typo is skipped with a warning rather than creating a
+#                      variable nothing ever reads.
 #   <Affix>Min / Max   the roll range at the affix's own item level
 #   <Affix>ItemLevel   the lowest item level this affix can appear on
 #   <Affix>Word        the adjective used in the name ("Fiery Ring"), defaults to the affix name
 #   <Affix>Suffix      true renders it after the base name ("Ring of the Fox") instead
+#   <Affix>Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
+#                      base's slot (weapon, ring, amulet). Leave it out for "any item".
+#
+# Two affixes may grant the same stat at different item levels — that is the tier ladder, and one
+# item still grants each stat only once (its strongest drawn tier wins).
 #
 # Values grow 5% per item level above <Affix>ItemLevel, so a level-20 ring beats a level-1 one.
 
@@ -93,6 +99,7 @@ when game starts
   set CruelItemLevel to 1
   set CruelWord to "Cruel"
   set CruelSuffix to false
+  set CruelBases to "weapon"   # a ring must not roll weapon damage
 
   set HealthyStat to "MaxHealth"
   set HealthyMin to 10
@@ -108,3 +115,67 @@ when game starts
   set FoxyItemLevel to 10
   set FoxyWord to "Fox"
   set FoxySuffix to true
+
+  # ---- a tier ladder: the same stat again, stronger, at a higher item level ------------------
+  set BlazingStat to "FireResist"
+  set BlazingMin to 15
+  set BlazingMax to 28
+  set BlazingItemLevel to 6
+  set BlazingWord to "Blazing"
+  set BlazingSuffix to false
+
+  set FreezingStat to "ColdResist"
+  set FreezingMin to 15
+  set FreezingMax to 28
+  set FreezingItemLevel to 6
+  set FreezingWord to "Freezing"
+  set FreezingSuffix to false
+
+  set RobustStat to "MaxHealth"
+  set RobustMin to 26
+  set RobustMax to 45
+  set RobustItemLevel to 8
+  set RobustWord to "Robust"
+  set RobustSuffix to false
+
+  set InfernalStat to "FireResist"
+  set InfernalMin to 26
+  set InfernalMax to 42
+  set InfernalItemLevel to 12
+  set InfernalWord to "Inferno"
+  set InfernalSuffix to true
+
+  # ---- the F12 depth stats ----------------------------------------------------------------
+  # General resist: belongs on jewellery, adds to every typed hit's own resist.
+  set WardedStat to "AllResist"
+  set WardedMin to 2
+  set WardedMax to 5
+  set WardedItemLevel to 4
+  set WardedWord to "Warded"
+  set WardedSuffix to false
+  set WardedBases to "ring,amulet"
+
+  # Piercing, crit chance and leech are weapon stats; the damage path that spends them is F2.
+  set PiercingStat to "FirePierce"
+  set PiercingMin to 2
+  set PiercingMax to 6
+  set PiercingItemLevel to 8
+  set PiercingWord to "Piercing"
+  set PiercingSuffix to false
+  set PiercingBases to "weapon"
+
+  set KeenStat to "CritChance"
+  set KeenMin to 3
+  set KeenMax to 8
+  set KeenItemLevel to 6
+  set KeenWord to "Keen"
+  set KeenSuffix to false
+  set KeenBases to "weapon"
+
+  set LeechingStat to "LifeLeech"
+  set LeechingMin to 1
+  set LeechingMax to 3
+  set LeechingItemLevel to 12
+  set LeechingWord to "Leech"
+  set LeechingSuffix to true
+  set LeechingBases to "weapon"

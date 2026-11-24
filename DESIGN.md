@@ -1715,6 +1715,19 @@ window around a broken runtime.
   through `CastFeedback.RaiseFailed` on the two refusals, otherwise play the sound and send the
   message or the projectile.
 
+- **The affix pool knows its base (Task 37 F12):** `AffixData.events` gained `<Affix>Bases` — a
+  comma list of base names (`Sword`) or base slots (`weapon`, `ring`, `amulet`), empty meaning any
+  item — read into `AffixDef.Bases` and consulted by the pure `ItemGenerator.Matches` /
+  `ItemGenerator.PoolFor` that `Roll` now uses, so a ring never rolls weapon damage and an amulet
+  can carry a general resist. The pool also gained a tier ladder (Fiery → Blazing → Infernal on
+  FireResist, plus Freezing and Robust), which means two rows can grant the same stat; one item
+  still grants each stat only once, because `ItemGenerator.Pick` skips a row whose stat was already
+  drawn — the strongest drawn tier simply wins. `ItemStats.Names` gained the four depth names:
+  `AllResist` is spent by `DamageTypes.ResistOf`, which adds it to the type's own `<Type>Resist` and
+  clamps the sum to 0..100, so cheap general resist works against every element and untyped damage
+  still meets none; `FirePierce`, `CritChance` and `LifeLeech` are applied to the wearer as ordinary
+  `my` values now and the damage path that spends them belongs with Task 9 F2.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

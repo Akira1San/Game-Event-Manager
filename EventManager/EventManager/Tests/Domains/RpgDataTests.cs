@@ -173,7 +173,8 @@ ItemData.LoadData(itemDataEvents);
 AffixData.LoadData(affixDataEvents);
 Check(ItemData.TryGet(null, "Sword", out ItemBase dataSword) && dataSword.Damage == 12 && dataSword.Slot == "weapon",
     "the shipped ItemData.events defines the Sword's base damage");
-Check(AffixData.All(null).Count == 11, "the shipped AffixData.events defines eleven affixes");
+Check(AffixData.All(null).Count == 19,
+    "the shipped AffixData.events defines nineteen affixes (eleven plus the F12 depth rows)");
 Check(AffixData.RarityFor(null, "Rare").MaxAffixes == 3 && AffixData.RarityFor(null, "Common").MaxAffixes == 0,
     "the shipped rarities read Common 0 / Rare 1-3");
 
@@ -624,6 +625,106 @@ bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinA);
 bagTwinEngine.BagAdd(bagTwinOwner, "Ring", bagTwinB);
 CheckStrings("Fiery Ring x2", bagTwinEngine.BagItemsText(bagTwinOwner),
     "two instances with the same display name collapse to `Fiery Ring x2`");
+
+// ---- Task 37 F12: data depth — new stat names, base pools and a tier ladder ----
+// The four depth names are spelling-guard entries first, so data may use them and a roll writes
+// them as ordinary `my` values. `AllResist` is the one a consumer reads today (the typed-damage
+// path); pierce, crit chance and leech are stored for the F2 damage path that will spend them.
+Check(ItemStats.Canonical("allresist") == "AllResist" &&
+      ItemStats.Canonical("firepierce") == "FirePierce" &&
+      ItemStats.Canonical("critchance") == "CritChance" &&
+      ItemStats.Canonical("lifeleech") == "LifeLeech",
+    "the four depth stat names are known however they are cased");
+
+var resistState = new EventVariables();
+var resistVictim = new FakeActor("Zombie");
+resistState.SetLocal(resistVictim, "FireResist", Game.ValueBox.OfNumber(20));
+resistState.SetLocal(resistVictim, "AllResist", Game.ValueBox.OfNumber(10));
+Check(Math.Abs(DamageTypes.ResistOf(resistState, resistVictim, "fire") - 30) < 1e-9 &&
+      Math.Abs(DamageTypes.Mitigate(resistState, resistVictim, 100, "fire") - 70) < 1e-9,
+    "`my AllResist` adds to the type resist the damage path subtracts (20 + 10 = 30%)");
+Check(Math.Abs(DamageTypes.ResistOf(resistState, resistVictim, "cold") - 10) < 1e-9,
+    "...and a type with no resist of its own still meets the general one");
+Check(DamageTypes.ResistOf(resistState, resistVictim, "") == 0,
+    "untyped damage meets no resistance (a general resist is per element)");
+resistState.SetLocal(resistVictim, "AllResist", Game.ValueBox.OfNumber(120));
+Check(Math.Abs(DamageTypes.ResistOf(resistState, resistVictim, "fire") - 100) < 1e-9,
+    "the two resistances clamp together at full immunity");
+
+// `Bases`: a base name or the slot that base wants, case-insensitively; no row means any item.
+Check(ItemGenerator.Matches(new AffixDef { Bases = new List<string> { "weapon" } },
+        new ItemBase { Name = "Sword", Slot = "weapon" }),
+    "a `Bases` of `weapon` matches a base whose slot is a weapon");
+Check(!ItemGenerator.Matches(new AffixDef { Bases = new List<string> { "weapon" } },
+        new ItemBase { Name = "Ring", Slot = "ring" }),
+    "...and refuses a ring");
+Check(ItemGenerator.Matches(new AffixDef { Bases = new List<string> { "Ring" } },
+        new ItemBase { Name = "ring", Slot = "ring" }) &&
+      !ItemGenerator.Matches(new AffixDef { Bases = new List<string> { "Ring" } },
+        new ItemBase { Name = "Sword", Slot = "weapon" }),
+    "`Bases` may name the base itself, case-insensitively");
+Check(ItemGenerator.Matches(new AffixDef(), new ItemBase { Name = "Amulet", Slot = "amulet" }),
+    "an affix with no `Bases` row can roll on anything");
+
+AffixDef cruelDef = AffixData.DefOf(null, "Cruel");
+Check(cruelDef != null && cruelDef.Bases.Count == 1 && cruelDef.Bases[0] == "weapon",
+    "`set CruelBases to \"weapon\"` reads as a one-entry pool");
+Check(AffixData.DefOf(null, "Warded").Bases.Count == 2 && AffixData.DefOf(null, "Fiery").Bases.Count == 0,
+    "a comma list parses into several bases, and an affix without one is open");
+Check(AffixData.DefOf(null, "Warded").Stat == "AllResist" &&
+      AffixData.DefOf(null, "Keen").Stat == "CritChance" &&
+      AffixData.DefOf(null, "Piercing").Stat == "FirePierce" &&
+      AffixData.DefOf(null, "Leeching").Stat == "LifeLeech",
+    "the depth affixes grant the four new stats");
+
+var f12RingBase = new ItemBase { Name = "Ring", Slot = "ring" };
+var f12SwordBase = new ItemBase { Name = "Sword", Slot = "weapon" };
+List<AffixDef> f12RingPool = ItemGenerator.PoolFor(null, f12RingBase, 20);
+List<AffixDef> f12SwordPool = ItemGenerator.PoolFor(null, f12SwordBase, 20);
+Check(f12RingPool.Exists(a => a.Name == "Warded") && !f12RingPool.Exists(a => a.Name == "Cruel") &&
+      !f12RingPool.Exists(a => a.Name == "Keen") && !f12RingPool.Exists(a => a.Name == "Leeching"),
+    "a ring's pool has the general resist and none of the weapon stat affixes");
+Check(f12SwordPool.Exists(a => a.Name == "Cruel") && f12SwordPool.Exists(a => a.Name == "Piercing") &&
+      !f12SwordPool.Exists(a => a.Name == "Warded"),
+    "a sword's pool has the weapon affixes and not the jewellery one");
+
+List<AffixDef> f12RingPool1 = ItemGenerator.PoolFor(null, f12RingBase, 1);
+Check(f12RingPool1.Exists(a => a.Name == "Fiery") && !f12RingPool1.Exists(a => a.Name == "Blazing") &&
+      !f12RingPool1.Exists(a => a.Name == "Infernal"),
+    "the tier ladder gates on item level (Fiery at 1, Blazing from 6, Infernal from 12)");
+Check(f12RingPool.Exists(a => a.Name == "Blazing") && f12RingPool.Exists(a => a.Name == "Infernal") &&
+      AffixData.DefOf(null, "Blazing").Max > AffixData.DefOf(null, "Fiery").Max,
+    "...higher tiers appear by level 12 and roll stronger than the first tier");
+
+Rng.Seed(21);
+bool ringRolledDamage = false;
+bool ringRolledForeignAffix = false;
+bool ringRolledAStatTwice = false;
+for (int i = 0; i < 100; i++)
+{
+    ItemRoll f12Ring = ItemGenerator.Roll(null, "Ring", "Unique", 20);
+    if (f12Ring.Stats.Exists(s => s.Stat == "damage"))
+        ringRolledDamage = true;
+    foreach (string affixName in f12Ring.AffixNames)
+    {
+        AffixDef rolledDef = AffixData.DefOf(null, affixName);
+        if (!ItemGenerator.Matches(rolledDef, f12RingBase))
+            ringRolledForeignAffix = true;
+        string rolledStat = ItemStats.Canonical(rolledDef.Stat);
+        if (f12Ring.AffixNames.FindAll(n => ItemStats.Canonical(AffixData.DefOf(null, n).Stat) == rolledStat).Count > 1)
+            ringRolledAStatTwice = true;
+    }
+}
+Check(!ringRolledDamage, "a hundred unique rings never roll weapon damage (the Cruel pool is weapons only)");
+Check(!ringRolledForeignAffix, "...and never roll an affix their base does not allow");
+Check(!ringRolledAStatTwice, "a tier ladder still grants each stat once per item");
+
+Rng.Seed(22);
+bool swordRolledCruel = false;
+for (int i = 0; i < 100; i++)
+    if (ItemGenerator.Roll(null, "Sword", "Unique", 20).AffixNames.Contains("Cruel"))
+        swordRolledCruel = true;
+Check(swordRolledCruel, "a sword's rolls do include the weapon damage affix");
 
 // ------------------------------------------------------------------
 // Task 37 Part F: one combined RPG run, as content

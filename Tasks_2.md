@@ -2028,12 +2028,35 @@ brackets.
       errors (14 pre-existing doc warnings). `fill list` / `fill grid from my bag` still paint stack
       names — a bag window with one icon per ring is Task 34's own work — so `my bag items` is where
       an instance list comes from today.
-- [ ] **F12 — Data depth that costs no code (data only, small) [E4/E5/E7].** `AllResist`,
+- [x] **F12 — Data depth that costs no code (data only, small) [E4/E5/E7].** `AllResist`,
       `FirePierce`, `CritChance`, `LifeLeech` are new names in `ItemStats.Names` plus affix rows;
       base-specific affix pools (a ring should not roll weapon damage) via an `<Affix>Bases` field;
       a proper tier ladder instead of one hand-placed late affix. Code for crit/leech/pierce
       actually **spending** those stats belongs with F2. Done-when: the pool reflects the base and
       slot, and every new stat is read by a real consumer.
+      *Landed 2026-11-24.* `ItemStats.Names` gains the four names (`AllResist`, `FirePierce`,
+      `CritChance`, `LifeLeech`), so data may grant them and a roll writes them as ordinary `my`
+      values. `AffixDef` gains `<Affix>Bases` — a comma list of base names (`Sword`) or base slots
+      (`weapon`, `ring`, `amulet`), empty meaning any item — read by `AffixData.DefOf` and consulted
+      by the new pure `ItemGenerator.Matches` / `ItemGenerator.PoolFor`, which `Roll` now uses, so
+      the pool reflects both the base and the slot. `AffixData.events` restricts `Cruel` (damage)
+      and the three weapon stat affixes to `weapon`, puts the new general resist `Warded`
+      (`AllResist`) on `ring,amulet`, and adds a tier ladder — `Blazing` (FireResist, level 6) and
+      `Infernal` (level 12, suffix), `Freezing` (ColdResist, level 6), `Robust` (MaxHealth, level 8)
+      — taking the shipped file from eleven affixes to nineteen. Because two tiers now share a stat,
+      `ItemGenerator.Pick` skips an affix whose stat the item already rolled, so one item still
+      grants each stat once and its strongest drawn tier wins. Of the four new stats only
+      `AllResist` has a consumer today: `DamageTypes.ResistOf` adds it to the type's own
+      `<Type>Resist` and clamps the sum, so a general resist works against every element, while
+      pierce / crit chance / leech are stored for the F2 damage path that spends them (readable by
+      a sheet as `my CritChance` etc. until then). 20 new checks (the four names case-insensitively,
+      AllResist stacking with FireResist and honouring the clamp, untyped damage meeting no resist,
+      `Bases` matching by slot and by base name and empty meaning any, the shipped `Cruel`/`Warded`
+      rows parsing into one and two entries, the ring pool holding `Warded` but none of the weapon
+      affixes, the sword pool the reverse, the level gate on the ladder, a hundred unique rings
+      rolling no damage and no foreign affix and no stat twice, and a sword rolling `Cruel`)
+      -> **2771 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc warnings).
+      Word book + `keywords.html` note that `my AllResist` meets every typed hit; no new word.
 
 **Blocked / later (do not start from this list):** damage numbers and hit feedback (needs F2);
 crit/leech/penetration behavior (needs F2); save/load of rolled items — `ItemAffixes` is in-memory

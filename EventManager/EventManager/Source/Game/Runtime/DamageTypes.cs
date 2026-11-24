@@ -20,6 +20,11 @@ namespace Game
     /// </summary>
     public static class DamageTypes
     {
+        /// <summary>The general resistance every typed hit meets on top of its own
+        /// <c>&lt;Type&gt;Resist</c> (Task 37 F12): `my AllResist` is spent here, so a rolled
+        /// amulet's general resist works without a word of its own.</summary>
+        public const string AllResist = "AllResist";
+
         /// <summary>The resistance stat a type meets: <c>fire</c> → <c>FireResist</c>,
         /// <c>cold</c> → <c>ColdResist</c>. The words are the same names <see cref="ItemStats"/>
         /// and the affix rows already use, so gear and buffs feed this without a new vocabulary.
@@ -34,15 +39,23 @@ namespace Game
             return first + rest + "Resist";
         }
 
-        /// <summary>How much of <paramref name="type"/> the victim resists, as a percentage.
-        /// Clamped to 0..100; a stat the victim never set is 0, and so is a type whose
-        /// resistance does not exist on it.</summary>
+        /// <summary>
+        /// How much of <paramref name="type"/> the victim resists, as a percentage: its own
+        /// <c>&lt;Type&gt;Resist</c> plus `my AllResist`, clamped together to 0..100. A stat the
+        /// victim never set is 0, and untyped damage meets no resistance at all — a general resist
+        /// is a resist against an element, not against every number.
+        /// </summary>
         public static double ResistOf(EventVariables variables, object victim, string type)
         {
             string stat = ResistStat(type);
-            if (variables == null || victim == null || stat.Length == 0 || !variables.HasLocal(victim, stat))
+            if (variables == null || victim == null || stat.Length == 0)
                 return 0;
-            return Math.Max(0, Math.Min(100, variables.GetLocal(victim, stat).AsNumber()));
+            double resist = 0;
+            if (variables.HasLocal(victim, stat))
+                resist = variables.GetLocal(victim, stat).AsNumber();
+            if (variables.HasLocal(victim, AllResist))
+                resist += variables.GetLocal(victim, AllResist).AsNumber();
+            return Math.Max(0, Math.Min(100, resist));
         }
 
         /// <summary>The number that reaches armor once the victim's resistance has taken its

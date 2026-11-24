@@ -51,6 +51,11 @@ namespace Game
     /// The stats an affix may write. Generated stats are ordinary `my` variables, so this list is
     /// a spelling guard: an affix whose stat is not here is skipped with a warning instead of
     /// quietly creating a variable nothing ever reads. Add a name here before using it in data.
+    ///
+    /// The last four groups are the Task 37 F12 depth names: <c>AllResist</c> is spent by
+    /// <see cref="DamageTypes.ResistOf"/>; <c>FirePierce</c>, <c>CritChance</c> and <c>LifeLeech</c>
+    /// are applied to the wearer as ordinary `my` values so a sheet can gate on them, and the
+    /// damage path that spends them arrives with Task 9 F2.
     /// </summary>
     public static class ItemStats
     {
@@ -60,6 +65,7 @@ namespace Game
             "FireResist", "ColdResist", "PoisonResist",
             "Strength", "Dexterity", "Vitality", "Energy",
             "MaxHealth", "MaxMana",
+            "AllResist", "FirePierce", "CritChance", "LifeLeech",
         };
 
         /// <summary>The canonical spelling of a stat, or null when it is not a known stat.</summary>
@@ -147,6 +153,11 @@ namespace Game
         public string Word = "";
         /// <summary>Render the word as a suffix (“Ring of the Fox”) instead of a prefix.</summary>
         public bool Suffix;
+        /// <summary>
+        /// The bases this affix may roll on (Task 37 F12), each a base name (`Sword`) or a base's
+        /// slot (`weapon`). Empty means any base.
+        /// </summary>
+        public List<string> Bases = new List<string>();
     }
 
     /// <summary>How many affixes one rarity rolls (`Rare` → 1..3, per Task 9 E7).</summary>
@@ -173,7 +184,7 @@ namespace Game
         // Longest first: `RareMinAffixes` must not be read as a field called `Min`.
         public static readonly string[] FieldNames =
         {
-            "MinAffixes", "MaxAffixes", "ItemLevel", "Suffix", "Stat", "Word", "Min", "Max",
+            "MinAffixes", "MaxAffixes", "ItemLevel", "Suffix", "Bases", "Stat", "Word", "Min", "Max",
         };
 
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);
@@ -228,7 +239,27 @@ namespace Game
                 def.Word = def.Name;
             if (Table.TryRead(variables, affixName, "Suffix", out ValueBox suffix))
                 def.Suffix = suffix.AsBoolean();
+            if (Table.TryRead(variables, affixName, "Bases", out ValueBox bases))
+                def.Bases = SplitList(bases.AsText());
             return def;
+        }
+
+        /// <summary>
+        /// Splits a `Bases` value (`"weapon"`, `"ring, amulet"`) into its entries, dropping blanks
+        /// so a trailing comma is harmless.
+        /// </summary>
+        private static List<string> SplitList(string text)
+        {
+            var names = new List<string>();
+            if (string.IsNullOrEmpty(text))
+                return names;
+            foreach (string part in text.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string trimmed = part.Trim();
+                if (trimmed.Length > 0)
+                    names.Add(trimmed);
+            }
+            return names;
         }
 
         /// <summary>The rarity row for a name (data file first, then the built-in counts).</summary>
@@ -307,6 +338,55 @@ namespace Game
         /// <summary>Extra value per item level above an affix's minimum level (5% each).</summary>
         public const double LevelGrowth = 0.05;
 
+            /// <summary>
+        /// True when an affix may roll on this base (Task 37 F12): an affix with no `Bases` row is
+        /// open to every item, one with `Bases` names the bases it belongs on — by base name
+        /// (`Sword`) or by the slot the base wants (`weapon`) — so a ring never rolls weapon damage
+        /// and an amulet can carry a general resist. Case-insensitive.
+        /// </summary>
+        public static bool Matches(AffixDef def, ItemBase item)
+        {
+            if (def == null || item == null)
+                return false;
+            if (def.Bases.Count == 0)
+                return true;
+            foreach (string allowed in def.Bases)
+            {
+                string entry = allowed == null ? "" : allowed.Trim();
+                if (entry.Length == 0)
+                    continue;
+                if (string.Equals(entry, item.Name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (!string.IsNullOrEmpty(item.Slot) &&
+                    string.Equals(entry, item.Slot, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The affixes eligible for one base at one item level (Task 37 F12): the level gate, a stat
+        /// the spelling guard knows, and a `Bases` row that allows this base (or no row at all).
+        /// Public so a help message — or a test — can ask what an item could roll.
+        /// </summary>
+        public static List<AffixDef> PoolFor(EventVariables variables, ItemBase item, int level)
+        {
+            var pool = new List<AffixDef>();
+            if (item == null)
+                return pool;
+            foreach (AffixDef def in AffixData.All(variables))
+            {
+                if (def.ItemLevel > level)
+                    continue;
+                if (ItemStats.Canonical(def.Stat) == null)
+                    continue;
+                if (!Matches(def, item))
+                    continue;
+                pool.Add(def);
+            }
+            return pool;
+        }
+
         /// <summary>
         /// Roll one item. Returns null when the base or the rarity is unknown, so the caller can
         /// warn with the list it knows. Base damage/armor and the affix values all land in
@@ -334,25 +414,16 @@ namespace Game
             if (item.Armor > 0)
                 roll.Stats.Add(new ItemStat("armor", item.Armor));
 
-            var pool = new List<AffixDef>();
-            foreach (AffixDef def in AffixData.All(variables))
-            {
-                if (def.ItemLevel > level)
-                    continue;
-                if (ItemStats.Canonical(def.Stat) == null)
-                    continue;
-                pool.Add(def);
-            }
+            List<AffixDef> pool = PoolFor(variables, item, level);
 
             int count = AffixCount(rarity, pool.Count, Rng.NextDouble());
             var picked = new List<AffixDef>();
-            for (int i = 0; i < count && pool.Count > 0; i++)
+            for (int i = 0; i < count; i++)
             {
-                int index = (int)(Rng.NextDouble() * pool.Count);
-                if (index >= pool.Count)
-                    index = pool.Count - 1;
-                AffixDef def = pool[index];
-                pool.RemoveAt(index);
+                AffixDef def = Pick(pool, picked, Rng.NextDouble());
+                if (def == null)
+                    break;
+                pool.Remove(def);
                 picked.Add(def);
                 double value = RollValue(def, level, Rng.NextDouble());
                 roll.Stats.Add(new ItemStat(ItemStats.Canonical(def.Stat) ?? def.Stat, value));
@@ -385,6 +456,40 @@ namespace Game
             if (count > max)
                 count = max;
             return count;
+        }
+
+        /// <summary>
+        /// The affix one pick lands on (Task 37 F12): <paramref name="fraction"/> is the roll in
+        /// 0..1, and an affix whose stat one of <paramref name="picked"/> already grants is skipped.
+        /// A tier ladder gives the same stat more than one row (Fiery, Blazing, Infernal), and one
+        /// item may still grant each stat only once — the strongest tier it draws simply wins.
+        /// Returns null when every remaining affix repeats a picked stat.
+        /// </summary>
+        public static AffixDef Pick(List<AffixDef> pool, IList<AffixDef> picked, double fraction)
+        {
+            if (pool == null || pool.Count == 0)
+                return null;
+            var candidates = new List<AffixDef>();
+            foreach (AffixDef def in pool)
+                if (!RepeatsPickedStat(def, picked))
+                    candidates.Add(def);
+            if (candidates.Count == 0)
+                return null;
+            int index = (int)(fraction * candidates.Count);
+            if (index >= candidates.Count)
+                index = candidates.Count - 1;
+            return candidates[index];
+        }
+
+        private static bool RepeatsPickedStat(AffixDef def, IList<AffixDef> picked)
+        {
+            if (def == null || picked == null)
+                return false;
+            string stat = ItemStats.Canonical(def.Stat) ?? def.Stat;
+            foreach (AffixDef other in picked)
+                if (string.Equals(ItemStats.Canonical(other.Stat) ?? other.Stat, stat, StringComparison.Ordinal))
+                    return true;
+            return false;
         }
 
         /// <summary>
