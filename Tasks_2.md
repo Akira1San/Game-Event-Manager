@@ -1673,7 +1673,8 @@ when Left Mouse is pressed
       `when me arrives at there` block gates the 12 steel hit *and* the box (`show
       weapon_hitbox`, `play sound "swing"`, `wait 0.2 seconds`, `hide`) on that arm and the reach
       together; holding `Left Shift` makes the same click a stand attack instead — the block `stop`s
-      a walk already under way, clears the arm and swings from where the hero stands, landing the 12
+      a walk already under way, clears the arm, turns the body onto the clicked point with
+      `look at there` and swings from where the hero stands, landing the 12
       steel only inside that same reach with the box and sound either way and no `goto there` at all;
       `Left Shift is held` is a condition read on the click's own frame and `when Enemy is clicked`
       carries `unless Left Shift is held`, so a shift-click never leaves a walk armed. 1/2/3 still
@@ -1693,10 +1694,11 @@ when Left Mouse is pressed
       that order, the sphere snapping to the `weapon_spawn` empty and flying to `there` rather than
       at an actor, the 15 fire burning around the landing point + 20 mana, and the cast's `stop`
       before it spends)
-      plus 4 for the `Left Shift` stand attack (`stop` with no `goto there`, the same 140 reach gate,
-      the walk block standing aside while Shift is held, and a shift-click on the enemy arming no
-      walk)
-      -> **2852 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
+      plus 5 for the `Left Shift` stand attack (`stop` with no `goto there`, the same 140 reach gate,
+      the walk block standing aside while Shift is held, a shift-click on the enemy arming no walk,
+      and `look at there` turning the body before the hit)
+      plus 1 for `look at there` in the parser
+      -> **2854 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
       press 3 in play.
 
 **E2 — Mana and potions (events-only)**

@@ -1176,6 +1176,12 @@ Check(standHitGates != null &&
       standHitGates.Any(gate => gate.Contains("Left Shift is held", StringComparison.Ordinal)) &&
       standHitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
     "the stand attack lands only inside the same 140 reach (`me is near Enemy by 140`)");
+// A stand attack that never turns is a swing at whatever the hero already faced, so the block
+// turns the body onto the clicked point first and only then reads the reach gate and hits.
+int standTurnAt = heroStandLines?.IndexOf("look at there") ?? -1;
+int standHitAt = heroStandLines?.IndexOf("damage nearest Enemy by 12 steel") ?? -1;
+Check(standTurnAt >= 0 && standHitAt > standTurnAt,
+    "shift-click turns the body onto the clicked point (`look at there`) before it swings");
 Check(heroClickBlock != null && heroClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
         LineText(heroLine) == "unless Left Shift is held"),
     "the walking click stands aside while `Left Shift` is held, so one click is either a walk or a swing");

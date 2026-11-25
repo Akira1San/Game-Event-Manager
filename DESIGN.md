@@ -1,4 +1,4 @@
-﻿# Event Manager â€” Design Document
+# Event Manager â€” Design Document
 
 **Status:** v0.1 draft
 **Target engine:** Flax Engine (https://flaxengine.com/) via C# scripting
@@ -1797,12 +1797,17 @@ window around a broken runtime.
   the 140 scene centimetres of reach and then one `when me arrives at there` block gates the 12
   steel hit *and* the box (show, sound, 0.2 s hold, hide) on that arm and the reach together — no
   hit and no swing when the walk stopped short. Holding `Left Shift` over the same click turns it
-  into the stand attack instead: the block `stop`s a walk already under way, clears the arm, and
-  swings from where the hero stands — the 12 steel still meets the same 140 cm reach, the box and
+  into the stand attack instead: the block `stop`s a walk already under way, clears the arm,
+  turns the body onto the clicked point (`look at there` — the `there` branch of `look at`, so the
+  facing follows what the player pointed at rather than where the hero already stood), and swings
+  from where he stands — the 12 steel still meets the same 140 cm reach, the box and
   sound fire whether or not it connected, and no `goto there` is issued, which is the whole
   difference between the two clicks. `Left Shift is held` is read as a condition, so the modifier
   and the click are seen on the same frame, and `when Enemy is clicked` carries
-  `unless Left Shift is held`, so a shift-click never leaves a walk armed.
+  `unless Left Shift is held`, so a shift-click never leaves a walk armed. `look at there` reads
+  the same last-click point `goto there` does (either button records it) and flattens the heading
+  onto the body's own height, so looking at a spot on the floor yaws the model instead of tipping
+  it face-down; with no click yet it warns once and turns nothing.
   The hit belongs on the arrival, not the click: the click already starts the walk, so a hit
   written on it lands from across the room while the hero is still moving. `show` and `hide` stay
   under the same condition block, because `wait` remembers the gate of the block it sits in and a

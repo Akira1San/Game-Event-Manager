@@ -1062,10 +1062,29 @@ namespace Game
                 }
                 case ActionVerb.LookAt:
                 {
-                    var target = ResolveThing(context, spec.Thing) as Actor;
                     var me = context.Me as Actor;
                     if (me == null)
                         break;
+                    if (spec.Thing == "there")
+                    {
+                        Vector3? clicked = LastClickPosition;
+                        if (!clicked.HasValue)
+                        {
+                            WarnOnce("\u201Clook at there\u201D needs a clicked position first \u2014 click somewhere in the scene to set it.");
+                            break;
+                        }
+                        // Flattened onto the body's own height, so looking at a point on the floor
+                        // yaws the model instead of tipping it face-down. Same rule as the
+                        // `facing forward` qualifier.
+                        var heading = new Vector3(clicked.Value.X - me.Position.X, 0f,
+                            clicked.Value.Z - me.Position.Z);
+                        if (heading.LengthSquared < 1e-6f)
+                            break; // clicked straight under the body: there is no heading to turn onto
+                        // Rotation only; a one-shot snap that never touches Position.
+                        me.LookAt(me.Position + heading);
+                        break;
+                    }
+                    var target = ResolveThing(context, spec.Thing) as Actor;
                     if (target == null)
                     {
                         WarnOnce($"I couldn't find \u201C{spec.Thing}\u201D to look at.");

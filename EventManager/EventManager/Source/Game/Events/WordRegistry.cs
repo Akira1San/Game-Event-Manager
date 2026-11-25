@@ -250,7 +250,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "pan", Example = "pan camera left by 100", AltShape = "`pan camera forward`; left, right, forward, backward" },
             new WordEntry { Kind = "value", Word = "my camera zoom", Example = "set text of ZoomLabel to my camera zoom" },
             new WordEntry { Kind = "value", Word = "my camera position", Example = "print my camera position", AltShape = "the ground point the camera is centred on, as `x, 0, z`" },
-            new WordEntry { Kind = "action", Word = "look", Example = "look at Player" },
+            new WordEntry { Kind = "action", Word = "look", Example = "look at Player", AltShape = "a one-shot rotation snap that never touches Position · `look at there` turns onto the point the last click landed on (the same `there` as `goto there`), flattened onto the body's own height so a body looks where the player pointed instead of where it already faced · the `there` form needs a click first and warns once otherwise" },
             new WordEntry { Kind = "action", Word = "face", Example = "face Player" },
             new WordEntry { Kind = "action", Word = "teleport", Example = "teleport me to SpawnPoint" },
             new WordEntry { Kind = "action", Word = "save", Example = "save checkpoint", AltShape = "writes this actor's own `CheckpointX` / `CheckpointY` / `CheckpointZ` / `CheckpointYaw` per-actor variables, so a Task 30 save file carries the checkpoint and a new game simply has none · `save stats` still checkpoints every global" },

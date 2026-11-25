@@ -1364,6 +1364,11 @@ var nearestLook = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
 Check(nearestLook.Verb == ActionVerb.LookAt && nearestLook.Thing == "nearest Enemy",
     "`look at nearest Enemy` carries the qualifier through");
 
+var thereLook = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
+  look at there"), null);
+Check(thereLook.Verb == ActionVerb.LookAt && thereLook.Thing == "there",
+    "`look at there` parses the clicked point as the thing to turn onto");
+
 var randomGoto = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
   goto random Waypoint"), null);
 Check(randomGoto.Verb == ActionVerb.Goto && randomGoto.Thing == "random Waypoint",
