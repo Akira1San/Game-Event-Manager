@@ -1677,7 +1677,11 @@ when Left Mouse is pressed
       `look at there` and swings from where the hero stands, landing the 12
       steel only inside that same reach with the box and sound either way and no `goto there` at all;
       `Left Shift is held` is a condition read on the click's own frame and `when Enemy is clicked`
-      carries `unless Left Shift is held`, so a shift-click never leaves a walk armed. 1/2/3 still
+      carries `unless Left Shift is held`, so a shift-click never leaves a walk armed. The pointer
+      now reads as a target before the click: `HoverBoxView` draws a 2 px amber box around the
+      actor under it when that actor carries an event sheet (the selection box's own projection and
+      box rules), through a cosmetic `HoverBox` panel the scene authors — no collider, no click
+      routing and no reach change, so a plain or shift click behaves exactly as before. 1/2/3 still
       swap the weapon. The click-walk turns the body now (`goto there facing forward`) and `camera follows Player` keeps the shot the scene was placed with; right click is aimed instead of homing and stands the hero still — `stop` cancels the button's default move order, a zero-length tween snaps the sphere onto the new `weapon_spawn` empty and `tween weapon_spell position to there` flies it to the click as a world-space line (captured start and click, so hero motion mid-cast cannot bend it), where `damage area around there by 15 fire for radius 120` burns the floor. The hit lands on arrival
       because the click itself already starts the walk — written on the click it landed from across
       the room while the hero was still moving. The arm and the reach stack as one AND over a
@@ -1697,8 +1701,8 @@ when Left Mouse is pressed
       plus 5 for the `Left Shift` stand attack (`stop` with no `goto there`, the same 140 reach gate,
       the walk block standing aside while Shift is held, a shift-click on the enemy arming no walk,
       and `look at there` turning the body before the hit)
-      plus 1 for `look at there` in the parser
-      -> **2854 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
+      plus 1 for `look at there` in the parser, plus 1 for the `HoverBox` panel the scene now carries
+      -> **2855 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
       press 3 in play.
 
 **E2 — Mana and potions (events-only)**

@@ -1023,6 +1023,13 @@ Check(heroSheetText.Contains("camera follows Player", StringComparison.Ordinal),
     "the hero's sheet makes the camera follow the player from the shot the scene authored");
 Check(File.ReadAllText("Content/scenes/RPG_Temp.scene").Contains("\"Name\": \"weapon_spawn\"", StringComparison.Ordinal),
     "RPG_Temp carries the `weapon_spawn` empty beside the hero that the cast snaps the sphere to");
+// The hover read: a panel actor the bridge draws the amber box through. Without it the hover
+// still works, it just has nothing to draw on, which is why the scene is checked here.
+string heroSceneText = File.ReadAllText("Content/scenes/RPG_Temp.scene");
+int hoverBoxAt = heroSceneText.IndexOf("\"Name\": \"HoverBox\"", StringComparison.Ordinal);
+Check(hoverBoxAt >= 0 &&
+      heroSceneText.IndexOf("Game.SelectionBoxPanel", hoverBoxAt, StringComparison.Ordinal) > hoverBoxAt,
+    "RPG_Temp authors the `HoverBox` panel (control type SelectionBoxPanel) the hover read draws through");
 ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
 Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
       boxHit != null && Math.Abs(boxHit.Number - 12) < 1e-9 && boxHit.Type == "steel",

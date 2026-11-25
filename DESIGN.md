@@ -1808,6 +1808,13 @@ window around a broken runtime.
   the same last-click point `goto there` does (either button records it) and flattens the heading
   onto the body's own height, so looking at a spot on the floor yaws the model instead of tipping
   it face-down; with no click yet it warns once and turns nothing.
+  The pointer reads as a target before anything is clicked: hovering an actor that carries an
+  event sheet draws a 2 px amber box around it (`HoverBoxView`, using the selection box's own
+  projection and box rules, so a hover box and a selection box land on the same rectangle). An
+  actor with a sheet is what the game reacts to, so the floor, a wall and a decorative prop draw
+  nothing. The box is a cosmetic `SelectionBoxPanel` actor (`HoverBox`) that answers "not over
+  me" to the pointer, and it changes no collider, no click routing and no reach, so a plain or
+  shift click on the enemy behaves exactly as it did before the box existed.
   The hit belongs on the arrival, not the click: the click already starts the walk, so a hit
   written on it lands from across the room while the hero is still moving. `show` and `hide` stay
   under the same condition block, because `wait` remembers the gate of the block it sits in and a

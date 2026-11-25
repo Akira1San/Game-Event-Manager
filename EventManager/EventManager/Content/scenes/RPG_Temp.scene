@@ -377,6 +377,62 @@
 			"V": {}
 		},
 		{
+			"ID": "5a17c93e0b4d4f8ea2c6d31b9f704e58",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"IsActive": false,
+			"Name": "HoverBox",
+			"Control": "Game.SelectionBoxPanel",
+			"Data": {
+	"Showing": false,
+	"Boxes": [],
+	"Border": {
+		"R": 1.0,
+		"G": 0.72,
+		"B": 0.25,
+		"A": 0.95
+	},
+	"BorderThickness": 2.0,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Offsets": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": false,
+	"AutoFocus": false
+}
+		},
+		{
 			"ID": "90998ecf4ef5e835848a33a7f2906514",
 			"TypeName": "FlaxEngine.UIControl",
 			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",

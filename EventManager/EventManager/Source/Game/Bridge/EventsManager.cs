@@ -769,6 +769,7 @@ namespace Game
             // cursor the game drew (Task 48 Part B).
             CursorView.Reset();
             Cursors.Reset();
+            HoverBoxView.Reset();
             FlaxActions.ClearSession();
             _components.Clear();
             Runtime.Selection.Reset();
@@ -826,6 +827,9 @@ namespace Game
             // The pointer is screen-space as well: hovering is a raycast through this frame's
             // camera, and aim, fog visibility and the marquee drag are all settled by now.
             UpdateCursor();
+            // The hover read is the last word on the pointer: the box follows the raycast this
+            // frame already answered, so it can never lag the click that comes after it.
+            HoverBoxView.Update(Runtime, _world, _hoveredUI != null);
         }
 
         /// <summary>
