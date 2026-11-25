@@ -993,6 +993,16 @@ foreach (string sheetName in new[] { "Game_rpg", "hero_rpg", "enemy_rpg" })
         $"the RPG_Temp sheet `{sheetName}.events` parses");
 }
 
+// The two guard sheets are RPG_Temp follow-ups too: they must parse, and their leash now says
+// the negative directly instead of wrapping `unless me is near …` around the same question.
+foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
+{
+    string guardText = File.ReadAllText($"Source/Game/GameFiles/{guardSheet}.events");
+    ProgramFile guardProgram = new EventParser().Parse(guardText);
+    Check(guardProgram.Events.Count > 0 && guardText.Contains("me is not near GuardPost_", StringComparison.Ordinal),
+        $"the guard sheet `{guardSheet}.events` parses and reads its leash as `me is not near GuardPost_`");
+}
+
 // The play-test props are driven by the hero's own sheet, so the words that show, swing, throw
 // and walk are checked against the grammar here — a typo would otherwise only show up in play.
 string heroSheetText = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");

@@ -1641,6 +1641,23 @@ window around a broken runtime.
   (sight unlimited, hearing 0, near never), and a global that was never set reads 0. Distances
   inside *action* words (`select units near me by …`) are still literal numbers, read at parse time.
 
+- **`me is not near` is the same question inverted (RPG_Temp follow-up):** the condition accepts
+  `me is not near <thing> by <dist>` beside the positive form, with every distance shape `near`
+  takes (`by 420`, `by my Reach`, `by Range`). The negation is the whole answer — a thing that is
+  not in the scene counts as not near — so it reads exactly like `unless me is near …` and a guard
+  leash can say the negative directly. The runtime stores the `not` in `ConditionNode.Negated` and
+  `Near` inverts its own result; before this the word `not` was silently skipped and the line was
+  read as a *positive* near, which is the trap the guard sheets used to avoid with `unless`. Only
+  the condition gained the form: `when me is near <thing>` stays an enter-edge trigger, so a
+  sustained leash remains a condition under `when every`.
+
+- **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
+  is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
+  use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it
+  would collide: `<thing> is idle` already means *production idle* (the RTS build queue), so
+  `me is idle` on a guard would ask a question about training, not about standing at a post. A
+  mode name belongs to the sheet's own vocabulary, not the engine's.
+
 - **Mana is a pool with the same bounds as Health (Task 37 F4):** `my Mana` / `my MaxMana` are
   `HealthManager` stats, so `set` / `add` / `deduct` clamp to `0..MaxMana` the moment a sheet
   declares either variable, `MaxMana` applies its ceiling (and pulls the pool down when it

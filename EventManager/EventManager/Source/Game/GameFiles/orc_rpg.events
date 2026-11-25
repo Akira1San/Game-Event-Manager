@@ -1,0 +1,59 @@
+# ---------------- orc_rpg.events (orc guards GuardPost_Orc territory) ----------------
+# Guard behaviour: idle at the post, chase the player when spotted, and
+# return to GuardPost_Orc if the chase leads too far from the territory.
+# The leash uses `me is near GuardPost_Orc by <n>` as a condition on the
+# chase block, and `me is not near GuardPost_Orc by <n>` to walk back.
+
+bind EnemyHealthLabel to my Health and my MaxHealth format "Orc: {0}/{1}"
+
+when me appears
+  set my MaxHealth to 120
+  set my Health to 120
+  set my mode to "idle"
+  set text of EnemyHealthLabel to "Orc: 120/120"
+  print "Orc on guard at GuardPost_Orc."
+  goto GuardPost_Orc speed 90
+
+# Idle patrol around the post
+when me arrives at GuardPost_Orc
+  my mode is "idle"
+  wait random 1 to 3 seconds
+  goto GuardPost_Orc speed 90
+
+# Spot player -> chase
+when me sees player by 260
+  my mode is "idle"
+  set my mode to "chase"
+  goto nearest player speed 110 facing forward
+
+# Chase retick: keep chasing while inside the leash (near GuardPost_Orc)
+when every 0.2 seconds
+  my mode is "chase"
+  me is near GuardPost_Orc by 420
+  goto nearest player speed 110 facing forward
+
+# Too far from post -> abandon chase and return
+when every 0.2 seconds
+  my mode is "chase"
+  me is not near GuardPost_Orc by 420
+  stop moving
+  set my mode to "return"
+  goto GuardPost_Orc speed 90
+
+# Back at post -> back to idle
+when me arrives at GuardPost_Orc
+  my mode is "return"
+  set my mode to "idle"
+  wait 1 seconds
+  goto GuardPost_Orc speed 90
+
+# Attack when in reach
+when me is near player by 1.5
+  my mode is "chase"
+  damage Player by 12 steel
+  play sound "swing"
+
+when my Health becomes 0
+  add 1 to EnemyKills
+  hide me
+  print "Orc died."

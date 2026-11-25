@@ -275,6 +275,55 @@ nearWorld.SetDistance(humanGuy, towerGuy, 9.5);
 nearEngine.Tick(2);
 Check(nearEngine.Variables.GetGlobal("NearCount").AsNumber() == 1, "`me is near <thing> by <dist>` uses world distances");
 
+// RPG_Temp follow-up: `me is not near <thing> by <dist>` is the direct negative the guard sheets
+// used to write as `unless me is near …`. It is the whole answer inverted, so a thing that is not
+// in the scene reads as "not near" exactly the way the `unless` form does.
+var notNearLines = parser.Parse("when every 1 seconds\n" +
+    "  me is not near Enemy by 5\n" +
+    "  me is not near Ghost by my Watch\n" +
+    "  set NotNear to 1\n");
+var notNearNode = Conditions.Parse(notNearLines.Events[0].Body[0].Words);
+var notNearVariable = Conditions.Parse(notNearLines.Events[0].Body[1].Words);
+Check(notNearNode.Kind == ConditionKind.Near && notNearNode.Negated &&
+      notNearNode.Thing == "Enemy" && Math.Abs(notNearNode.Distance - 5) < 1e-9,
+    "`me is not near Enemy by 5` parses to the near condition with its negation");
+Check(notNearVariable.Kind == ConditionKind.Near && notNearVariable.Negated &&
+      notNearVariable.DistanceOwner == "my" && notNearVariable.DistanceName == "Watch",
+    "`me is not near Ghost by my Watch` keeps the variable distance on the negated form");
+
+var notNearWorld = new FakeWorld();
+var notNearGuard = new FakeActor("Guard");
+var notNearEnemy = new FakeActor("Enemy");
+notNearWorld.AddActor(notNearGuard);
+notNearWorld.AddActor(notNearEnemy);
+notNearWorld.SetDistance(notNearGuard, notNearEnemy, 9);
+var notNearEngine = FreshEngine(notNearWorld);
+notNearEngine.AddSheet(notNearGuard,
+    parser.Parse("when every 1 seconds\n  me is not near Enemy by 5\n  set AwayCount to AwayCount + 1"));
+// A name only resolves through a sheet (the same rule the positive form follows), so the enemy
+// needs one for the 9 cm tick to be about distance rather than a missing actor.
+notNearEngine.AddSheet(notNearEnemy, parser.Parse("# placeholder\n"));
+notNearEngine.Tick(1);
+Check(notNearEngine.Variables.GetGlobal("AwayCount").AsNumber() == 1,
+    "`me is not near Enemy by 5` passes at 9 cm");
+notNearWorld.SetDistance(notNearGuard, notNearEnemy, 2);
+notNearEngine.Tick(2);
+Check(notNearEngine.Variables.GetGlobal("AwayCount").AsNumber() == 1,
+    "...and fails at 2 cm, so the negative is the near answer inverted");
+
+var ghostWorld = new FakeWorld();
+var ghostGuard = new FakeActor("Guard");
+ghostWorld.AddActor(ghostGuard);
+var ghostEngine = FreshEngine(ghostWorld);
+ghostEngine.AddSheet(ghostGuard,
+    parser.Parse("when every 1 seconds\n  me is not near Ghost by 5\n  set DirectAway to DirectAway + 1"));
+ghostEngine.AddSheet(ghostGuard,
+    parser.Parse("when every 1 seconds\n  unless me is near Ghost by 5\n  set UnlessAway to UnlessAway + 1"));
+ghostEngine.Tick(1);
+Check(ghostEngine.Variables.GetGlobal("DirectAway").AsNumber() == 1 &&
+      ghostEngine.Variables.GetGlobal("UnlessAway").AsNumber() == 1,
+    "a thing that is not in the scene reads as `not near`, exactly like `unless me is near`");
+
 // Task 21 Part C follow-up: `me is above <thing> by <dist>` is the height question `near` cannot
 // answer (it is X/Z only), so the tall ladder's exits gate on it.
 var aboveNode = Conditions.Parse(new List<Token>

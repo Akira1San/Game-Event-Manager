@@ -114,7 +114,7 @@ namespace Game
             new WordEntry { Kind = "condition", Word = "<var> is <value>", Example = "Score is 3" },
             new WordEntry { Kind = "condition", Word = "<var> is not <value>", Example = "my health is lower than 1" },
             new WordEntry { Kind = "condition", Word = "<thing> exists", Example = "Key exists", AltShape = "<thing> does not exist" },
-            new WordEntry { Kind = "condition", Word = "me is near <thing> by <dist>", Example = "me is near Player by 2", AltShape = "`by` takes a number, `by my Reach` (the acting actor's own variable) or `by Range` (a global); a variable is read live every time the condition runs, so one melee block serves every weapon" },
+            new WordEntry { Kind = "condition", Word = "me is near <thing> by <dist>", Example = "me is near Player by 2", AltShape = "`me is not near <thing> by <dist>` says the opposite and reads exactly like `unless me is near …`, a thing that is not in the scene included; `by` takes a number, `by my Reach` (the acting actor's own variable) or `by Range` (a global), and a variable is read live every time the condition runs, so one melee block serves every weapon" },
             new WordEntry { Kind = "condition", Word = "me is above <thing> by <dist>", Example = "me is above Ledge2 by 2", AltShape = "the margin takes the same number / `my <name>` / global forms as `near`" },
             new WordEntry { Kind = "condition", Word = "me is moving", Example = "me is moving" },
             new WordEntry { Kind = "condition", Word = "me is climbing", Example = "me is climbing", AltShape = "true while the actor holds a ladder because of `climb` — gate a climb loop on it instead of tracking a flag variable" },

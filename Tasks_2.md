@@ -2303,6 +2303,32 @@ follow-ons this list used to hold and all three are landed: crit/leech/pierce in
 label pool a scene can borrow — RPG_Temp authors `Damage1..Damage4` and `ManaLabel` now, so what
 is left is the play-run itself, not the code or the labels.
 
+**RPG_Temp follow-ups:**
+- [x] `is not near` condition: the language has `me is near <thing> by <n>` but no negated form;
+  enemy guard/leash logic currently works around it with `unless me is near GuardPost`. Add a
+  proper `me is not near <thing> by <n>` condition so guard sheets read more directly.
+  *Landed:* `Conditions.Parse` keeps the `not` in `ConditionNode.Negated` on the `Near` node and
+  `Near` inverts its own result, so `me is not near GuardPost by 420` is `true` exactly when
+  `unless me is near GuardPost by 420` is — a thing that is not in the scene included. Every
+  distance shape `near` takes (`by 420`, `by my Reach`, `by Range`) works on the negated form.
+  Before this the word `not` was silently skipped and the line read as a *positive* near. `orc_rpg`
+  and `skeleton_rpg` leash with the direct form now, and their header comments say so. Only the
+  condition gained it: `when me is near <thing>` stays an enter-edge trigger. Word book +
+  `keywords.html` rows and DESIGN §9 updated; 6 new checks -> see the Session Log row.
+- [x] `idle` state: there is no built-in idle state — enemy sheets use `set my mode to "idle"` as a
+  plain `my` variable. Consider whether a dedicated idle state (with `when my mode is "idle"`)
+  should be formalized, or the `my` variable approach is sufficient for guard-type enemies.
+  *Decided:* the `my` variable stays. A dedicated `idle` is not only unnecessary, it would clash
+  with the existing `<thing> is idle` **production idle** condition (RTS build queue), so
+  `me is idle` on a guard asks about training. Recorded in DESIGN §9.
+- [ ] Orc and Skeleton guard sheets (`orc_rpg.events`, `skeleton_rpg.events`) need editor play-test:
+  patrol around GuardPost, chase player on sight, return to post when past leash, attack in reach.
+  The sheets parse (checked in `RpgDataTests`) and now read the leash as
+  `me is not near GuardPost_* by <n>`; what is left is the run itself — those posts, a sight line
+  and a baked NavMesh only exist in the scene.
+- [X] Camera follow verification: `camera follows Player` is authored in hero_rpg.events but not
+  yet confirmed working after the player/camera were repositioned in RPG_Temp.scene.
+
 **Where E3/E7 meet the combat primitives (decided 2026-11-16):** §Parts is the *primitives*
 (`put "x" on cooldown`, `damage <target> by <n> <type>`, `spawn item from "<table>"`); E3/E7
 shipped the *composites*. Do not fold `cast` backwards — it is the right authoring shape and can

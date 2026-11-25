@@ -774,6 +774,10 @@ namespace Game
                 if (nearIndex > 0)
                 {
                     node.Kind = ConditionKind.Near;
+                    // `me is not near <thing> by <n>` — the guard/leash form, so a sheet can say
+                    // the negative directly instead of wrapping `unless me is near …` around it.
+                    // Before this the `not` was silently skipped and read as a positive near.
+                    node.Negated = nearIndex > isIndex + 1 && texts[isIndex + 1] == "not";
                     SetSubject(node, tokens, texts, isIndex);
                     node.Thing = ThingAfter(tokens, nearIndex);
                     int byIndex = Array.IndexOf(texts, "by");
@@ -893,9 +897,11 @@ namespace Game
                 {
                     object thing = context.Runtime.FindThing(node.Thing, context.Me);
                     object anchor = node.Name == "other" && context.Other != null ? context.Other : context.Me;
-                    if (thing == null)
-                        return false;
-                    return context.World.Distance2D(anchor, thing) <= DistanceOf(node, context);
+                    // `is not near` is the whole answer inverted, a thing that is not in the scene
+                    // included — so it reads exactly like `unless me is near <thing>`.
+                    bool near = thing != null &&
+                                context.World.Distance2D(anchor, thing) <= DistanceOf(node, context);
+                    return node.Negated ? !near : near;
                 }
                 case ConditionKind.Above:
                 {
