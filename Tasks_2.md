@@ -1664,8 +1664,17 @@ when Left Mouse is pressed
       default weapon, 12 inside 6 units, nothing at 20 units — no damage and no sound — the axe's
       20 inside 4, and the Pistol gating the melee branches off) -> **2833 passed, 0 failed**.
       `WeaponData.events` is now eight rows, so the older count check moved from 102 to 136 body
-      lines. Editor pass still owed: author the `Melee`/`Melee_Target` sheets on a player and a
-      dummy in a scene with a `swing` clip, then swing near and far and press 3.
+      lines. `RPG_Temp` now carries the scene half (2026-11-25): the player's `hero_rpg` sheet
+      hides while `me appears`, and on a left click shows the `weapon_hitbox` box on every swing,
+      landing 12 steel only inside 140 (scene centimetres — the sheet's own literals are abstract
+      units for the headless test), holding the box 0.2 s with `wait` and hiding it again; 1/2/3
+      still swap the weapon. The show sits above the reach `if` because conditions gate the lines
+      under them: a click at empty ground used to show nothing at all, so a miss looked broken. The
+      free-standing `Melee`/`Melee_Target` sheets stay as shipped content for a scene that wants
+      them. 5 new checks read that sheet's grammar back (the `goto there` walk, the box's
+      show/damage/hide, `show` sitting above the reach `if`, the sphere's tween out and back, the
+      cast's 15 fire + 20 mana) -> **2838 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
+      press 3 in play.
 
 **E2 — Mana and potions (events-only)**
 - [x] `my Mana` / `my MaxMana`; regen `when every 1 seconds → my Mana is lower than my MaxMana →
@@ -1689,8 +1698,11 @@ when Left Mouse is pressed
       (`50 > 100` false, `100 > 50` true). 6 new E2 checks (a full pool, +1 a second below the
       cap, a potion spending itself for 40, 95 + 40 clamped to 100, the cap unchanged, and the
       comparison-owner fix) -> **2833 passed, 0 failed**; Game module build 0 errors (14
-      pre-existing doc warnings). No new word. Editor pass still owed: author `Mana` on a player
-      with a `ManaLabel` and a `ManaPotionPickup`.
+      pre-existing doc warnings). No new word. `RPG_Temp` now carries the scene half
+      (2026-11-25): the placeholder UIControl is `ManaLabel`, bound by the player's `hero_rpg`
+      sheet, the 100-point pool and the once-a-second regen live there with the clamp, and the
+      hero starts with two `ManaPotion` in the bag so Q works without a pickup actor. A
+      `ManaPotionPickup` actor running `Mana.events` is still the optional way to refill the bag.
 
 **E3 — Spell data table + `cast` (C#, one word)** `[x]`
 Same shape as `WeaponData`: `<Spell><Field>` globals in a new `SpellData.events`
@@ -2249,16 +2261,18 @@ brackets.
       and rise, a 0 lifetime falling back, the `MaxLive` cap dropping the oldest, no authored pool
       reading as none, the comma list trimmed and blanks dropped, and an empty list stepping
       cleanly) -> **2811 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc
-      warnings). No new word. Editor play-check still owed, and it is the real one for this task:
-      add `Damage1..Damage4` labels to RPG_Temp and swing Q/E.
+      warnings). No new word. RPG_Temp now authors the pool: the placeholder UIControl became
+      `ManaLabel` and four `Damage1..Damage4` labels sit beside it under the same canvas
+      (2026-11-25). Still owed is only the run: play RPG_Temp and land a crit and a normal hit —
+      the crit number is amber, the plain one white.
 
 **Blocked / later (do not start from this list):** cast time /
 channel / interrupt, spell schools and spellbooks (nothing in the kit needs them yet); ground-
 targeted spells (`aim`), which need a point value first. F13–F15 above carried the three RPG
 follow-ons this list used to hold and all three are landed: crit/leech/pierce in the damage path
 (F13), rolled items surviving a save (F14) and damage numbers (F15). F15 is only as proven as a
-label pool a scene can borrow — RPG_Temp still has to author `Damage1..Damage4`, so its editor
-play-check is the open item, not the code.
+label pool a scene can borrow — RPG_Temp authors `Damage1..Damage4` and `ManaLabel` now, so what
+is left is the play-run itself, not the code or the labels.
 
 **Where E3/E7 meet the combat primitives (decided 2026-11-16):** §Parts is the *primitives*
 (`put "x" on cooldown`, `damage <target> by <n> <type>`, `spawn item from "<table>"`); E3/E7

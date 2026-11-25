@@ -1787,6 +1787,20 @@ window around a broken runtime.
   This is why E2's clamp is two lines (`if` then `set`) rather than a `min()` the language does not
   have: with the owner fixed, comparing against `my MaxMana` is a real clamp.
 
+- **RPG_Temp's play-test drives the two props by name (editor test, 2026-11-25):** the scene's
+  hidden `weapon_hitbox` box and `weapon_spell` sphere are ordinary child actors, so the player
+  sheet shows one with `show`, lands a typed `damage`, holds it with `wait` and hides it again —
+  no new word. Left click does two things on purpose: `goto there` walks the hero to the click
+  and the swing block shows the box on every click, gating only the hit on 140 scene centimetres —
+  a condition gates the lines *under* it, so `show` sits above the `if` and a miss still swings;
+  right click throws the sphere
+  with `tween … position to Enemy`, spends 20 mana and lands 15 fire; Q drinks a potion the hero
+  starts holding, because the pickup actor is optional. Reaches here are centimetres, the scene's
+  own scale, while `Melee.events` keeps its small abstract units for the headless checks — the
+  same word, two scenes, two literals. The label pool stops being a promise the same day: the
+  placeholder UIControl became `ManaLabel` and `Damage1..Damage4` sit beside it under one canvas,
+  so F15, E2 and the swing's crit tint are read off a single play-run.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

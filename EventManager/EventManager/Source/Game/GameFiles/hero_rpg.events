@@ -1,9 +1,29 @@
-# ---------------- hero_rpg.events (RPG_Temp player: Task 37 F13) ----------------
+# ---------------- hero_rpg.events (RPG_Temp player: Task 37 F13 + the editor play-test) ----------------
 # The RPG test hero, with its own sheet — no other temp scene plays this file. (`Hero.events`
 # is the shipped adventure hero; this one is deliberately separate so neither can disturb the
 # other, and the scene's EventSheet points here by name.)
 #
-# The F13 stats are granted here rather than by a rolled item so one key press shows each rule:
+# THE THREE PROPS (editor test). The scene carries two hidden actor markers parented to the
+# player, each a model with a trigger collider: `weapon_hitbox` (a box) and `weapon_spell`
+# (a sphere). Both hidden actors are shown by the block that uses them and hidden again after a
+# `wait`, so a press shows the swing/cast shape for a beat instead of leaving it in the scene:
+#   · Left Mouse  — walk toward the click (`goto there`) AND swing: show the box every time,
+#                   land the hit only inside reach, hold it 0.2 s, hide it
+#   · Right Mouse — cast: 20 mana, the sphere flies from the hero to the enemy, 15 fire lands,
+#                   the sphere is hidden and put back
+#   · Q           — drink a `ManaPotion` from the bag (40 mana, clamped)
+#   · E           — the F13 steel hit (crit / pierce / leech show on the damage numbers)
+#   · 1 / 2 / 3   — swap what `my Weapon` holds (the melee bundle, Task 9 E1)
+#
+# REACH IS IN SCENE UNITS (centimetres). A `near` condition takes a literal number, and the
+# scene's enemy stands ~305 away, so the swing block uses 140 — about a step inside arm's reach.
+# That condition sits *after* `show weapon_hitbox`, so a click at empty ground still swings and
+# shows the box; only the hit is gated. The spell has no reach gate at all: it is thrown, so it
+# goes wherever the enemy is.
+# `Melee.events` keeps its own small literals for the headless test; the numbers here are the
+# ones a click in this scene has to satisfy.
+#
+# THE F13 STATS are granted here rather than by a rolled item so one key press shows each rule:
 #   CritChance 50   half the swings crit; a crit doubles the number and the doubled number is
 #                   what the victim's resistance then meets
 #   FirePierce 25   25 flat points off the enemy's `FireResist 50`, so 20 fire lands 15
@@ -12,6 +32,12 @@
 #                   the enemy's armour ate returns nothing
 # The E swing is steel on purpose: the enemy's fire resist never applied to it, and there is no
 # `SteelPierce`, so the two swings differ only by the resistance they meet.
+#
+# THE MANA POOL is E2 without the pickup actor: the hero starts with two potions in the bag, so
+# Q works on the first frame. Dragging a `ManaPotionPickup` actor into the scene still works —
+# give it an EventSheet whose Event File is `Mana` and the click block in that file fills the bag.
+
+bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"
 
 when me appears
   set my MaxHealth to 120
@@ -20,10 +46,68 @@ when me appears
   set my CritChance to 50
   set my LifeLeech to 30
   set my FirePierce to 25
-  print "Hero ready."
+  set my MaxMana to 100
+  set my Mana to 100
+  set weapon to "Sword"
+  hide weapon_hitbox
+  hide weapon_spell
+  add ManaPotion to my bag
+  add ManaPotion to my bag
+  print "Hero ready — LMB walk + swing, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon."
 
+# One point of mana a second while the pool is below its cap, so a spent bar refills on its own.
+when every 1 seconds
+  my Mana is lower than my MaxMana
+  add 1 to my Mana
+
+# ---- walk toward the click: `there` is the last point a click hit in the scene ----
+when Left Mouse is pressed
+  goto there
+
+# ---- the box is the swing: unhide it every time, land the hit only in reach, hold, hide ----
+# Conditions gate the lines under them, so `show` outside the `if` is why a miss still reads as a
+# swing instead of nothing at all — and `hide` after the `wait` runs whatever the reach was.
+when Left Mouse is pressed
+  show weapon_hitbox
+  play sound "swing"
+  if me is near Enemy by 140
+  damage nearest Enemy by 12 steel
+  wait 0.2 seconds
+  hide weapon_hitbox
+
+# ---- the sphere is the spell: it flies to the enemy, lands fire, and the cast costs mana ----
+when Right Mouse is pressed
+  unless my Mana is lower than 20
+  add -20 to my Mana
+  show weapon_spell
+  tween weapon_spell position to Enemy in 0.25
+  wait 0.35 seconds
+  damage nearest Enemy by 15 fire
+  hide weapon_spell
+  tween weapon_spell position to Player in 0.2
+
+# A cast the pool cannot pay for says so, instead of a click that looks broken.
+when Right Mouse is pressed
+  my Mana is lower than 20
+  print "Not enough mana."
+
+# ---- Q drinks one potion: it leaves the bag whether or not it was needed ----
 when Q is pressed
-  damage Enemy by 20 fire
+  my bag has ManaPotion
+  remove ManaPotion from my bag
+  add 40 to my Mana
+  if my Mana is higher than my MaxMana
+  set my Mana to my MaxMana
+
+# ---- the weapon swap (E1), and the steel hit the F13 rules are read on ----
+when 1 is pressed
+  set weapon to "Sword"
+
+when 2 is pressed
+  set weapon to "Axe"
+
+when 3 is pressed
+  set weapon to "Pistol"
 
 when E is pressed
   damage Enemy by 20 steel

@@ -993,6 +993,50 @@ foreach (string sheetName in new[] { "Game_rpg", "hero_rpg", "enemy_rpg" })
         $"the RPG_Temp sheet `{sheetName}.events` parses");
 }
 
+// The play-test props are driven by the hero's own sheet, so the words that show, swing, throw
+// and walk are checked against the grammar here — a typo would otherwise only show up in play.
+ProgramFile rpgHeroProgram = new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/hero_rpg.events"));
+var heroPropLines = new List<ActionSpec>();
+foreach (EventNode heroEvent in rpgHeroProgram.Events)
+{
+    foreach (BodyLineNode heroLine in heroEvent.Body)
+    {
+        if (heroLine.IsCondition || !(heroLine.Statement is RawActionNode heroRaw))
+            continue;
+        heroPropLines.Add(ActionWords.Parse(heroRaw.Words, _ => { }));
+    }
+}
+bool HeroHas(ActionVerb verb, string thing)
+{
+    return heroPropLines.Any(line => line.Verb == verb && line.Thing == thing);
+}
+Check(HeroHas(ActionVerb.Goto, "there"),
+    "a left click walks the hero to the click point (`goto there`)");
+ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
+      boxHit != null && Math.Abs(boxHit.Number - 12) < 1e-9 && boxHit.Type == "steel",
+    "the box is unhidden, lands 12 steel on `nearest Enemy` and is hidden again after the `wait`");
+// A swing that misses must still read as a swing: `show` comes before the reach condition, so
+// the box appears on every left click and only the damage waits on `me is near Enemy`.
+string heroSheetText = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");
+int boxShownAt = heroSheetText.IndexOf("show weapon_hitbox", StringComparison.Ordinal);
+int boxReachAt = heroSheetText.IndexOf("if me is near Enemy by 140", StringComparison.Ordinal);
+int boxDamageAt = heroSheetText.IndexOf("damage nearest Enemy by 12 steel", StringComparison.Ordinal);
+Check(boxShownAt >= 0 && boxShownAt < boxReachAt && boxReachAt < boxDamageAt,
+    "the box shows on every swing and only the damage sits under `me is near Enemy`");
+ActionSpec throwOut = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
+    line.Thing == "weapon_spell" && line.TweenTarget == "Enemy");
+ActionSpec throwBack = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
+    line.Thing == "weapon_spell" && line.TweenTarget == "Player");
+Check(HeroHas(ActionVerb.Show, "weapon_spell") && HeroHas(ActionVerb.Hide, "weapon_spell") &&
+      throwOut != null && throwOut.TweenProperty == TweenKind.Position && throwBack != null,
+    "the sphere is thrown to the Enemy with a position tween, then hidden and put back on the hero");
+ActionSpec spellHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage &&
+    line.Thing == "nearest Enemy" && Math.Abs(line.Number - 15) < 1e-9);
+Check(spellHit != null && spellHit.Type == "fire" &&
+      File.ReadAllText("Source/Game/GameFiles/hero_rpg.events").Contains("add -20 to my Mana"),
+    "the cast lands 15 fire and spends 20 mana — the sphere and the pool are one block");
+
 // ------------------------------------------------------------------
 // Task 37 F14: a rolled item keeps its affixes across a save and a reload
 // ------------------------------------------------------------------
