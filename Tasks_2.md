@@ -1630,9 +1630,9 @@ weapon does not spawn a bullet", so an **empty `Bullet`** is the marker. There i
 `SwingRate` field — reuse `FireRate` for swing timing and keep reach as a literal (see the trap
 below).
 
-- [ ] `WeaponData.events`: `Sword` (`SwordBullet ""`, `SwordDamage 12`, `SwordFireRate 0.6`,
+- [x] `WeaponData.events`: `Sword` (`SwordBullet ""`, `SwordDamage 12`, `SwordFireRate 0.6`,
       `SwordKnockback 60`, `SwordAmmoPerShot 0`) and `Axe` (`Damage 20`, `FireRate 1.1`).
-- [ ] Player attack branch, no projectile:
+- [x] Player attack branch, no projectile:
 ```
 when Left Mouse is pressed
   weapon is Sword
@@ -1641,25 +1641,56 @@ when Left Mouse is pressed
   send message "damage" to nearest Enemy
   play sound "swing"
 ```
-- [ ] `Sword.events` (item actor) keeps the equip/unequip stat push (already in `test/Sword.events`).
-- [ ] **Range trap:** a `near` **condition** only accepts a literal distance —
+- [x] `Sword.events` (item actor) keeps the equip/unequip stat push (already in `test/Sword.events`).
+- [x] **Range trap:** a `near` **condition** only accepts a literal distance —
       `by my Reach` parses but leaves the distance at 0 (`Conditions.cs:516` requires a number
       token). Use a literal per weapon, or branch one block per melee weapon.
-- [ ] Done-when: the sword's swing does nothing outside 6 units, the HUD reads `Weapon: Sword`,
+- [x] Done-when: the sword's swing does nothing outside 6 units, the HUD reads `Weapon: Sword`,
       and swapping to the Pistol restores ranged fire.
-- [ ] Naming note: the item actor `Sword` and weapon data `Sword` are different namespaces and both
-      work, but prefer `Short Sword` for the data name to avoid confusion.
+- [x] Naming note: the item actor `Sword` and weapon data `Sword` are different namespaces and both
+      work; the row keeps the plain `Sword` name here because the data tables key `<Row><Field>`
+      globals and a spaced row name would have to lose its space anyway (`ShortSwordDamage`).
+      *Landed 2026-11-24:* `WeaponData.events` gained `Sword` and `Axe`, both with an empty
+      `Bullet` and `AmmoPerShot 0` — that is the whole melee marker, no new field and no C#. The
+      bundle is two sheets: `GameFiles/Melee.events` (player) binds `WeaponLabel` as
+      `Weapon: {0}`, defaults to the Sword on `me appears`, swaps on 1/2/3, and carries one swing
+      block per melee weapon — `damage nearest Enemy by 12 steel` inside 6 units for the sword,
+      20 inside 5 for the axe — plus the Pistol's `spawn Bullet` branch on Space so the swap back
+      to ranged fire is visible; `GameFiles/Melee_Target.events` is the 60-health dummy. The reach
+      stayed a literal per the trap above (one block per weapon), and the swing is the typed
+      `damage` word, not the old `send message "damage"` snippet: F2 made typed hits the shipped
+      path, so the bundle spends the same rule every other weapon does. 16 new checks (both rows'
+      numbers and empty bullets, the sheet's two steel swings aimed at `nearest Enemy`, the
+      default weapon, 12 inside 6 units, nothing at 20 units — no damage and no sound — the axe's
+      20 inside 4, and the Pistol gating the melee branches off) -> **2833 passed, 0 failed**.
+      `WeaponData.events` is now eight rows, so the older count check moved from 102 to 136 body
+      lines. Editor pass still owed: author the `Melee`/`Melee_Target` sheets on a player and a
+      dummy in a scene with a `swing` clip, then swing near and far and press 3.
 
 **E2 — Mana and potions (events-only)**
-- [ ] `my Mana` / `my MaxMana`; regen `when every 1 seconds → my Mana is lower than my MaxMana →
+- [x] `my Mana` / `my MaxMana`; regen `when every 1 seconds → my Mana is lower than my MaxMana →
       add 1 to my Mana`.
-- [ ] Mana potion: item actor named `ManaPotion`, `remove ManaPotion from my bag` + `add 40 to my Mana`,
+- [x] Mana potion: item actor named `ManaPotion`, `remove ManaPotion from my bag` + `add 40 to my Mana`,
       clamped with an `if` line (the language has no `min()`).
-- [ ] **Bag-name trap:** `add`/`remove`/`my bag has` take a **single word** — `remove Mana Potion
+- [x] **Bag-name trap:** `add`/`remove`/`my bag has` take a **single word** — `remove Mana Potion
       from my bag` and `remove "Mana Potion" …` both fail to parse ("`remove` looks like this"),
       so bag items must be one token (`ManaPotion`, `HealthPotion`, `TownScroll`).
-- [ ] HUD: `bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"`.
-- [ ] Done-when: a potion fills to the cap and never above it; mana regenerates while below the cap.
+- [x] HUD: `bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"`.
+- [x] Done-when: a potion fills to the cap and never above it; mana regenerates while below the cap.
+      *Landed 2026-11-24:* `GameFiles/Mana.events` is the whole phase — a 100-point pool on
+      `me appears`, `add 1 to my Mana` once a second behind `my Mana is lower than my MaxMana`, a
+      `when my Mana changes` clamp, Q drinking a `ManaPotion` (bag check, remove, +40, the `if`
+      clamp the language needs without `min()`), the `ManaLabel` bind, and the
+      `ManaPotionPickup` click that puts one in the bag. Writing it found a **real parser bug**: a
+      comparison's right-hand `my <name>` was read as a *global* named `my` (0), so
+      `if my Mana is higher than my MaxMana` was always true and clamped 50 up to 100 — which also
+      silently broke `Marine.events`' `my Mana is higher than my StimCost` gate. `Conditions.ValueFrom`
+      now honours the `my` owner on the right-hand side, with a check pinning both directions
+      (`50 > 100` false, `100 > 50` true). 6 new E2 checks (a full pool, +1 a second below the
+      cap, a potion spending itself for 40, 95 + 40 clamped to 100, the cap unchanged, and the
+      comparison-owner fix) -> **2833 passed, 0 failed**; Game module build 0 errors (14
+      pre-existing doc warnings). No new word. Editor pass still owed: author `Mana` on a player
+      with a `ManaLabel` and a `ManaPotionPickup`.
 
 **E3 — Spell data table + `cast` (C#, one word)** `[x]`
 Same shape as `WeaponData`: `<Spell><Field>` globals in a new `SpellData.events`

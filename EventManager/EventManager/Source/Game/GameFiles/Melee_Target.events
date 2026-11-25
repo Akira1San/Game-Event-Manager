@@ -1,0 +1,15 @@
+# ---------------- Melee_Target.events (Task 9 E1: the thing a melee swing hits) ----------------
+# A plain target for the melee bundle: a body with enough health to survive two sword
+# swings and one axe swing, so `weapon is "Sword"` / `"Axe"` and the reach gate can be
+# watched on one dummy.
+#
+# The swing itself is `damage nearest Enemy by <n> steel` on Melee.events — the type is
+# `steel`, so a target with no `SteelResist` takes the number whole. Give it a resist
+# here if a scene wants to prove the typed path again (E4/F2).
+
+when me appears
+  set my MaxHealth to 60
+  set my Health to 60
+
+when my Health becomes 0
+  print "Melee target down."

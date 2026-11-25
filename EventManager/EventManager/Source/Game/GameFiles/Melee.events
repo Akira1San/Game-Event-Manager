@@ -1,0 +1,63 @@
+# ---------------- Melee.events (Task 9 E1: the melee weapon bundle) ----------------
+# The player's side of the sword/axe bundle. The weapons themselves are rows in
+# WeaponData.events (`Sword`, `Axe`), and the marker that says "this weapon does not
+# spawn a bullet" is an **empty `Bullet`** — there is no new field for melee.
+#
+# WHAT THIS SHEET SHOWS
+#   · `set weapon to "Sword"` / `"Axe"` / `"Pistol"` swaps what the number keys hold
+#   · a melee swing is the same block as a shot, minus the projectile: a reach check,
+#     a typed `damage` on the target, and the weapon's sound
+#   · the Pistol branch is still a real shot, so pressing 3 proves the melee words did
+#     not break ranged fire
+#   · `bind WeaponLabel` paints the held weapon, like the ammo label TK_Player binds
+#
+# REACH IS A LITERAL: a `near` condition takes a number token, so `by my Reach` parses
+# but leaves the distance at 0. Each melee weapon gets its own block with its own reach
+# (Sword 6, Axe 5) instead. `FireRate` is reused as the swing timing where a sheet wants
+# to gate a repeat swing.
+#
+# SETUP (editor): an EventSheet on the player whose Event File is `Melee`, a target actor
+# with `Melee_Target`, and a `weapon` sound clip if you want the swing to be heard —
+# `play sound "swing"` warns once and stays silent until that clip exists.
+
+bind WeaponLabel to my Weapon format "Weapon: {0}"
+
+when me appears
+  set my MaxHealth to 100
+  set my Health to 100
+  set weapon to "Sword"
+
+when 1 is pressed
+  set weapon to "Sword"
+
+when 2 is pressed
+  set weapon to "Axe"
+
+when 3 is pressed
+  set weapon to "Pistol"
+
+# ---- the sword: 12 steel inside 6 units, nothing beyond it ----
+when Left Mouse is pressed
+  unless reloading
+  weapon is "Sword"
+  me is near Enemy by 6
+  damage nearest Enemy by 12 steel
+  play sound "swing"
+
+# ---- the axe: heavier and shorter, 20 steel inside 5 units ----
+when Left Mouse is pressed
+  unless reloading
+  weapon is "Axe"
+  me is near Enemy by 5
+  damage nearest Enemy by 20 steel
+  play sound "swing"
+
+# ---- the pistol: the ranged branch the melee swap must leave working ----
+when Space is pressed
+  unless reloading
+  weapon is "Pistol"
+  unless ammo my Weapon is 0
+  spawn Bullet at me offset 30
+  spawn MuzzleFlash at me offset 30
+  add -1 to ammo my Weapon
+  play sound "shot"

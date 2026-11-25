@@ -1,0 +1,46 @@
+# ---------------- Mana.events (Task 9 E2: mana and potions) ----------------
+# The player's mana half: a pool with a cap, slow regeneration, a potion that fills it,
+# and a label that reads the pair. Everything here is events — the engine has no mana
+# system of its own, `set my Mana to 100` is an ordinary variable.
+#
+# THE TRAP: the language has no `min()`, so a potion that adds 40 has to be clamped by an
+# `if` line, and the `when my Mana changes` watch catches the regeneration's last tick
+# too (a pool 0.5 below the cap would otherwise step over it).
+#
+# BAG NAMES ARE ONE WORD: `add` / `remove` / `my bag has` take a single token, so the item
+# is `ManaPotion` — `remove Mana Potion from my bag` and `remove "Mana Potion" …` both
+# fail to parse. Same rule for `HealthPotion`, `TownScroll`.
+#
+# SETUP (editor): an EventSheet on the player whose Event File is `Mana`, a `ManaLabel`
+# UIControl label, and a pickup actor named `ManaPotionPickup` the player can click.
+
+bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"
+
+when me appears
+  set my MaxMana to 100
+  set my Mana to 100
+
+# One point a second while the pool is below its cap, so a spent bar refills on its own.
+when every 1 seconds
+  my Mana is lower than my MaxMana
+  add 1 to my Mana
+
+# The watch keeps the pool honest: the potion's clamp and the regeneration's last tick
+# both land here. Setting the value is what stops it — a clamp cannot run away.
+when my Mana changes
+  if my Mana is higher than my MaxMana
+  set my Mana to my MaxMana
+
+# Q drinks one potion: it leaves the bag whether or not it was needed, then 40 mana
+# lands, clamped by the `if` line under it (no `min()` in the language).
+when Q is pressed
+  my bag has ManaPotion
+  remove ManaPotion from my bag
+  add 40 to my Mana
+  if my Mana is higher than my MaxMana
+  set my Mana to my MaxMana
+
+# Clicking the world pickup puts one in the bag, the Bag.events pattern.
+when ManaPotionPickup is clicked
+  add ManaPotion to my bag
+  hide ManaPotionPickup

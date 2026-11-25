@@ -1769,6 +1769,24 @@ window around a broken runtime.
   so the player can tell. Only the two damage words pop numbers; the `"damage"` message path stays
   the sheet's own arithmetic, exactly as it is for crit, pierce and leech.
 
+- **A melee weapon is a weapon row with an empty `Bullet` (Task 9 E1):** `Sword` and `Axe` are
+  ordinary `WeaponData.events` rows whose `Bullet` is `""`, which is the whole marker — nothing
+  spawns, and the sheet's swing block is a reach condition plus a typed `damage`. `FireRate` is
+  reused as swing timing and reach stays a **literal** in each block, because a `near` condition
+  takes a number token (`by my Reach` parses as 0). The bundle ships as two sheets,
+  `Melee.events` (player: bind, weapon swaps, one swing per weapon, the Pistol branch) and
+  `Melee_Target.events`, rather than a new word or C#. A weapon row and an item actor may share a
+  name — data rows and actor names are separate namespaces — but the row's global is
+  `<Row><Field>` with the space dropped, so a spaced row name buys nothing.
+
+- **A comparison's right-hand `my <name>` belongs to the acting sheet (Task 9 E2):** writing E2's
+  mana clamp (`if my Mana is higher than my MaxMana`) exposed that `Conditions.ValueFrom` read the
+  right-hand word as an ownerless variable, so `my MaxMana` became a *global* named `my` and read 0
+  — every such comparison was true, which also quietly broke `Marine.events`' stim gate. The
+  parser now keeps the `my` owner on that side, so both sides of a comparison read the same actor.
+  This is why E2's clamp is two lines (`if` then `set`) rather than a `min()` the language does not
+  have: with the owner fixed, comparing against `my MaxMana` is a real clamp.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

@@ -637,8 +637,8 @@ WeaponData.LoadData(null);
 
 // The shipped data file and player sheet parse, and the table loads into real stats.
 var weaponDataEvents = weaponParser.Parse(File.ReadAllText("Source/Game/GameFiles/WeaponData.events"));
-Check(weaponDataEvents.Events.Count == 1 && weaponDataEvents.Events[0].Body.Count == 102,
-    "WeaponData.events parses (six weapons, seventeen fields each)");
+Check(weaponDataEvents.Events.Count == 1 && weaponDataEvents.Events[0].Body.Count == 136,
+    "WeaponData.events parses (eight weapons, seventeen fields each)");
 WeaponData.LoadData(weaponDataEvents);
 WeaponData.TryGet(null, "Pistol", out WeaponStats filePistol);
 Check(filePistol != null && filePistol.Ammo == 25 && Math.Abs(filePistol.Reload - 1.2) < 0.0001 &&

@@ -1254,6 +1254,12 @@ namespace Game
                 case TokenType.Word:
                     if (token.Text == "true" || token.Text == "false")
                         return new BooleanValue { Line = token.Line, Value = token.Text == "true" };
+                    // `my Mana is higher than my MaxMana`: the right-hand side may be the
+                    // acting sheet's own variable too. Without the owner it parsed as a
+                    // global called `my`, which reads 0 — so the comparison was always true.
+                    if (token.Text == "my" && index + 1 < tokens.Count &&
+                        tokens[index + 1].Type == TokenType.Word)
+                        return new VariableValue { Line = token.Line, Owner = "my", Name = tokens[index + 1].Text };
                     return new VariableValue { Line = token.Line, Name = token.Text };
                 default:
                     return null;

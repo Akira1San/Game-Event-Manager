@@ -132,6 +132,48 @@ when game starts
   set FlamerExplosive to false
   set FlamerPierce to false
 
+  # --- Sword: melee (Task 9 E1). An empty `Bullet` is the marker: `spawn Bullet` has
+  #     nothing to clone, so a swing is the sheet's own reach check plus a typed `damage`.
+  #     `AmmoPerShot 0` keeps the ammo words out of it, and `FireRate` is reused as the
+  #     swing timing. The row and the item actor are both called `Sword` on purpose — data
+  #     rows and actor names are different namespaces, and `SwordDamage` below is the row. ---
+  set SwordBullet to ""
+  set SwordDamage to 12
+  set SwordFireRate to 0.6
+  set SwordSpread to 0
+  set SwordMultiplier to 1
+  set SwordReload to 0
+  set SwordSound to "swing"
+  set SwordSmoke to ""
+  set SwordAmmoPerShot to 0
+  set SwordAmmo to 0
+  set SwordSpeed to 0
+  set SwordKnockback to 60
+  set SwordLife to 0
+  set SwordBlast to 0
+  set SwordBounce to false
+  set SwordExplosive to false
+  set SwordPierce to false
+
+  # --- Axe: heavier and slower than the sword, same empty-bullet marker ---
+  set AxeBullet to ""
+  set AxeDamage to 20
+  set AxeFireRate to 1.1
+  set AxeSpread to 0
+  set AxeMultiplier to 1
+  set AxeReload to 0
+  set AxeSound to "swing"
+  set AxeSmoke to ""
+  set AxeAmmoPerShot to 0
+  set AxeAmmo to 0
+  set AxeSpeed to 0
+  set AxeKnockback to 90
+  set AxeLife to 0
+  set AxeBlast to 0
+  set AxeBounce to false
+  set AxeExplosive to false
+  set AxePierce to false
+
   # --- Grenade: lobbed, heavy, explodes (Part C.5) ---
   set GrenadeBullet to "Grenade"
   set GrenadeDamage to 50

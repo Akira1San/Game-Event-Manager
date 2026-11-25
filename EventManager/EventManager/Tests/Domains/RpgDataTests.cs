@@ -1166,6 +1166,168 @@ numberList.Clear();
 numberList.Step(1);
 Check(numberList.Live.Count == 0, "stepping an empty list paints nothing");
 
+// ------------------------------------------------------------------
+// Task 9 E1: the melee bundle is weapon data plus two sheets
+// ------------------------------------------------------------------
+WeaponData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/WeaponData.events")));
+WeaponData.TryGet(null, "Sword", out WeaponStats meleeSword);
+WeaponData.TryGet(null, "Axe", out WeaponStats meleeAxe);
+Check(meleeSword != null && meleeSword.Bullet == "" && Math.Abs(meleeSword.Damage - 12) < 1e-9 &&
+      Math.Abs(meleeSword.FireRate - 0.6) < 1e-9 && Math.Abs(meleeSword.Knockback - 60) < 1e-9 &&
+      Math.Abs(meleeSword.AmmoPerShot) < 1e-9,
+    "the Sword row is melee: an empty `Bullet`, 12 damage, 0.6 s swings, no ammo spent");
+Check(meleeAxe != null && meleeAxe.Bullet == "" && Math.Abs(meleeAxe.Damage - 20) < 1e-9 &&
+      Math.Abs(meleeAxe.FireRate - 1.1) < 1e-9 && Math.Abs(meleeAxe.Knockback - 90) < 1e-9,
+    "the Axe row is the heavier, slower melee weapon, with the same empty-bullet marker");
+
+var meleeProgram = parser.Parse(File.ReadAllText("Source/Game/GameFiles/Melee.events"));
+Check(meleeProgram.Events.Count > 0, "Melee.events parses (the player's melee bundle sheet)");
+int meleeSteelHits = 0;
+double meleeSwordDamage = 0;
+double meleeAxeDamage = 0;
+foreach (EventNode meleeEvent in meleeProgram.Events)
+{
+    foreach (BodyLineNode meleeLine in meleeEvent.Body)
+    {
+        if (meleeLine.IsCondition || !(meleeLine.Statement is RawActionNode meleeRaw))
+            continue;
+        ActionSpec meleeSpec = ActionWords.Parse(meleeRaw.Words, _ => { });
+        if (meleeSpec.Verb != ActionVerb.Damage)
+            continue;
+        meleeSteelHits++;
+        if (Math.Abs(meleeSpec.Number - 12) < 1e-9)
+            meleeSwordDamage = meleeSpec.Number;
+        if (Math.Abs(meleeSpec.Number - 20) < 1e-9)
+            meleeAxeDamage = meleeSpec.Number;
+        CheckStrings("nearest Enemy", meleeSpec.Thing,
+            "a melee swing aims at `nearest Enemy` rather than a fixed actor");
+        CheckStrings("steel", meleeSpec.Type, "a melee swing is a typed hit (`steel`), not a raw health write");
+    }
+}
+Check(meleeSteelHits == 2 && Math.Abs(meleeSwordDamage - 12) < 1e-9 && Math.Abs(meleeAxeDamage - 20) < 1e-9,
+    "the sheet carries one sword swing (12) and one axe swing (20)");
+
+// The reach gate and the weapon gate, played headlessly. Only the two melee words and the
+// sound cross into the bridge, so a stand-in plays those the way FlaxActions would.
+var meleeWorld = new FakeWorld();
+var meleeRuntime = FreshEngine(meleeWorld);
+var meleePlayer = new FakeActor("Player");
+var meleeEnemy = new FakeActor("Enemy");
+meleeWorld.AddActor(meleePlayer);
+meleeWorld.AddActor(meleeEnemy);
+meleeWorld.SetDistance(meleePlayer, meleeEnemy, 3);
+meleeRuntime.AddSheet(meleePlayer, meleeProgram);
+meleeRuntime.AddSheet(meleeEnemy,
+    parser.Parse(File.ReadAllText("Source/Game/GameFiles/Melee_Target.events")));
+int meleeSwingsHeard = 0;
+meleeRuntime.OnRawAction = (context, words) =>
+{
+    ActionSpec spec = ActionWords.Parse(words, _ => { });
+    if (spec.Verb == ActionVerb.Damage)
+    {
+        object victim = string.Equals(spec.Thing, "nearest Enemy", StringComparison.OrdinalIgnoreCase)
+            ? meleeEnemy
+            : meleeRuntime.FindNamedActor(spec.Thing);
+        Combat.Apply(context.Variables, context.Me, victim, spec.Number, spec.Type);
+    }
+    else if (spec.Verb == ActionVerb.PlaySound)
+    {
+        meleeSwingsHeard++;
+    }
+};
+meleeRuntime.SessionStarted();
+meleeRuntime.Tick(0);
+CheckStrings("Sword", meleeRuntime.Variables.GetLocal(meleePlayer, "Weapon").AsText(),
+    "`me appears` gives the bundle its default weapon, so `weapon is \"Sword\"` passes on the first swing");
+Check(Math.Abs(meleeRuntime.Variables.GetLocal(meleeEnemy, "Health").AsNumber() - 60) < 1e-9,
+    "the target sheet gives the dummy 60 health");
+
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Left Mouse" });
+meleeRuntime.Tick(1);
+Check(Math.Abs(meleeRuntime.Variables.GetLocal(meleeEnemy, "Health").AsNumber() - 48) < 1e-9 &&
+      meleeSwingsHeard == 1,
+    "a sword swing inside 6 units lands 12 steel and plays the swing sound");
+
+meleeWorld.SetDistance(meleePlayer, meleeEnemy, 20);
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Left Mouse" });
+meleeRuntime.Tick(2);
+Check(Math.Abs(meleeRuntime.Variables.GetLocal(meleeEnemy, "Health").AsNumber() - 48) < 1e-9 &&
+      meleeSwingsHeard == 1,
+    "the same swing does nothing outside the 6-unit reach — no damage, no sound");
+
+meleeWorld.SetDistance(meleePlayer, meleeEnemy, 4);
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "2" });
+meleeRuntime.Tick(3);
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Left Mouse" });
+meleeRuntime.Tick(4);
+CheckStrings("Axe", meleeRuntime.Variables.GetLocal(meleePlayer, "Weapon").AsText(),
+    "pressing 2 swaps the held weapon to the Axe");
+Check(Math.Abs(meleeRuntime.Variables.GetLocal(meleeEnemy, "Health").AsNumber() - 28) < 1e-9,
+    "the axe's 20 steel lands where the sword's 12 did, inside its own reach");
+
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "3" });
+meleeRuntime.Tick(5);
+meleeRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Left Mouse" });
+meleeRuntime.Tick(6);
+CheckStrings("Pistol", meleeRuntime.Variables.GetLocal(meleePlayer, "Weapon").AsText(),
+    "pressing 3 goes back to the Pistol, which the ranged branch reads");
+Check(Math.Abs(meleeRuntime.Variables.GetLocal(meleeEnemy, "Health").AsNumber() - 28) < 1e-9,
+    "holding the Pistol disables the melee swings instead of firing a sword at range");
+
+// ------------------------------------------------------------------
+// Task 9 E2: mana, regeneration and a potion that cannot overfill
+// ------------------------------------------------------------------
+var manaRuntime = FreshEngine(new FakeWorld());
+var manaPlayer = new FakeActor("Player");
+manaRuntime.AddSheet(manaPlayer, parser.Parse(File.ReadAllText("Source/Game/GameFiles/Mana.events")));
+manaRuntime.SessionStarted();
+manaRuntime.Tick(0);
+Check(Math.Abs(manaRuntime.Variables.GetLocal(manaPlayer, "MaxMana").AsNumber() - 100) < 1e-9 &&
+      Math.Abs(manaRuntime.Variables.GetLocal(manaPlayer, "Mana").AsNumber() - 100) < 1e-9,
+    "`me appears` gives the player a full 100-point mana pool");
+
+manaRuntime.Variables.SetLocal(manaPlayer, "Mana", ValueBox.OfNumber(50));
+manaRuntime.Tick(1.5);
+Check(Math.Abs(manaRuntime.Variables.GetLocal(manaPlayer, "Mana").AsNumber() - 51) < 1e-9,
+    "one point a second comes back while the pool is below its cap");
+
+manaRuntime.BagAdd(manaPlayer, "ManaPotion");
+manaRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+manaRuntime.Tick(1.5);
+Check(Math.Abs(manaRuntime.Variables.GetLocal(manaPlayer, "Mana").AsNumber() - 91) < 1e-9 &&
+      !manaRuntime.BagHas(manaPlayer, "ManaPotion"),
+    "drinking a potion spends it and adds its 40 mana");
+
+manaRuntime.BagAdd(manaPlayer, "ManaPotion");
+manaRuntime.Variables.SetLocal(manaPlayer, "Mana", ValueBox.OfNumber(95));
+manaRuntime.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+manaRuntime.Tick(1.5);
+Check(Math.Abs(manaRuntime.Variables.GetLocal(manaPlayer, "Mana").AsNumber() - 100) < 1e-9,
+    "a potion at 95 fills to the 100 cap and never above it");
+Check(manaRuntime.Variables.GetLocal(manaPlayer, "MaxMana").AsNumber() == 100,
+    "drinking never changes the cap it is measured against");
+
+// The clamp reads its own two variables: a comparison's right-hand `my <name>` is the
+// acting sheet's value. It used to parse as a global called `my` (0), which made every
+// `if my Mana is higher than my MaxMana` true — the bug this pool's clamp found.
+var capEngine = FreshEngine(new FakeWorld());
+var capPlayer = new FakeActor("Player");
+capEngine.AddSheet(capPlayer, parser.Parse(@"when game starts
+  set my Mana to 50
+  set my MaxMana to 100
+when every 1 seconds
+  if my Mana is higher than my MaxMana
+  add 1 to Over
+when every 1 seconds
+  if my MaxMana is higher than my Mana
+  add 1 to Under"));
+capEngine.SessionStarted();
+capEngine.Tick(0);
+capEngine.Tick(1.5);
+Check(capEngine.Variables.GetGlobal("Over").AsNumber() == 0 &&
+      capEngine.Variables.GetGlobal("Under").AsNumber() == 1,
+    "a comparison's right-hand `my <variable>` reads the actor's own value, not a global");
+
 EnemyTypes.LoadData(null);
     }
 }
