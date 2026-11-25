@@ -1756,6 +1756,19 @@ window around a broken runtime.
   next unequip subtracts exactly what the roll says. The section is additive, so `SchemaVersion`
   stays 1: a save without `items` or `instances` simply has no rolls, exactly like an old save.
 
+- **A damage number is a pure list the bridge paints (Task 37 F15):** `Runtime/DamageNumbers.cs`
+  knows nothing about Flax — it holds "a hit of N at this spot", ages it, fades it and caps how
+  many live at once — while `FlaxActions.Step` projects each survivor with
+  `Camera.ProjectPoint` and writes the authored label pool the sheet names. Everything a project
+  would want to change is a global, not a constant: `DamageNumbers` is the single on/off toggle
+  (off until a sheet turns it on, so no existing scene changes), `DamageNumberLabels` is the
+  comma list of UIControl labels to borrow in order, `DamageNumberLifetime` and
+  `DamageNumberRise` are the look. The number shown is `DamageResult.HealthLost` — what the
+  victim actually lost after resistance, armour and shield — because that is what its health bar
+  lost; an absorbed hit pops nothing, and a crit's number is already the doubled number, tinted
+  so the player can tell. Only the two damage words pop numbers; the `"damage"` message path stays
+  the sheet's own arithmetic, exactly as it is for crit, pierce and leech.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

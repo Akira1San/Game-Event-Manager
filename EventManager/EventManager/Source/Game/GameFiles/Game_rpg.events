@@ -8,13 +8,21 @@
 # Game_rpg / hero / enemy_rpg triple, so editing it cannot disturb FPS_Temp, RTS_Test_0, ...
 #
 # The numbers live in the engine (`damage <target> by <n> <type>`), so this sheet keeps the
-# run's state and the controls. A number floating over the victim is F15's job.
+# run's state and the controls. The damage numbers (Task 37 F15) are authored here too: the
+# feature is off unless a sheet turns it on, and the pool names are the UIControl labels the
+# bridge borrows in order. RPG_Temp has no HUD labels yet, so add four UIControl actors named
+# Damage1..Damage4 (each with a Label) under a Canvas to see the numbers; without them the hits
+# still land and the console says once where to look.
 
 when game starts
   set game file to "Game_rpg"
   set state playing
   hide text
   set EnemyKills to 0
+  set DamageNumbers to 1
+  set DamageNumberLabels to "Damage1, Damage2, Damage3, Damage4"
+  set DamageNumberLifetime to 0.9
+  set DamageNumberRise to 40
   print "RPG_Temp ready — Q fire swing, E steel swing, R restart."
 
 # The enemy's own sheet prints its death and raises `EnemyKills`. Not a bare `Kills` global:

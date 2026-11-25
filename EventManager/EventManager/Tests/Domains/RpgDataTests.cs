@@ -1106,6 +1106,66 @@ Check(Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "FireResist").As
       Math.Abs(itemLoadRuntime.Variables.GetLocal(itemLoadHero, "Strength").AsNumber()) < 1e-9,
     "unequipping a restored ring takes back exactly what its roll added (back to 0, never below)");
 
+// ------------------------------------------------------------------
+// Task 37 F15: the damage-number list is data-toggled and ages on its own
+// ------------------------------------------------------------------
+var numberState = new EventVariables();
+var numberList = new DamageNumbers();
+numberList.Add(numberState, 20, 1, 2, 3);
+Check(numberList.Live.Count == 0,
+    "damage numbers stay off until a sheet sets `DamageNumbers`, so no existing scene changes");
+
+numberState.SetGlobal("DamageNumbers", ValueBox.OfNumber(1));
+numberList.Add(numberState, 12.6, 4, 5, 6);
+numberList.Add(numberState, 40, 0, 0, 0, true);
+Check(numberList.Enabled && numberList.Live.Count == 2,
+    "`set DamageNumbers to 1` turns the list on and a real hit pops one number");
+Check(numberList.Live[0].Text == "13" && Math.Abs(numberList.Live[0].X - 4) < 1e-9 &&
+      Math.Abs(numberList.Live[0].Y - 5) < 1e-9 && Math.Abs(numberList.Live[0].Z - 6) < 1e-9,
+    "a number keeps the spot the hit landed at and reads as a whole number (12.6 shows 13)");
+Check(numberList.Live[1].Critical && !numberList.Live[0].Critical,
+    "a crit's number is flagged so the painter can tint it");
+
+numberList.Step(0.25);
+DamageNumber agedNumber = numberList.Live[0];
+Check(Math.Abs(agedNumber.Alpha - (1 - 0.25 / DamageNumbers.DefaultLifetime)) < 1e-9 &&
+      Math.Abs(agedNumber.RiseOffset - DamageNumbers.DefaultRise * (0.25 / DamageNumbers.DefaultLifetime)) < 1e-9,
+    "a number fades and drifts up over its life");
+numberList.Step(-1);
+Check(Math.Abs(numberList.Live[0].Age - 0.25) < 1e-9,
+    "a negative delta (a hitched frame) never rewinds a fade");
+numberList.Step(DamageNumbers.DefaultLifetime);
+Check(numberList.Live.Count == 0, "a number disappears on its own once its life is spent");
+
+numberState.SetGlobal("DamageNumberLifetime", ValueBox.OfNumber(0.5));
+numberState.SetGlobal("DamageNumberRise", ValueBox.OfNumber(10));
+numberList.Add(numberState, 5, 0, 0, 0);
+Check(Math.Abs(numberList.Live[0].Lifetime - 0.5) < 1e-9 && Math.Abs(numberList.Live[0].Rise - 10) < 1e-9,
+    "the sheet's `DamageNumberLifetime` and `DamageNumberRise` decide how one behaves");
+numberList.Clear();
+Check(numberList.Live.Count == 0, "the list can be emptied (a scene unload or a load does)");
+
+numberState.SetGlobal("DamageNumberLifetime", ValueBox.OfNumber(0));
+numberList.Add(numberState, 5, 0, 0, 0);
+Check(Math.Abs(numberList.Live[0].Lifetime - DamageNumbers.DefaultLifetime) < 1e-9,
+    "a lifetime of 0 falls back to the default instead of making an invisible number");
+
+numberList.Clear();
+for (int i = 0; i < 40; i++)
+    numberList.Add(numberState, i + 1, 0, 0, 0);
+Check(numberList.Live.Count == DamageNumbers.MaxLive &&
+      Math.Abs(numberList.Live[DamageNumbers.MaxLive - 1].Amount - 40) < 1e-9,
+    "a busy fight is capped at the pool size, dropping the oldest number first");
+
+Check(DamageNumbers.Labels(numberState).Length == 0,
+    "a project that authors no `DamageNumberLabels` has no pool to paint on");
+numberState.SetGlobal("DamageNumberLabels", ValueBox.OfText("Damage1, Damage2 , Damage3"));
+CheckStrings("Damage1, Damage2, Damage3", string.Join(", ", DamageNumbers.Labels(numberState)),
+    "the label pool is a comma list, trimmed and with blanks dropped");
+numberList.Clear();
+numberList.Step(1);
+Check(numberList.Live.Count == 0, "stepping an empty list paints nothing");
+
 EnemyTypes.LoadData(null);
     }
 }

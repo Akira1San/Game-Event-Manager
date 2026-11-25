@@ -132,6 +132,9 @@ namespace Game
             // The reloaded scene brought fresh item actors, so records keyed by the old ones are
             // dead weight — and a stale application would be taken off by the next unequip.
             runtime.Affixes.Clear();
+            // Damage numbers are momentary: a number floating from the run that was just replaced
+            // must not paint over the loaded one (Task 37 F15).
+            runtime.DamageNumbers.Clear();
             // Spawned roots have to exist before the actor records look them up by name.
             RestoreSpawns(runtime, data, createSpawn, finishSpawn, setParent,
                 applyTransform, applyActive, findActor, warn);

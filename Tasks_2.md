@@ -2171,7 +2171,7 @@ brackets.
       -> **2797 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc warnings). Word
       book + `keywords.html`: `save game` / `load game` now say rolled items keep their own affixes.
       No new word. Editor play-check still owed: drop two rings, save, load, unequip one.
-- [ ] **F15 — Damage numbers / hit feedback (C#, medium-high) [E4, Task 27 HUD].** Consumes F13's hit
+- [x] **F15 — Damage numbers / hit feedback (C#, medium-high) [E4, Task 27 HUD].** Consumes F13's hit
       result and paints the number a hit produced. There is no world-space text in the bridge today
       (no `TextRenderer`/`Font` use, and no runtime GUI-control creation), so the model has to be
       separate from the painter: a pure "a hit of N at this spot" list that `Step(float)` in
@@ -2188,13 +2188,46 @@ brackets.
       (what the victim lost) or the raw request.
       Done-when: a hit pops the authored label with the right number over the victim, it fades on
       its own without leaking labels, and a sheet that turns the toggle off paints nothing.
+      **Decisions taken (the proposed defaults — say the word to change one):** (a) an authored
+      label pool driven automatically by the engine behind one toggle, `set DamageNumbers to 1`,
+      rather than a per-spell opt-in; (b) the number shown is the health the victim actually lost
+      (`DamageResult.HealthLost`, already through resistance, armour and shield), because that is
+      what the health bar lost — a crit shows the doubled number, and a fully absorbed hit shows
+      nothing at all. The pool's names, lifetime and rise are three more globals, so the look is
+      data too.
+      *Landed 2026-11-24.* New engine-free `Runtime/DamageNumbers.cs`: `DamageNumber` (amount,
+      world spot, age, lifetime, rise, crit flag, `Alpha`, `RiseOffset`, whole-number `Text`) and
+      `DamageNumbers` (the live list, `Sync` reading `DamageNumbers` / `DamageNumberLifetime` /
+      `DamageNumberRise`, `Add`, `Step`, `Clear`, plus the static `Labels` parser for
+      `DamageNumberLabels`). Off until a sheet turns it on, capped at `MaxLive` (oldest dropped
+      first), and a negative delta cannot rewind a fade. The bridge pops one number per typed hit
+      in both damage words (`ApplyTypedDamage`, and the `damage area` loop per victim, where a
+      splash pops one number per victim it hurt) from `CombatHit.Result.HealthLost` over the
+      victim's head, then paints them at the end of `Step` after the camera has moved:
+      `Camera.ProjectPoint` finds the point and the label's parent converts it into the space
+      `Location` lives in, so a scaled or offset canvas still lands the number over the victim
+      (the same conversion the marquee rectangle and the software cursor use),
+      `DamageNumberRise` drifts it up, alpha fades it out, a crit is tinted amber,
+      label text is written only when it changes, the unused tail of the pool is hidden, and the
+      label actors are cached by name. A save load clears the list (`SaveSnapshot.Load`), so a
+      number from the replaced run never paints over the loaded one. `Game_rpg.events` turns it on
+      for RPG_Temp with a four-name pool and says where to add the `Damage1..Damage4` UIControl
+      labels; without them the hits still land and one console line says what is missing. 14 new
+      checks (off by default, one number per hit with its spot and whole-number text, the crit
+      flag, fade and rise over life, a negative delta not rewinding, expiry, the sheet's lifetime
+      and rise, a 0 lifetime falling back, the `MaxLive` cap dropping the oldest, no authored pool
+      reading as none, the comma list trimmed and blanks dropped, and an empty list stepping
+      cleanly) -> **2811 passed, 0 failed**; Game module build 0 errors (14 pre-existing doc
+      warnings). No new word. Editor play-check still owed, and it is the real one for this task:
+      add `Damage1..Damage4` labels to RPG_Temp and swing Q/E.
 
 **Blocked / later (do not start from this list):** cast time /
 channel / interrupt, spell schools and spellbooks (nothing in the kit needs them yet); ground-
-targeted spells (`aim`), which need a point value first. F13–F15 above now carry the three RPG
-follow-ons this list used to hold (crit/leech/pierce, save/load of rolled items, damage numbers);
-the order is F13 → F14 → F15 — F13 is the foundation the other two consume, F14 is an independent
-correctness hole that must not wait on it, and F15 needs F13 plus authored content.
+targeted spells (`aim`), which need a point value first. F13–F15 above carried the three RPG
+follow-ons this list used to hold and all three are landed: crit/leech/pierce in the damage path
+(F13), rolled items surviving a save (F14) and damage numbers (F15). F15 is only as proven as a
+label pool a scene can borrow — RPG_Temp still has to author `Damage1..Damage4`, so its editor
+play-check is the open item, not the code.
 
 **Where E3/E7 meet the combat primitives (decided 2026-11-16):** §Parts is the *primitives*
 (`put "x" on cooldown`, `damage <target> by <n> <type>`, `spawn item from "<table>"`); E3/E7

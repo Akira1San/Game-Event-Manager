@@ -760,6 +760,10 @@ namespace Game
                 // view wobbles.
                 StepCameraShake(cam);
             }
+
+            // Damage numbers are painted after the camera has finished moving, so a projected
+            // number lands where the frame will actually draw the victim (Task 37 F15).
+            StepDamageNumbers();
         }
 
         /// <summary>
@@ -3862,9 +3866,13 @@ namespace Game
                 // resistance is spent before its armor and a fire storm is weaker on a fire-
                 // resistant unit.
                 if (variables != null)
+                {
                     // The caster is the attacker, so its crit, pierce and leech are spent per victim
-                    // (Task 37 F13) — the same stats the direct hit spends.
-                    Combat.Apply(variables, sender, other, amount, spec.Type);
+                    // (Task 37 F13) — the same stats the direct hit spends — and each victim pops
+                    // its own damage number (Task 37 F15).
+                    CombatHit areaHit = Combat.Apply(variables, sender, other, amount, spec.Type);
+                    RecordDamageNumber(runtime, other, areaHit);
+                }
                 runtime.RaisePush(other, new PushSignal
                 {
                     Kind = TriggerKind.Message,
@@ -3930,8 +3938,10 @@ namespace Game
             if (runtime == null || amount <= 0)
                 return;
             // The hitter is the attacker: its `CritChance` / `<Type>Pierce` / `LifeLeech` are
-            // spent here (Task 37 F13), and the answer carries what happened for a sheet or HUD.
-            Combat.Apply(runtime.Variables, context.Me, victim, amount, type);
+            // spent here (Task 37 F13), and the answer carries what happened for a sheet or HUD —
+            // including the number the victim's head pops (Task 37 F15).
+            CombatHit hit = Combat.Apply(runtime.Variables, context.Me, victim, amount, type);
+            RecordDamageNumber(runtime, victim, hit);
             runtime.RaisePush(victim, new PushSignal
             {
                 Kind = TriggerKind.Message,
@@ -5326,6 +5336,130 @@ namespace Game
                 label.Text = text; // Label.Text is a LocalizedString; string converts implicitly
                 label.Visible = true;
             }, reveal);
+
+        /// <summary>How far above the victim's origin a damage number pops, in world units.</summary>
+        private const double DamageNumberHeightOffset = 2.0;
+
+        /// <summary>The UIControl actors the damage-number pool borrows, resolved once per name.</summary>
+        private static readonly Dictionary<string, UIControl> DamageLabelControls = new Dictionary<string, UIControl>();
+        private static bool warnedDamageLabels;
+
+        /// <summary>
+        /// Pops a number for one typed hit (Task 37 F15): the health the victim actually lost, over
+        /// the victim's head. Nothing pops for a hit that took no health (an absorbed hit) and
+        /// nothing pops while the sheet has not turned the feature on.
+        /// </summary>
+        private static void RecordDamageNumber(EventRuntime runtime, object victim, CombatHit hit)
+        {
+            if (runtime == null || !(victim is Actor actor) || hit.Result.HealthLost <= 0)
+                return;
+            runtime.DamageNumbers.Add(runtime.Variables, hit.Result.HealthLost,
+                actor.Position.X, actor.Position.Y + DamageNumberHeightOffset, actor.Position.Z, hit.Critical);
+        }
+
+        /// <summary>
+        /// Ages the damage numbers and paints them into the authored label pool (Task 37 F15). The
+        /// pool, the lifetime and the rise are all globals a sheet sets — `DamageNumbers`,
+        /// `DamageNumberLabels`, `DamageNumberLifetime`, `DamageNumberRise` — so a project opts in
+        /// and skins this from data. Labels are written only when their text changes, and the
+        /// unused tail of the pool is hidden, so a quiet tick costs nothing.
+        /// </summary>
+        private static void StepDamageNumbers()
+        {
+            EventRuntime runtime = EventsManager.Instance?.Runtime;
+            if (runtime == null)
+                return;
+            DamageNumbers numbers = runtime.DamageNumbers;
+            numbers.Sync(runtime.Variables);
+            numbers.Step(DeltaTime);
+
+            string[] names = DamageNumbers.Labels(runtime.Variables);
+            if (!numbers.Enabled || names.Length == 0)
+            {
+                if (numbers.Enabled)
+                    WarnDamageLabelPoolOnce();
+                HideDamageNumbers(names);
+                return;
+            }
+
+            FlaxEngine.Camera camera = FlaxWorld.FindCamera();
+            int live = numbers.Live.Count;
+            for (int i = 0; i < names.Length; i++)
+            {
+                UIControl ui = DamageLabelActor(names[i]);
+                var label = ui != null ? ui.Control as FlaxEngine.GUI.Label : null;
+                if (label == null)
+                    continue;
+                if (i >= live)
+                {
+                    if (label.Visible)
+                        label.Visible = false;
+                    continue;
+                }
+
+                DamageNumber number = numbers.Live[i];
+                if (camera != null)
+                {
+                    var spot = new Vector3((float)number.X, (float)(number.Y + number.RiseOffset), (float)number.Z);
+                    if (!camera.IsPointOnView(spot))
+                    {
+                        label.Visible = false;
+                        continue;
+                    }
+                    camera.ProjectPoint(spot, out Float2 screen);
+                    // Location is in the parent's space, and a canvas can be scaled or offset, so
+                    // convert through the parent instead of assuming screen pixels are its own
+                    // (the same rule MarqueeView and CursorView follow). The offset is applied
+                    // after the conversion, in the units the label is actually placed in.
+                    FlaxEngine.GUI.ContainerControl parent = label.Parent;
+                    Float2 anchor = parent != null ? parent.PointFromScreen(screen) : screen;
+                    label.Location = new Float2(anchor.X - label.Width * 0.5f, anchor.Y - label.Height);
+                }
+
+                string text = number.Text;
+                if (label.Text.ToString() != text)
+                    label.Text = text;
+                label.TextColor = number.Critical
+                    ? new Color(1f, 0.82f, 0.25f, (float)number.Alpha)
+                    : new Color(1f, 1f, 1f, (float)number.Alpha);
+                label.Visible = true;
+                if (!ui.IsActive)
+                    ui.IsActive = true;
+            }
+        }
+
+        /// <summary>Puts the pool away — the feature is off, or no labels are authored.</summary>
+        private static void HideDamageNumbers(string[] names)
+        {
+            foreach (string name in names)
+            {
+                UIControl ui = DamageLabelActor(name);
+                if (ui != null && ui.Control is FlaxEngine.GUI.Label label && label.Visible)
+                    label.Visible = false;
+            }
+        }
+
+        private static UIControl DamageLabelActor(string name)
+        {
+            if (DamageLabelControls.TryGetValue(name, out UIControl cached) && cached != null && cached.Scene != null)
+                return cached;
+            cached = Level.FindActor(name) as UIControl;
+            DamageLabelControls[name] = cached;
+            return cached;
+        }
+
+        /// <summary>
+        /// Says once that the sheet turned damage numbers on without naming a pool — otherwise a
+        /// play-check sees a silent nothing and has to guess why.
+        /// </summary>
+        private static void WarnDamageLabelPoolOnce()
+        {
+            if (warnedDamageLabels)
+                return;
+            warnedDamageLabels = true;
+            Debug.LogWarning("Damage numbers: set DamageNumberLabels to the names of UIControl labels, " +
+                "like \"Damage1, Damage2, Damage3\". Labels in this scene: " + ControlActorNames<FlaxEngine.GUI.Label>() + ".");
+        }
 
         /// <summary><c>tween &lt;thing&gt; position/scale/alpha/color to ... in ...</c>: starts a
         /// coroutine-style tween updated in <see cref="Step"/>.</summary>

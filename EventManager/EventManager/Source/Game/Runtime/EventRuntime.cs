@@ -452,6 +452,8 @@ namespace Game
         private double lastTypingTick;
         /// <summary>Rolled item instances and what they added to their wearer (Task 9 E7).</summary>
         public ItemAffixes Affixes = new ItemAffixes();
+        /// <summary>The damage numbers the typed hits popped (Task 37 F15); the bridge paints them.</summary>
+        public DamageNumbers DamageNumbers = new DamageNumbers();
         /// <summary>Level order, current level and run statistics (Task 16 Part G).</summary>
         public Levels Levels = new Levels();
         /// <summary>The bridge loads the scene `next level` picks; a test can just record it.</summary>
