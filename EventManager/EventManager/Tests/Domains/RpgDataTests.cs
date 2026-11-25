@@ -995,7 +995,8 @@ foreach (string sheetName in new[] { "Game_rpg", "hero_rpg", "enemy_rpg" })
 
 // The play-test props are driven by the hero's own sheet, so the words that show, swing, throw
 // and walk are checked against the grammar here — a typo would otherwise only show up in play.
-ProgramFile rpgHeroProgram = new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/hero_rpg.events"));
+string heroSheetText = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");
+ProgramFile rpgHeroProgram = new EventParser().Parse(heroSheetText);
 var heroPropLines = new List<ActionSpec>();
 foreach (EventNode heroEvent in rpgHeroProgram.Events)
 {
@@ -1012,30 +1013,178 @@ bool HeroHas(ActionVerb verb, string thing)
 }
 Check(HeroHas(ActionVerb.Goto, "there"),
     "a left click walks the hero to the click point (`goto there`)");
+// The click-walk also turns the body: a placeholder model that slides sideways never reads as
+// walking, so the sheet asks for `facing forward` (the same qualifier a `goto <thing>` takes).
+ActionSpec heroWalk = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Goto && line.Thing == "there");
+Check(heroWalk != null && heroWalk.FaceForward,
+    "the click-walk turns the hero onto the heading he walks (`goto there facing forward`)");
+// The camera follows from the shot the scene authored — no faked height/depth globals.
+Check(heroSheetText.Contains("camera follows Player", StringComparison.Ordinal),
+    "the hero's sheet makes the camera follow the player from the shot the scene authored");
+Check(File.ReadAllText("Content/scenes/RPG_Temp.scene").Contains("\"Name\": \"weapon_spawn\"", StringComparison.Ordinal),
+    "RPG_Temp carries the `weapon_spawn` empty beside the hero that the cast snaps the sphere to");
 ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
 Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
       boxHit != null && Math.Abs(boxHit.Number - 12) < 1e-9 && boxHit.Type == "steel",
     "the box is unhidden, lands 12 steel on `nearest Enemy` and is hidden again after the `wait`");
-// A swing that misses must still read as a swing: `show` comes before the reach condition, so
-// the box appears on every left click and only the damage waits on `me is near Enemy`.
-string heroSheetText = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");
+// The hit and the swing sit in one arrival block under the same two conditions: a plain move
+// click leaves nothing armed, and an armed click that stops short neither hits nor shows the
+// box. `ConditionsBefore` is the gate a line actually sits under — the condition lines above it
+// in its own event.
+List<string> ConditionsBefore(EventNode swingEvent, Func<ActionSpec, bool> match)
+{
+    var gates = new List<string>();
+    foreach (BodyLineNode swingLine in swingEvent.Body)
+    {
+        if (swingLine.IsCondition)
+        {
+            gates.Add(string.Join(" ", swingLine.Words.Select(word => word.Text)));
+            continue;
+        }
+        if (swingLine.Statement is RawActionNode swingRaw &&
+            match(ActionWords.Parse(swingRaw.Words, _ => { })))
+            return gates;
+    }
+    return null;
+}
+List<string> hitGates = null;
+List<string> swingGates = null;
+foreach (EventNode swingEvent in rpgHeroProgram.Events)
+{
+    hitGates = hitGates ?? ConditionsBefore(swingEvent, line => line.Verb == ActionVerb.Damage &&
+        line.Thing == "nearest Enemy" && Math.Abs(line.Number - 12) < 1e-9);
+    swingGates = swingGates ?? ConditionsBefore(swingEvent, line => line.Verb == ActionVerb.Show &&
+        line.Thing == "weapon_hitbox");
+}
+Check(hitGates != null && swingGates != null &&
+      hitGates.Any(gate => gate.Contains("SwingWanted", StringComparison.Ordinal)) &&
+      hitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
+    "the hit is gated by the armed click and by reach at once, so only an armed click in reach lands");
+Check(swingGates != null &&
+      swingGates.Any(gate => gate.Contains("SwingWanted", StringComparison.Ordinal)) &&
+      swingGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
+    "the swing shares the hit's gate, so walking to empty floor never flashes the box");
 int boxShownAt = heroSheetText.IndexOf("show weapon_hitbox", StringComparison.Ordinal);
-int boxReachAt = heroSheetText.IndexOf("if me is near Enemy by 140", StringComparison.Ordinal);
-int boxDamageAt = heroSheetText.IndexOf("damage nearest Enemy by 12 steel", StringComparison.Ordinal);
-Check(boxShownAt >= 0 && boxShownAt < boxReachAt && boxReachAt < boxDamageAt,
-    "the box shows on every swing and only the damage sits under `me is near Enemy`");
-ActionSpec throwOut = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
-    line.Thing == "weapon_spell" && line.TweenTarget == "Enemy");
-ActionSpec throwBack = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
-    line.Thing == "weapon_spell" && line.TweenTarget == "Player");
+int boxSoundAt = heroSheetText.IndexOf("play sound \"swing\"", StringComparison.Ordinal);
+int boxWaitAt = heroSheetText.IndexOf("wait 0.2 seconds", StringComparison.Ordinal);
+// `when me appears` hides both props up front, so the swing's hide is the *last* one.
+int boxHiddenAt = heroSheetText.LastIndexOf("hide weapon_hitbox", StringComparison.Ordinal);
+Check(boxShownAt >= 0 && boxShownAt < boxSoundAt && boxSoundAt < boxWaitAt && boxWaitAt < boxHiddenAt,
+    "one swing reads show -> sound -> hold 0.2 s -> hide, so the box always goes away again");
+// The swing must land on arrival, not on the click: the click already starts the walk, so a hit
+// written there lands from across the room while the hero is still moving.
+int heroArriveAt = heroSheetText.IndexOf("when me arrives at there", StringComparison.Ordinal);
+Check(heroArriveAt >= 0 && heroArriveAt < boxShownAt,
+    "the swing runs on `me arrives at there`, not on the click that starts the walk");
+// Only a click that actually landed on the enemy arms the swing: the bridge broadcasts
+// `when Enemy is clicked` by actor name, after the key press in the same frame, and every left
+// click clears the arm before it walks.
+string LineText(BodyLineNode line) =>
+    string.Join(" ", line.Words.Select(word => word.Text));
+bool enemyClickArms = rpgHeroProgram.Events.Any(heroEvent =>
+    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "Enemy" &&
+    heroEvent.Trigger[1].Text == "is" && heroEvent.Trigger[2].Text == "clicked" &&
+    heroEvent.Body.Any(heroLine => !heroLine.IsCondition && LineText(heroLine) == "set my SwingWanted to 1"));
+Check(enemyClickArms,
+    "a click that landed on the enemy (`when Enemy is clicked`) is what arms the swing");
+EventNode heroClickBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+    heroEvent.Trigger.Count == 4 && heroEvent.Trigger[0].Text == "Left" &&
+    heroEvent.Trigger[1].Text == "Mouse" && heroEvent.Trigger[3].Text == "pressed");
+List<string> heroClickLines = heroClickBlock?.Body
+    .Where(heroLine => !heroLine.IsCondition)
+    .Select(LineText)
+    .Where(text => text.Length > 0)
+    .ToList();
+Check(heroClickLines != null && heroClickLines.Count >= 2 &&
+      heroClickLines[0] == "set my SwingWanted to 0" &&
+      heroClickLines[1] == "goto there facing forward",
+    "every left click clears the arm before it walks, so only an enemy click leaves a swing armed");
+// ...and `show` / `hide weapon_hitbox` must sit under the *same* condition block: `wait` carries
+// the gate of its condition block, so a `hide` under a different gate is skipped and the box
+// stays on screen.
+bool boxGatedTogether = false;
+foreach (EventNode boxEvent in rpgHeroProgram.Events)
+{
+    int boxConditions = 0;
+    int boxShowGate = -1;
+    int boxHideGate = -1;
+    foreach (BodyLineNode boxLine in boxEvent.Body)
+    {
+        if (boxLine.IsCondition)
+        {
+            boxConditions++;
+            continue;
+        }
+        if (boxLine.Statement is RawActionNode boxRaw)
+        {
+            ActionSpec boxSpec = ActionWords.Parse(boxRaw.Words, _ => { });
+            if (boxSpec.Thing != "weapon_hitbox")
+                continue;
+            if (boxSpec.Verb == ActionVerb.Show && boxShowGate < 0)
+                boxShowGate = boxConditions;
+            else if (boxSpec.Verb == ActionVerb.Hide && boxHideGate < 0)
+                boxHideGate = boxConditions;
+        }
+    }
+    if (boxShowGate > 0 && boxShowGate == boxHideGate)
+        boxGatedTogether = true;
+}
+Check(boxGatedTogether,
+    "`show` and `hide weapon_hitbox` sit under the same condition block, so the `wait` cannot skip the hide");
+// The spell is aimed, not homing: the sphere snaps onto the weapon_spawn empty and then flies to
+// the clicked point (`there`), and the fire burns around that point — so a click on empty floor
+// spends the mana and hurts nobody.
+ActionSpec spellSpawn = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
+    line.Thing == "weapon_spell" && line.TweenTarget == "weapon_spawn" && line.Duration <= 0);
+ActionSpec spellThrow = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Tween &&
+    line.Thing == "weapon_spell" && line.TweenTarget == "there");
 Check(HeroHas(ActionVerb.Show, "weapon_spell") && HeroHas(ActionVerb.Hide, "weapon_spell") &&
-      throwOut != null && throwOut.TweenProperty == TweenKind.Position && throwBack != null,
-    "the sphere is thrown to the Enemy with a position tween, then hidden and put back on the hero");
-ActionSpec spellHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage &&
-    line.Thing == "nearest Enemy" && Math.Abs(line.Number - 15) < 1e-9);
-Check(spellHit != null && spellHit.Type == "fire" &&
-      File.ReadAllText("Source/Game/GameFiles/hero_rpg.events").Contains("add -20 to my Mana"),
-    "the cast lands 15 fire and spends 20 mana — the sphere and the pool are one block");
+      spellSpawn != null && spellThrow != null && spellThrow.TweenProperty == TweenKind.Position &&
+      heroPropLines.All(line => !(line.Verb == ActionVerb.Tween && line.Thing == "weapon_spell" &&
+                                  (line.TweenTarget == "Enemy" || line.TweenTarget == "Player"))),
+    "the sphere leaves the `weapon_spawn` empty and flies to the clicked point (`there`), not at an actor");
+ActionSpec spellHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.DamageArea &&
+    line.Thing == "there" && Math.Abs(line.Number - 15) < 1e-9);
+Check(spellHit != null && spellHit.Type == "fire" && spellHit.Radius > 0 &&
+      heroSheetText.Contains("add -20 to my Mana", StringComparison.Ordinal),
+    "the cast burns 15 fire around the landing point (aimed at empty floor it hurts nobody) and spends 20 mana");
+// The right button also carries a default move order; the cast stops the hero first, so the body
+// stays put and the shot is only ever aimed at the cursor.
+int castGateAt = heroSheetText.IndexOf("unless my Mana is lower than 20", StringComparison.Ordinal);
+int castSpendAt = heroSheetText.IndexOf("add -20 to my Mana", StringComparison.Ordinal);
+int castStopAt = castGateAt < 0 ? -1 : heroSheetText.IndexOf("\n  stop\n", castGateAt, StringComparison.Ordinal);
+Check(castStopAt > castGateAt && castStopAt < castSpendAt,
+    "the cast stops the hero before spending, so the right click's move order cannot walk him at the cursor");
+// Shift + left click is the stand attack: the click that walks without the modifier swings from
+// where the hero stands with it. `Left Shift is held` is a condition on both blocks, so the
+// modifier is read on the click's own frame instead of a remembered flag.
+EventNode heroStandBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+    heroEvent.Trigger.Count == 4 && heroEvent.Trigger[0].Text == "Left" &&
+    heroEvent.Trigger[1].Text == "Mouse" && heroEvent.Trigger[3].Text == "pressed" &&
+    heroEvent.Body.Any(heroLine => heroLine.IsCondition && LineText(heroLine) == "Left Shift is held"));
+List<string> heroStandLines = heroStandBlock?.Body
+    .Where(heroLine => !heroLine.IsCondition)
+    .Select(LineText)
+    .ToList();
+Check(heroStandBlock != null && heroStandLines.Contains("stop") &&
+      heroStandLines.All(text => !text.StartsWith("goto ", StringComparison.Ordinal)),
+    "shift-click swings on the spot: the block stops the hero and never issues `goto there`");
+List<string> standHitGates = heroStandBlock == null
+    ? null
+    : ConditionsBefore(heroStandBlock, line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+Check(standHitGates != null &&
+      standHitGates.Any(gate => gate.Contains("Left Shift is held", StringComparison.Ordinal)) &&
+      standHitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
+    "the stand attack lands only inside the same 140 reach (`me is near Enemy by 140`)");
+Check(heroClickBlock != null && heroClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
+        LineText(heroLine) == "unless Left Shift is held"),
+    "the walking click stands aside while `Left Shift` is held, so one click is either a walk or a swing");
+EventNode heroEnemyClickBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "Enemy" &&
+    heroEvent.Trigger[2].Text == "clicked");
+Check(heroEnemyClickBlock != null && heroEnemyClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
+        LineText(heroLine) == "unless Left Shift is held"),
+    "a shift-click on the enemy arms no walk, so the stand attack leaves nothing to spend on arrival");
 
 // ------------------------------------------------------------------
 // Task 37 F14: a rolled item keeps its affixes across a save and a reload

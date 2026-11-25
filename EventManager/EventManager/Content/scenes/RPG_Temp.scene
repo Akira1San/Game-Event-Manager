@@ -240,6 +240,19 @@
 			"Radius": 61.227996826171875
 		},
 		{
+			"ID": "3f9c2a7b5d1e4f6089ab7c2d5e4f1a38",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "a8f26c7243874ef8dea130b9cdcb420b",
+			"Name": "weapon_spawn",
+			"Transform": {
+				"Translation": {
+					"X": 50.0,
+					"Y": 50.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
 			"ID": "9afa92e746cd1f5df00fcf8d81c5b72f",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -462,6 +475,13 @@
 			"TypeName": "FlaxEngine.UIControl",
 			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
 			"Name": "Damage1",
+			"Transform": {
+				"Translation": {
+					"X": 163.0,
+					"Y": 18.0,
+					"Z": 0.0
+				}
+			},
 			"Control": "FlaxEngine.GUI.Label",
 			"Data": {
 	"Text": "",
@@ -514,9 +534,9 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 0.0,
+		"Left": 163.0,
 		"Right": 80.0,
-		"Top": 0.0,
+		"Top": 18.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -549,6 +569,13 @@
 			"TypeName": "FlaxEngine.UIControl",
 			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
 			"Name": "Damage2",
+			"Transform": {
+				"Translation": {
+					"X": 204.0,
+					"Y": 18.0,
+					"Z": 0.0
+				}
+			},
 			"Control": "FlaxEngine.GUI.Label",
 			"Data": {
 	"Text": "",
@@ -601,9 +628,9 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 0.0,
+		"Left": 204.0,
 		"Right": 80.0,
-		"Top": 0.0,
+		"Top": 18.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -636,6 +663,13 @@
 			"TypeName": "FlaxEngine.UIControl",
 			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
 			"Name": "Damage3",
+			"Transform": {
+				"Translation": {
+					"X": 183.0,
+					"Y": 18.0,
+					"Z": 0.0
+				}
+			},
 			"Control": "FlaxEngine.GUI.Label",
 			"Data": {
 	"Text": "",
@@ -688,9 +722,9 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 0.0,
+		"Left": 183.0,
 		"Right": 80.0,
-		"Top": 0.0,
+		"Top": 18.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -723,6 +757,13 @@
 			"TypeName": "FlaxEngine.UIControl",
 			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
 			"Name": "Damage4",
+			"Transform": {
+				"Translation": {
+					"X": 195.0,
+					"Y": 18.0,
+					"Z": 0.0
+				}
+			},
 			"Control": "FlaxEngine.GUI.Label",
 			"Data": {
 	"Text": "",
@@ -775,9 +816,9 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 0.0,
+		"Left": 195.0,
 		"Right": 80.0,
-		"Top": 0.0,
+		"Top": 18.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -819,7 +860,7 @@
 			"ID": "97a9a5cf4a5dea1da04da981355e6320",
 			"TypeName": "FlaxEngine.UICanvas",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
-			"Name": "UICanvas 0",
+			"Name": "UICanvas",
 			"Transform": {
 				"Orientation": {
 					"X": 1.0,

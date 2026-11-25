@@ -1790,14 +1790,47 @@ window around a broken runtime.
 - **RPG_Temp's play-test drives the two props by name (editor test, 2026-11-25):** the scene's
   hidden `weapon_hitbox` box and `weapon_spell` sphere are ordinary child actors, so the player
   sheet shows one with `show`, lands a typed `damage`, holds it with `wait` and hides it again —
-  no new word. Left click does two things on purpose: `goto there` walks the hero to the click
-  and the swing block shows the box on every click, gating only the hit on 140 scene centimetres —
-  a condition gates the lines *under* it, so `show` sits above the `if` and a miss still swings;
-  right click throws the sphere
-  with `tween … position to Enemy`, spends 20 mana and lands 15 fire; Q drinks a potion the hero
+  no new word. A left click only walks: `goto there facing forward`. Arriving is not attacking —
+  the swing is armed by the click that actually landed on the enemy (`when Enemy is clicked`, which
+  the bridge broadcasts by actor name), and every left click clears `my SwingWanted` first, so a
+  click on the floor walks and stops with no box flashing. Clicking the enemy walks the hero into
+  the 140 scene centimetres of reach and then one `when me arrives at there` block gates the 12
+  steel hit *and* the box (show, sound, 0.2 s hold, hide) on that arm and the reach together — no
+  hit and no swing when the walk stopped short. Holding `Left Shift` over the same click turns it
+  into the stand attack instead: the block `stop`s a walk already under way, clears the arm, and
+  swings from where the hero stands — the 12 steel still meets the same 140 cm reach, the box and
+  sound fire whether or not it connected, and no `goto there` is issued, which is the whole
+  difference between the two clicks. `Left Shift is held` is read as a condition, so the modifier
+  and the click are seen on the same frame, and `when Enemy is clicked` carries
+  `unless Left Shift is held`, so a shift-click never leaves a walk armed.
+  The hit belongs on the arrival, not the click: the click already starts the walk, so a hit
+  written on it lands from across the room while the hero is still moving. `show` and `hide` stay
+  under the same condition block, because `wait` remembers the gate of the block it sits in and a
+  `hide` under a different gate is skipped on resume (the box stuck on screen). Right click aims
+  and stands still: the button also carries a default move order, so the cast `stop`s the hero
+  before it spends — a caster walking at the cursor reads as throwing along its facing. The
+  sphere snaps onto the new `weapon_spawn` empty beside the hero, flies to the clicked point
+  (`tween … position to there`), and `damage area around there` burns where it lands — a cast at
+  empty floor spends the mana and hurts nobody. The aimed tween is a line through world space: it
+  captures its start (where the sphere sits on the `weapon_spawn` offset, lifted out of the
+  hero's space) and the clicked point once, then converts each interpolated tick back into the
+  sphere's own space — so a hero who walks or turns during the 0.25 s cast can neither bend the
+  flight nor move the landing spot. `goto there facing forward` turns the body onto the walk
+  heading (the parser already took the qualifier, the `there` branch dropped it), and
+  `camera follows Player` in
+  `when me appears` keeps the scene's shot, which exposed the missing half of Task 52:
+  `StartCameraFollow` still built its offset from unset `CameraHeight`/`CameraDepth` globals
+  (pulling the camera into the hero) and `FlaxActions.Step` rewrote the follow position every tick
+  (throwing the damping away). The offset is now `CameraFollow.Offset` of the placed camera, and
+  `EventsManager.UpdateCameraFollow` is the only writer. Q drinks a potion the hero
   starts holding, because the pickup actor is optional. Reaches here are centimetres, the scene's
   own scale, while `Melee.events` keeps its small abstract units for the headless checks — the
-  same word, two scenes, two literals. The label pool stops being a promise the same day: the
+  same word, two scenes, two literals. The click target is the same rule for both buttons
+  (`ClickPointOnFloor`): the nearest collider under the cursor, else the y = 0 ground plane under a
+  downward ray. The left click used to demand a collider hit, so a floor whose collider the ray
+  missed left `goto there` with nowhere to walk — the hero answered every click with only its
+  swing while the right-click cast still worked. `RaycastToWorld` stays the strict probe behind it,
+  so a click at the sky still records no position. The label pool stops being a promise the same day: the
   placeholder UIControl became `ManaLabel` and `Damage1..Damage4` sit beside it under one canvas,
   so F15, E2 and the swing's crit tint are read off a single play-run.
 

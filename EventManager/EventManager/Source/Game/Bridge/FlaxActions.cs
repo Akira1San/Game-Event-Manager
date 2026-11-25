@@ -139,6 +139,9 @@ namespace Game
             public Actor Subject;
             public UIControl Ui;
             public TweenTrack Track;
+            /// <summary>The track's numbers are world points, not the subject's local ones (an
+            /// aimed tween, `to there`): each tick converts them into the subject's space.</summary>
+            public bool WorldPath;
         }
         /// <summary>Coroutine-style tween list, advanced every tick in <see cref="Step"/>.</summary>
         private static readonly List<LiveTween> LiveTweens = new List<LiveTween>();
@@ -725,15 +728,9 @@ namespace Game
             {
                 cam.ForgetDead(target => target is Actor body && body.Scene == null);
 
-                // `camera follows <thing>`: translate the camera by the target's movement, keeping
-                // the offset captured when the follow started (the authored framing never changes).
-                Actor follow = cam.FollowTarget as Actor;
-                if (follow != null)
-                {
-                    Actor camera = FlaxWorld.FindCamera();
-                    if (camera != null)
-                        camera.Position = follow.Position + ToVector3(cam.FollowOffset);
-                }
+                // `camera follows <thing>` is placed by EventsManager.UpdateCameraFollow after
+                // the tick, which eases the move with this tick's delta: writing the position
+                // here as well would snap it and throw the damping away.
 
                 // `camera looks at <thing>`: keep the scene camera aimed at the target each tick,
                 // so the aim tracks a moving target and switching targets is smooth.
@@ -1237,7 +1234,7 @@ namespace Game
                         // A flyer takes the straight line and never asks the NavMesh (Task 28 Part B).
                         if (IsFlyingActor(me))
                         {
-                            RememberDirectMove(me, clickTarget, gotoSpeed);
+                            RememberDirectMove(me, clickTarget, gotoSpeed, spec.FaceForward);
                             break;
                         }
                         NavRouteAnswer clickAnswer = QueryNavRoute(me.Position, clickTarget,
@@ -1262,6 +1259,9 @@ namespace Game
                         {
                             Subject = me,
                             Goto = true,
+                            // `goto there facing forward` turns the body onto the heading it
+                            // walks, exactly like `goto <thing> facing forward` already did.
+                            FaceForward = spec.FaceForward,
                             HasPositionTarget = true,
                             PositionTarget = clickTarget,
                             Path = clickPath,
@@ -5472,6 +5472,7 @@ namespace Game
                 return;
             }
             UIControl ui = subject as UIControl ?? subject.FindActor<UIControl>();
+            bool worldPath = false;
             var track = new TweenTrack
             {
                 Subject = subject,
@@ -5485,14 +5486,37 @@ namespace Game
             {
                 case TweenKind.Position:
                 {
-                    var target = ResolveThing(context, spec.TweenTarget) as Actor;
-                    if (target == null)
+                    Vector3 from;
+                    Vector3 to;
+                    if (spec.TweenTarget == "there")
                     {
-                        WarnOnce($"I couldn't find \u201C{spec.TweenTarget}\u201D for \u201Ctween {spec.Thing} position\u201D.");
-                        return;
+                        Vector3? clicked = LastClickPosition;
+                        if (!clicked.HasValue)
+                        {
+                            WarnOnce("\u201Ctween \u2026 position to there\u201D needs a clicked position first \u2014 click somewhere in the scene to set it.");
+                            return;
+                        }
+                        // An aimed tween is one line through *world* space: its start is where the
+                        // prop sits now (the `weapon_spawn` offset, lifted out of the hero's space)
+                        // and its end is the clicked ground point. Both are captured here, once; the
+                        // tick converts the interpolated point back into the prop's own space, so a
+                        // parent that walks or turns during the flight can neither bend the path nor
+                        // move where it lands.
+                        from = WorldPositionOf(subject);
+                        to = clicked.Value;
+                        worldPath = true;
                     }
-                    Vector3 from = subject.Position;
-                    Vector3 to = target.Position;
+                    else
+                    {
+                        var target = ResolveThing(context, spec.TweenTarget) as Actor;
+                        if (target == null)
+                        {
+                            WarnOnce($"I couldn't find \u201C{spec.TweenTarget}\u201D for \u201Ctween {spec.Thing} position\u201D.");
+                            return;
+                        }
+                        from = subject.Position;
+                        to = target.Position;
+                    }
                     track.FromX = from.X; track.FromY = from.Y; track.FromZ = from.Z;
                     track.ToX = to.X; track.ToY = to.Y; track.ToZ = to.Z;
                     break;
@@ -5553,7 +5577,7 @@ namespace Game
                 if (LiveTweens[i].Subject == subject && LiveTweens[i].Track.Kind == track.Kind)
                     LiveTweens.RemoveAt(i);
 
-            var live = new LiveTween { Subject = subject, Ui = ui, Track = track };
+            var live = new LiveTween { Subject = subject, Ui = ui, Track = track, WorldPath = worldPath };
             if (track.Duration <= 0)
             {
                 track.Advance(0);
@@ -5564,6 +5588,33 @@ namespace Game
             LiveTweens.Add(live);
         }
 
+        /// <summary>
+        /// A world point expressed in the space an actor's <c>Position</c> lives in (its parent's),
+        /// read fresh every tick — that is what keeps an aimed tween on its world line while the
+        /// parent moves. A root actor already lives in world space.
+        /// </summary>
+        private static Vector3 LocalPositionOf(Actor subject, Vector3 world)
+        {
+            Actor parent = subject.Parent;
+            if (parent == null || parent is Scene)
+                return world;
+            Transform local = parent.Transform.WorldToLocal(
+                new Transform(world, Quaternion.Identity, Vector3.One));
+            return local.Translation;
+        }
+
+        /// <summary>
+        /// Where an actor actually sits in the scene. A root actor's <c>Position</c> already is a
+        /// world point; a child's is local to its parent, so the parent's transform lifts it.
+        /// </summary>
+        private static Vector3 WorldPositionOf(Actor actor)
+        {
+            Actor parent = actor.Parent;
+            if (parent == null || parent is Scene)
+                return actor.Position;
+            return parent.Transform.LocalToWorld(actor.Transform).Translation;
+        }
+
         /// <summary>Writes one tick's interpolated tween values onto the actor/control.</summary>
         private static void ApplyTween(LiveTween live)
         {
@@ -5571,8 +5622,13 @@ namespace Game
             switch (track.Kind)
             {
                 case TweenKind.Position:
-                    live.Subject.Position = new Vector3((float)track.X, (float)track.Y, (float)track.Z);
+                {
+                    var at = new Vector3((float)track.X, (float)track.Y, (float)track.Z);
+                    // A world path stays a straight line in the scene even while its parent moves;
+                    // the subject's own `Position` is still local, so it is converted each tick.
+                    live.Subject.Position = live.WorldPath ? LocalPositionOf(live.Subject, at) : at;
                     break;
+                }
                 case TweenKind.Scale:
                     live.Subject.Scale = new Vector3((float)track.X, (float)track.Y, (float)track.Z);
                     break;
@@ -7459,9 +7515,12 @@ namespace Game
         }
 
         /// <summary>
-        /// <c>camera follows &lt;thing&gt;</c> (Task 52): keep the camera centred above the
-        /// subject at the authored height and depth, easing smoothly into place. The authored
-        /// rotation is kept too: a follow never re-aims the shot.
+        /// <c>camera follows &lt;thing&gt;</c> (Task 52): carry the camera along with the subject
+        /// from the shot the scene authored. The offset is the camera's own position minus the
+        /// subject's, captured when the follow starts, and the authored rotation is kept too: a
+        /// follow never re-frames or re-aims the shot. The easing lives in
+        /// <c>EventsManager.UpdateCameraFollow</c>, which is the only place that writes the
+        /// followed position each tick.
         /// </summary>
         private static void StartCameraFollow(EventContext context, ActionSpec spec)
         {
@@ -7478,11 +7537,13 @@ namespace Game
                 return;
             }
 
-            // Centre the camera above the subject at the authored height/depth. The damping in
-            // UpdateCameraFollow smooths the lag-and-return-to-centre feel.
-            float camHeight = (float)context.Runtime.Variables.GetGlobal("CameraHeight").AsNumber();
-            float camDepth = (float)context.Runtime.Variables.GetGlobal("CameraDepth").AsNumber();
-            CameraPoint offset = new CameraPoint(0.0, camHeight, camDepth);
+            // The offset is the shot the scene authored: the camera's own position minus the
+            // subject's, captured now (Task 52). A camera placed above and behind the player keeps
+            // exactly that framing and the follow carries it along; the damping in
+            // UpdateCameraFollow is what smooths the lag-and-return.
+            CameraPoint offset = CameraFollow.Offset(
+                new CameraPoint(camera.Position.X, camera.Position.Y, camera.Position.Z),
+                new CameraPoint(target.Position.X, target.Position.Y, target.Position.Z));
             // Following releases both the snap and the aim (CameraState.Follow).
             context.Runtime.Camera.Follow(target, offset);
             context.Runtime.Variables.SetGlobal(CameraRig.FreeVariable, ValueBox.OfNumber(0));

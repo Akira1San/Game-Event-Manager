@@ -1665,15 +1665,38 @@ when Left Mouse is pressed
       20 inside 4, and the Pistol gating the melee branches off) -> **2833 passed, 0 failed**.
       `WeaponData.events` is now eight rows, so the older count check moved from 102 to 136 body
       lines. `RPG_Temp` now carries the scene half (2026-11-25): the player's `hero_rpg` sheet
-      hides while `me appears`, and on a left click shows the `weapon_hitbox` box on every swing,
-      landing 12 steel only inside 140 (scene centimetres — the sheet's own literals are abstract
-      units for the headless test), holding the box 0.2 s with `wait` and hiding it again; 1/2/3
-      still swap the weapon. The show sits above the reach `if` because conditions gate the lines
-      under them: a click at empty ground used to show nothing at all, so a miss looked broken. The
+      hides the props on `me appears`, and a left click only walks (`goto there facing forward`).
+      The swing is armed by the click that landed on the enemy — `when Enemy is clicked`, which the
+      bridge broadcasts by actor name after the key press in the same frame — and every left click
+      clears the arm before it walks, so a walk to empty floor stops as a walk with no box flash,
+      while clicking the enemy walks into the 140 scene centimetres of reach and then swings: one
+      `when me arrives at there` block gates the 12 steel hit *and* the box (`show
+      weapon_hitbox`, `play sound "swing"`, `wait 0.2 seconds`, `hide`) on that arm and the reach
+      together; holding `Left Shift` makes the same click a stand attack instead — the block `stop`s
+      a walk already under way, clears the arm and swings from where the hero stands, landing the 12
+      steel only inside that same reach with the box and sound either way and no `goto there` at all;
+      `Left Shift is held` is a condition read on the click's own frame and `when Enemy is clicked`
+      carries `unless Left Shift is held`, so a shift-click never leaves a walk armed. 1/2/3 still
+      swap the weapon. The click-walk turns the body now (`goto there facing forward`) and `camera follows Player` keeps the shot the scene was placed with; right click is aimed instead of homing and stands the hero still — `stop` cancels the button's default move order, a zero-length tween snaps the sphere onto the new `weapon_spawn` empty and `tween weapon_spell position to there` flies it to the click as a world-space line (captured start and click, so hero motion mid-cast cannot bend it), where `damage area around there by 15 fire for radius 120` burns the floor. The hit lands on arrival
+      because the click itself already starts the walk — written on the click it landed from across
+      the room while the hero was still moving. The arm and the reach stack as one AND over a
+      single arrival block, and `show`/`hide` share it because `wait` remembers the gate of the
+      block it sits in: a `hide` under a different gate is skipped on resume, so the box stuck on
+      screen.
+      The
       free-standing `Melee`/`Melee_Target` sheets stay as shipped content for a scene that wants
-      them. 5 new checks read that sheet's grammar back (the `goto there` walk, the box's
-      show/damage/hide, `show` sitting above the reach `if`, the sphere's tween out and back, the
-      cast's 15 fire + 20 mana) -> **2838 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
+      them. 15 checks read that sheet's grammar back (the facing-forward click-walk, the camera following the placed shot, the box's
+      show/damage/hide, the hit gated by the arm *and* reach, the swing gated by the arm *and*
+      reach so a walk to empty floor never flashes the box, `when Enemy is clicked` being what arms
+      it, every left click clearing the arm before it walks, the swing running on arrival rather
+      than the click, `show`/`hide` sharing one condition block, show -> sound -> wait -> hide in
+      that order, the sphere snapping to the `weapon_spawn` empty and flying to `there` rather than
+      at an actor, the 15 fire burning around the landing point + 20 mana, and the cast's `stop`
+      before it spends)
+      plus 4 for the `Left Shift` stand attack (`stop` with no `goto there`, the same 140 reach gate,
+      the walk block standing aside while Shift is held, and a shift-click on the enemy arming no
+      walk)
+      -> **2852 passed, 0 failed**. Still owed: a `swing` sound clip, then swing near and far and
       press 3 in play.
 
 **E2 — Mana and potions (events-only)**

@@ -7,19 +7,59 @@
 # player, each a model with a trigger collider: `weapon_hitbox` (a box) and `weapon_spell`
 # (a sphere). Both hidden actors are shown by the block that uses them and hidden again after a
 # `wait`, so a press shows the swing/cast shape for a beat instead of leaving it in the scene:
-#   · Left Mouse  — walk toward the click (`goto there`) AND swing: show the box every time,
-#                   land the hit only inside reach, hold it 0.2 s, hide it
-#   · Right Mouse — cast: 20 mana, the sphere flies from the hero to the enemy, 15 fire lands,
-#                   the sphere is hidden and put back
+#   · Left Mouse  — walk toward the click (`goto there facing forward`). A click that landed on
+#                   the enemy arms one swing, which the arrival next to it spends: box, sound,
+#                   0.2 s hold, hide, and the damage only inside reach. A walk to empty floor is
+#                   just a walk — no box flashes at every destination
+#   · Shift+Left  — attack on the spot: no walk and no arm — the hero stops and swings from where
+#                   he stands, and the 12 steel still has to be inside the 140 reach
+#   · Right Mouse — cast: 20 mana, the sphere leaves the `weapon_spawn` empty at the hero's hand
+#                   and flies to the clicked point, 15 fire burns the ground there, then the
+#                   sphere is hidden and put back on the empty. The cast stops the hero rather
+#                   than ordering a walk at the cursor, and the flight is aimed at the click,
+#                   never along the body's facing
 #   · Q           — drink a `ManaPotion` from the bag (40 mana, clamped)
 #   · E           — the F13 steel hit (crit / pierce / leech show on the damage numbers)
 #   · 1 / 2 / 3   — swap what `my Weapon` holds (the melee bundle, Task 9 E1)
 #
 # REACH IS IN SCENE UNITS (centimetres). A `near` condition takes a literal number, and the
-# scene's enemy stands ~305 away, so the swing block uses 140 — about a step inside arm's reach.
-# That condition sits *after* `show weapon_hitbox`, so a click at empty ground still swings and
-# shows the box; only the hit is gated. The spell has no reach gate at all: it is thrown, so it
-# goes wherever the enemy is.
+# scene's enemy stands ~305 away, so the swing uses 140 — about a step inside arm's reach. Reach
+# gates the whole swing: an armed arrival that stopped short of the enemy neither hits nor shows
+# the box, which is what keeps a plain move click silent.
+# The hit lands on arrival, not on the click: the click itself starts the walk, so a hit written
+# there landed from across the room while the hero was still moving. `when me arrives at there`
+# fires when `goto there` finishes and spends the arm.
+# ARRIVING IS NOT ATTACKING. `my SwingWanted` is set only by a click that landed on the enemy:
+# the bridge raises `when Enemy is clicked` by actor name, after the key press in the same frame,
+# and every left click clears the arm first — so clicking the floor walks and stops, while
+# clicking the enemy walks into reach and then swings.
+# ATTACKING IN PLACE IS SHIFT. Holding `Left Shift` over a click turns it into a swing from where
+# the hero stands: the block `stop`s (so a walk already under way is cancelled), clears the arm and
+# lands the 12 steel only inside the same 140 reach, and no `goto there` is issued at all. Shift is
+# read as a condition (`Left Shift is held`), never a remembered flag, so the click and the
+# modifier are always seen in the same frame; the enemy-click block below carries
+# `unless Left Shift is held` too, so one click is either a walk or a swing and a stand attack
+# leaves nothing armed for `when me arrives at there` to spend.
+# ONE arrival block: the arm and the reach stack as one AND, and the box's `show` … `hide` sit
+# under that same gate. A `wait` remembers the gate of its condition block, so a `hide` left
+# outside it would be skipped on resume and the box would stick on screen.
+#
+# THE CAMERA follows the hero from the shot the scene authored (`camera follows Player`): the
+# offset is the camera's own position minus the hero's, captured when the follow starts, so the
+# arena keeps exactly the framing it was placed with and the follow simply carries it along.
+# The hero turns onto the heading he walks (`goto there facing forward`), so the placeholder body
+# reads which way it is going — without the qualifier a click-walk slides the model sideways.
+# THE SPELL IS AIMED, not homing. Right click records `there` like any click and stops the hero
+# (the right button also carries a default move order; a caster who keeps walking while the shot
+# leaves is not aiming), and the sphere starts at the `weapon_spawn` empty beside the hero (a
+# zero-length tween snaps it back there first, so a second cast never starts from the last landing
+# spot) and tweens to `there`, the clicked ground point. The fire is `damage area around there`:
+# it burns the spot the sphere reached, so aiming at empty floor spends the mana and hurts nobody. `tween … position to there`
+# is a line through world space: the start (where the sphere sits on the `weapon_spawn` offset,
+# lifted out of the hero's space) and the click are captured when the tween starts, and every tick
+# converts the interpolated point back into the sphere's own space — so the hero walking or turning
+# during the 0.25 s cast cannot bend the flight or move where it lands, while the start still
+# rides the `weapon_spawn` offset.
 # `Melee.events` keeps its own small literals for the headless test; the numbers here are the
 # ones a click in this scene has to satisfy.
 #
@@ -48,12 +88,14 @@ when me appears
   set my FirePierce to 25
   set my MaxMana to 100
   set my Mana to 100
+  set my SwingWanted to 0
   set weapon to "Sword"
+  camera follows Player
   hide weapon_hitbox
   hide weapon_spell
   add ManaPotion to my bag
   add ManaPotion to my bag
-  print "Hero ready — LMB walk + swing, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon."
+  print "Hero ready — LMB walk (click an enemy to swing), Shift+LMB attack in place, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon."
 
 # One point of mana a second while the pool is below its cap, so a spent bar refills on its own.
 when every 1 seconds
@@ -61,30 +103,68 @@ when every 1 seconds
   add 1 to my Mana
 
 # ---- walk toward the click: `there` is the last point a click hit in the scene ----
+# Walking is all a left click does by itself — unless Shift is held, which is the stand attack
+# below. The arm is cleared first so a click that does not land on the enemy leaves nothing armed
+# — the key signal runs before the click broadcast in the same frame, so the `when Enemy is clicked`
+# block below always has the last word.
+# `facing forward` turns the body onto the heading it walks, so the model faces where it goes.
 when Left Mouse is pressed
-  goto there
+  unless Left Shift is held
+  set my SwingWanted to 0
+  goto there facing forward
 
-# ---- the box is the swing: unhide it every time, land the hit only in reach, hold, hide ----
-# Conditions gate the lines under them, so `show` outside the `if` is why a miss still reads as a
-# swing instead of nothing at all — and `hide` after the `wait` runs whatever the reach was.
-when Left Mouse is pressed
-  show weapon_hitbox
-  play sound "swing"
+# ---- the cursor was on the enemy: arm the swing the arrival below spends ----
+# `there` is already the point on the enemy the cursor hit, so the click above walks the hero to
+# it; this only says the walk is an attack run rather than a move order. A shift-click is the
+# stand attack instead, and arming it here would leave a swing waiting for a walk that never comes.
+when Enemy is clicked
+  unless Left Shift is held
+  set my SwingWanted to 1
+
+# ---- arrived at the clicked spot: an armed enemy click that is in reach ----
+# The arm and the reach stack as one AND. `show` and `hide` share that gate and the `wait` resumes
+# with it, so the box always goes away, and a plain move click never reaches this block armed.
+when me arrives at there
+  if my SwingWanted is 1
   if me is near Enemy by 140
   damage nearest Enemy by 12 steel
+  set my SwingWanted to 0
+  show weapon_hitbox
+  play sound "swing"
   wait 0.2 seconds
   hide weapon_hitbox
 
-# ---- the sphere is the spell: it flies to the enemy, lands fire, and the cast costs mana ----
+# ---- Shift + left click: swing from where the hero stands, never walk there ----
+# `Left Shift is held` is a condition, so the modifier is read on the click's own frame. `stop`
+# cancels a walk already under way; the reach gate is the same 140 as the arrival swing, so a
+# stand attack out of reach is a whiff (box and sound, no damage). `show` and `hide` share the whole
+# gate for the same reason the arrival block does — `wait` resumes with the gate of its block.
+when Left Mouse is pressed
+  Left Shift is held
+  stop
+  set my SwingWanted to 0
+  if me is near Enemy by 140
+  damage nearest Enemy by 12 steel
+  show weapon_hitbox
+  play sound "swing"
+  wait 0.2 seconds
+  hide weapon_hitbox
+
+# ---- the sphere is the spell: it leaves the hand and flies where the mouse pointed ----
+# `there` is the click that pressed the button (the same rule as `goto there`), so aiming at the
+# floor throws at the floor. The zero-length tween snaps the sphere back onto the `weapon_spawn`
+# empty every cast, and `damage area around there` burns where it landed, not "nearest Enemy".
 when Right Mouse is pressed
   unless my Mana is lower than 20
+  stop
   add -20 to my Mana
+  tween weapon_spell position to weapon_spawn in 0
   show weapon_spell
-  tween weapon_spell position to Enemy in 0.25
+  tween weapon_spell position to there in 0.25
   wait 0.35 seconds
-  damage nearest Enemy by 15 fire
+  damage area around there by 15 fire for radius 120
   hide weapon_spell
-  tween weapon_spell position to Player in 0.2
+  tween weapon_spell position to weapon_spawn in 0.2
 
 # A cast the pool cannot pay for says so, instead of a click that looks broken.
 when Right Mouse is pressed

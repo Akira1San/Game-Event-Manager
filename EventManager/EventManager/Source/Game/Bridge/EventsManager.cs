@@ -1307,7 +1307,11 @@ namespace Game
                     {
                         bool tookClick = HandleMouseClick(mousePos, screenCenter, TriggerKind.Clicked,
                             out _, out _);
-                        var clickWorld = RaycastToWorld(mousePos);
+                        // The left click records `there` by the same rule as the right click:
+                        // a collider hit, else the ground plane under a downward ray. Without the
+                        // fallback a click on a floor the ray misses left `goto there` with no
+                        // destination, so the hero answered every click with nothing but a swing.
+                        Vector3? clickWorld = ClickPointOnFloor(mousePos);
                         if (clickWorld.HasValue)
                             FlaxActions.LastClickPosition = clickWorld.Value;
                         // Box select (Task 29 Part B) only starts on bare ground: a press that landed
@@ -1349,7 +1353,7 @@ namespace Game
                     // `there` means where the last click landed, whichever button made it
                     // (Task 29 Part C), so the point is recorded before the click is broadcast
                     // and before any order is issued from it.
-                    Vector3? clickPoint = RightClickPoint(mousePos);
+                    Vector3? clickPoint = ClickPointOnFloor(mousePos);
                     if (clickPoint.HasValue)
                         FlaxActions.LastClickPosition = clickPoint.Value;
                     HandleMouseClick(mousePos, screenCenter, TriggerKind.RightClicked,
@@ -2108,11 +2112,12 @@ namespace Game
             return bestPoint;
         }
 
-        /// <summary>The world point a right click points at (Task 29 Part C): the nearest
-        /// collider under the cursor, falling back to the y = 0 ground plane so an order still
-        /// has a destination over a floor with no collider. The left click keeps its stricter
-        /// collider-only raycast, so a click at the sky still records no position.</summary>
-        private static Vector3? RightClickPoint(Float2 mousePos)
+        /// <summary>The world point a click points at (Task 29 Part C), used by both buttons: the
+        /// nearest collider under the cursor, falling back to the y = 0 ground plane so a walk or
+        /// an order still has a destination over a floor whose collider the ray misses (a
+        /// paper-thin box collider is easy to author). The fallback needs a downward ray, so a
+        /// click at the sky still records no position.</summary>
+        private static Vector3? ClickPointOnFloor(Float2 mousePos)
         {
             Vector3? hit = RaycastToWorld(mousePos);
             if (hit.HasValue)
