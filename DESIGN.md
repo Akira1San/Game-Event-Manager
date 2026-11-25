@@ -1647,9 +1647,12 @@ window around a broken runtime.
   not in the scene counts as not near — so it reads exactly like `unless me is near …` and a guard
   leash can say the negative directly. The runtime stores the `not` in `ConditionNode.Negated` and
   `Near` inverts its own result; before this the word `not` was silently skipped and the line was
-  read as a *positive* near, which is the trap the guard sheets used to avoid with `unless`. Only
-  the condition gained the form: `when me is near <thing>` stays an enter-edge trigger, so a
-  sustained leash remains a condition under `when every`.
+  read as a *positive* near, which is the trap the guard sheets used to avoid with `unless`. The
+  player shape carries the negation too — `player 1 is not near me by 5` is the `PlayerNear`
+  condition inverted, not the generic actor `near` (that path read `player 1` as a variable, so
+  `me` was measured to `me` and the line always answered false). Only conditions gained the form:
+  `when me is near <thing>` stays an enter-edge trigger, so a sustained leash remains a condition
+  under `when every`.
 
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets

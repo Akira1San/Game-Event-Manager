@@ -870,6 +870,31 @@ var playerNearCondition = PlayerCondition("player 2 is near me by 5");
 Check(playerNearCondition.Kind == ConditionKind.PlayerNear && playerNearCondition.Player == 2 &&
       Math.Abs(playerNearCondition.Distance - 5) < 1e-9 && playerNearCondition.Thing == "me",
     "`player 2 is near me by 5` measures that player");
+// The negated player form used to miss this shape and fall through to the generic near path,
+// which read `player 2` as the subject, measured `me` to `me` and always answered false.
+var playerNotNearCondition = PlayerCondition("player 2 is not near me by 5");
+Check(playerNotNearCondition.Kind == ConditionKind.PlayerNear && playerNotNearCondition.Negated &&
+      playerNotNearCondition.Player == 2 && playerNotNearCondition.Thing == "me" &&
+      Math.Abs(playerNotNearCondition.Distance - 5) < 1e-9,
+    "`player 2 is not near me by 5` keeps the player form and its negation");
+
+var playerNotNearWorld = new FakeWorld();
+var playerNotNearGuard = new FakeActor("Guard");
+var playerNotNearTarget = new FakeActor("Player2");
+playerNotNearWorld.AddActor(playerNotNearGuard);
+playerNotNearWorld.AddActor(playerNotNearTarget);
+playerNotNearWorld.SetDistance(playerNotNearGuard, playerNotNearTarget, 9);
+var playerNotNearEngine = FreshEngine(playerNotNearWorld);
+playerNotNearEngine.AddSheet(playerNotNearGuard,
+    parser.Parse("when every 1 seconds\n  player 2 is not near me by 5\n  set PlayerAway to PlayerAway + 1"));
+playerNotNearEngine.AddSheet(playerNotNearTarget, parser.Parse("# placeholder\n"));
+playerNotNearEngine.Tick(1);
+Check(playerNotNearEngine.Variables.GetGlobal("PlayerAway").AsNumber() == 1,
+    "`player 2 is not near me by 5` passes with player 2 at 9 cm");
+playerNotNearWorld.SetDistance(playerNotNearGuard, playerNotNearTarget, 2);
+playerNotNearEngine.Tick(2);
+Check(playerNotNearEngine.Variables.GetGlobal("PlayerAway").AsNumber() == 1,
+    "...and fails at 2 cm, so it measures the player and not `me` to `me`");
 var playerTagCondition = PlayerCondition("player 1 has tag Player");
 Check(playerTagCondition.Kind == ConditionKind.PlayerHasTag && playerTagCondition.Tag == "Player",
     "`player 1 has tag Player` reads the tag");

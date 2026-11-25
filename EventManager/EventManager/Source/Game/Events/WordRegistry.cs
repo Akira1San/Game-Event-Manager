@@ -127,7 +127,7 @@ namespace Game
             new WordEntry { Kind = "condition", Word = "me is wandering", Example = "me is wandering" },
             new WordEntry { Kind = "condition", Word = "me is still", Example = "me is still" },
             new WordEntry { Kind = "condition", Word = "player <n> exists", Example = "player 1 exists", AltShape = "player <n> does not exist" },
-            new WordEntry { Kind = "condition", Word = "player <n> is near me by <dist>", Example = "player 2 is near me by 5" },
+            new WordEntry { Kind = "condition", Word = "player <n> is near me by <dist>", Example = "player 2 is near me by 5", AltShape = "`player 2 is not near me by 5` inverts the same check, a player who is not in the scene included" },
             new WordEntry { Kind = "condition", Word = "player <n> has tag <tag>", Example = "player 1 has tag Player" },
             new WordEntry { Kind = "condition", Word = "all players dead", Example = "all players dead" },
             new WordEntry { Kind = "condition", Word = "Player<n> <counter> is <value>", Example = "Player1 Score is 3", AltShape = "counters are Score, Lives and Kills; `Player1Score` also reads" },

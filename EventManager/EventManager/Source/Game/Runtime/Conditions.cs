@@ -246,12 +246,19 @@ namespace Game
                     node.Negated = true;
                     return node;
                 }
-                if (texts.Length >= rest + 4 && texts[rest] == "is" && texts[rest + 1] == "near")
+                if (texts.Length >= rest + 4 && texts[rest] == "is" &&
+                    (texts[rest + 1] == "near" ||
+                     (texts[rest + 1] == "not" && texts.Length >= rest + 5 && texts[rest + 2] == "near")))
                 {
                     node.Kind = ConditionKind.PlayerNear;
                     node.Player = playerNumber;
-                    node.Thing = texts[rest + 2];
-                    int playerByIndex = Array.IndexOf(texts, "by", rest + 3);
+                    // `player 1 is not near me by 5` — the negated player form. Without this the
+                    // generic near path below read `player 1` as the subject, measured `me` to
+                    // `me` and always answered false.
+                    node.Negated = texts[rest + 1] == "not";
+                    int playerThingIndex = node.Negated ? rest + 3 : rest + 2;
+                    node.Thing = texts[playerThingIndex];
+                    int playerByIndex = Array.IndexOf(texts, "by", playerThingIndex + 1);
                     if (playerByIndex >= 0)
                         SetDistance(node, tokens, playerByIndex);
                     return node;
@@ -1133,9 +1140,11 @@ namespace Game
                         return false;
                     object player = context.Runtime.FindPlayer(node.Player);
                     object anchor = node.Thing == "other" && context.Other != null ? context.Other : context.Me;
-                    if (player == null || anchor == null)
-                        return false;
-                    return context.World.Distance2D(anchor, player) <= DistanceOf(node, context);
+                    // `player 1 is not near me by 5` inverts the whole answer, the way the
+                    // actor `near` condition does (a player who is not in the scene is not near).
+                    bool playerNear = player != null && anchor != null &&
+                                      context.World.Distance2D(anchor, player) <= DistanceOf(node, context);
+                    return node.Negated ? !playerNear : playerNear;
                 }
                 case ConditionKind.PlayerHasTag:
                 {
