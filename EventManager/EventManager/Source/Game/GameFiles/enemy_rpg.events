@@ -2,18 +2,54 @@
 # The RPG test target, with its own sheet. It carries the victim-side defence the hero's
 # attacker-side stats meet: `FireResist 50` (which `FirePierce` shaves down) and `AllResist 10`
 # (which pierce must leave alone — it is the general defence, not a fire resist).
+#
+# ITS HEALTH IS ON SCREEN: `EnemyHealthLabel` is bound to `my Health` / `my MaxHealth`, so the
+# HUD line follows every hit the hero lands and reads 0/120 when the pool is gone. Death hides
+# the actor (the model and its trigger go away, and with them the hover box and the click
+# target) and the 3 s poke is gated on `my Health is higher than 0`, so a corpse stops hitting.
+
+bind EnemyHealthLabel to my Health and my MaxHealth format "Enemy: {0}/{1}"
 
 when me appears
   set my MaxHealth to 120
   set my Health to 120
   set my FireResist to 50
   set my AllResist to 10
+  set text of EnemyHealthLabel to "Enemy: 120/120"
   print "Enemy ready — FireResist 50, AllResist 10."
 
 # A slow steel poke back, so the hero's `LifeLeech` has health to win back between swings.
+# The gate is what stops a dead enemy: `every 3 seconds` keeps ticking while the sheet lives,
+# so the poke has to be told the pool is empty (the actor is merely hidden, not destroyed).
 when every 3 seconds
+  my Health is higher than 0
   damage Player by 6 steel
 
+# THE DROP. `Drop_items` is the scene's own group: an `EmptyActor` that starts hidden with three
+# hidden-shaped props under it (`Sword`, `Axe`, `Gold`, each a `StaticModel` with a trigger box and
+# the `DropItem` sheet). On death the group is moved onto the corpse with a zero-length tween (a
+# tween, not a teleport, because the group is an actor reference the bridge already moves that way —
+# `in 0` applies the end point on the same tick), shown, and then two of the three props are hidden
+# again before the frame is drawn, so exactly one lands. The roll is a plain `random 1 to 3` in
+# `my DropRoll`: three `if` lines pick the prop, and `random` is the language's own word for it, so
+# there is no drop table to keep in step here.
+#
+# Order matters: `show Drop_items` before the per-prop `hide`s (a hidden parent hides its children
+# whatever they say), and `hide me` last so the corpse's name is still resolvable while the group is
+# placed. The item's own sheet does the hover name and the pickup — see `DropItem.events`.
 when my Health becomes 0
   add 1 to EnemyKills
+  tween Drop_items position to me in 0
+  show Drop_items
+  hide Sword
+  hide Axe
+  hide Gold
+  set my DropRoll to random 1 to 3
+  if my DropRoll is 1
+  show Sword
+  if my DropRoll is 2
+  show Axe
+  if my DropRoll is 3
+  show Gold
+  hide me
   print "Enemy died."

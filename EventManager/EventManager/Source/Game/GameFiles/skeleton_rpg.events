@@ -103,7 +103,26 @@ when every 0.8 seconds
   damage Player by 10 steel
   play sound "swing"
 
+# THE DROP: the scene's own `Drop_items` group (the hidden `Sword`/`Axe`/`Gold` props) is placed on
+# the corpse with a zero-length tween, shown, and two of the three props are hidden again before the
+# frame is drawn, so exactly one lands. Order matters: `show Drop_items` before the per-prop `hide`s
+# (a hidden parent hides its children whatever they say), and `hide me` last so the corpse's name is
+# still resolvable while the group is placed. The item's own sheet does the hover name and the
+# pickup — see `DropItem.events`. Every enemy sheet carries its own copy: a sheet cannot include
+# another, and a rule that lives only in a sheet no scene actor runs drops nothing at all.
 when my Health becomes 0
   add 1 to EnemyKills
+  tween Drop_items position to me in 0
+  show Drop_items
+  hide Sword
+  hide Axe
+  hide Gold
+  set my DropRoll to random 1 to 3
+  if my DropRoll is 1
+  show Sword
+  if my DropRoll is 2
+  show Axe
+  if my DropRoll is 3
+  show Gold
   hide me
   print "Skeleton died."

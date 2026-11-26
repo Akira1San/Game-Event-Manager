@@ -1061,6 +1061,115 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
         $"`{guardSheet}.events` drops an investigation that leaves the territory, like an over-long chase");
 }
 
+// The drop (RPG_Temp): every enemy sheet places the scene's hidden `Drop_items` group on the corpse,
+// shows it, rolls one of the three props and leaves the other two hidden. The group starts inactive,
+// so a missing `show` means nothing drops at all even though every hide still logs — and a rule that
+// lives only in a sheet no scene actor runs drops nothing either, which is how this went missing.
+foreach (string dropSheet in new[] { "enemy_rpg", "orc_rpg", "skeleton_rpg" })
+{
+    string dropSheetPath = $"Source/Game/GameFiles/{dropSheet}.events";
+    ProgramFile dropEnemyProgram = new EventParser().Parse(File.ReadAllText(dropSheetPath));
+    EventNode deathDropEvent = null;
+    foreach (EventNode dropEnemyEvent in dropEnemyProgram.Events)
+    {
+        foreach (BodyLineNode dropEnemyLine in dropEnemyEvent.Body)
+        {
+            if (dropEnemyLine.IsCondition || !(dropEnemyLine.Statement is RawActionNode dropEnemyRaw))
+                continue;
+            ActionSpec dropEnemySpec = ActionWords.Parse(dropEnemyRaw.Words, _ => { });
+            if (dropEnemySpec.Verb == ActionVerb.Show && dropEnemySpec.Thing == "Drop_items")
+                deathDropEvent = dropEnemyEvent;
+        }
+    }
+    var deathDropActions = new List<ActionSpec>();
+    var deathDropConditions = new List<ConditionNode>();
+    if (deathDropEvent != null)
+    {
+        foreach (BodyLineNode deathLine in deathDropEvent.Body)
+        {
+            if (deathLine.IsCondition)
+                deathDropConditions.Add(Conditions.Parse(deathLine.Words));
+            else if (deathLine.Statement is RawActionNode deathRaw)
+                deathDropActions.Add(ActionWords.Parse(deathRaw.Words, _ => { }));
+        }
+    }
+    ActionSpec groupDrop = deathDropActions.FirstOrDefault(line => line.Verb == ActionVerb.Tween && line.Thing == "Drop_items");
+    bool propsHidden = new[] { "Sword", "Axe", "Gold" }.All(prop =>
+        deathDropActions.Any(line => line.Verb == ActionVerb.Hide && line.Thing == prop));
+    Check(groupDrop != null && groupDrop.TweenProperty == TweenKind.Position && groupDrop.TweenTarget == "me" &&
+          deathDropActions.Any(line => line.Verb == ActionVerb.Show && line.Thing == "Drop_items") && propsHidden,
+        $"`{dropSheet}.events` drops `Drop_items` on the corpse: a position tween to `me`, the group shown, and the three props hidden first");
+    Check(deathDropConditions.Any(cond => cond.Kind == ConditionKind.Equal && cond.Owner == "my" && cond.Name == "DropRoll") &&
+          deathDropActions.Any(line => line.Verb == ActionVerb.Show && line.Thing == "Sword") &&
+          deathDropActions.Any(line => line.Verb == ActionVerb.Show && line.Thing == "Axe") &&
+          deathDropActions.Any(line => line.Verb == ActionVerb.Show && line.Thing == "Gold") &&
+          File.ReadAllText(dropSheetPath).Contains("set my DropRoll to random 1 to 3", StringComparison.Ordinal),
+        $"`{dropSheet}.events` rolls (`random 1 to 3` in `my DropRoll`) and shows exactly one prop through its `if` lines");
+}
+
+// ...and the sheets the scene actually attaches are the ones holding the rule: a drop that only
+// exists in a file no actor runs is a drop the player never sees.
+string dropSceneText = File.ReadAllText("Content/scenes/RPG_Temp.scene");
+var dropSceneSheets = new List<string>();
+int dropScan = 0;
+while (true)
+{
+    int dropKey = dropSceneText.IndexOf("\"EventFile\"", dropScan, StringComparison.Ordinal);
+    if (dropKey < 0)
+        break;
+    int dropOpen = dropSceneText.IndexOf('"', dropKey + "\"EventFile\"".Length);
+    int dropClose = dropOpen < 0 ? -1 : dropSceneText.IndexOf('"', dropOpen + 1);
+    if (dropClose < 0)
+        break;
+    dropSceneSheets.Add(dropSceneText.Substring(dropOpen + 1, dropClose - dropOpen - 1));
+    dropScan = dropClose + 1;
+}
+var dropEnemySheets = dropSceneSheets.Where(name => name != "hero_rpg" && name != "DropItem").Distinct().ToList();
+bool everySceneEnemyDrops = dropEnemySheets.Count > 0;
+foreach (string dropAttached in dropEnemySheets)
+{
+    string attachedPath = $"Source/Game/GameFiles/{dropAttached}.events";
+    if (!File.Exists(attachedPath) ||
+        !File.ReadAllText(attachedPath).Contains("tween Drop_items position to me in 0", StringComparison.Ordinal))
+        everySceneEnemyDrops = false;
+}
+Check(everySceneEnemyDrops,
+    "every enemy sheet RPG_Temp attaches carries the `Drop_items` death drop: " + string.Join(", ", dropEnemySheets));
+
+// The shared item sheet: one file for the three props, `my name` for the hover read, and a click
+// in reach that takes the item into the bag and hides it again.
+string dropItemText = File.ReadAllText("Source/Game/GameFiles/DropItem.events");
+ProgramFile dropItemProgram = new EventParser().Parse(dropItemText);
+int dropHoverBlocks = 0;
+int dropClickBlocks = 0;
+bool hoverNamesItem = false;
+bool clickChecksReach = false;
+foreach (EventNode dropItemEvent in dropItemProgram.Events)
+{
+    TriggerDescriptor dropItemTrigger = TriggerClassifier.Classify(dropItemEvent);
+    if (dropItemTrigger.Kind == TriggerKind.Hovered)
+        dropHoverBlocks++;
+    if (dropItemTrigger.Kind == TriggerKind.Clicked && dropItemTrigger.RequireName == "me")
+    {
+        dropClickBlocks++;
+        foreach (BodyLineNode dropItemLine in dropItemEvent.Body)
+            if (dropItemLine.IsCondition)
+            {
+                ConditionNode reach = Conditions.Parse(dropItemLine.Words);
+                if (reach.Kind == ConditionKind.Near && reach.Thing == "Player")
+                    clickChecksReach = true;
+            }
+    }
+}
+hoverNamesItem = dropHoverBlocks == 1 && dropItemText.Contains("set text of ItemLabel to my name", StringComparison.Ordinal);
+Check(hoverNamesItem,
+    "`DropItem.events` reads the hovered item's own name into `ItemLabel` (one sheet for Sword, Axe and Gold)");
+Check(dropClickBlocks == 3 && clickChecksReach &&
+      new[] { "Sword", "Axe", "Gold" }.All(prop => dropItemText.Contains($"add {prop} to my bag", StringComparison.Ordinal)),
+    "`DropItem.events` takes each of the three props into the bag on a click within reach");
+Check(File.ReadAllText("Content/scenes/RPG_Temp.scene").Split("\"EventFile\": \"DropItem\"").Length - 1 == 3,
+    "the RPG_Temp scene puts the `DropItem` sheet on all three props under `Drop_items`");
+
 // The right click must aim at the mouse: `there` is the point the click landed on, and both the
 // flight and the burn have to name it. A silently failed tween (an unparsed target, a missing
 // `there`) leaves the sphere sitting on `weapon_spawn` in front of the hero, which reads as

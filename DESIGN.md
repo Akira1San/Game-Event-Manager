@@ -1918,6 +1918,27 @@ window around a broken runtime.
   placeholder UIControl became `ManaLabel` and `Damage1..Damage4` sit beside it under one canvas,
   so F15, E2 and the swing's crit tint are read off a single play-run.
 
+- **A drop is scene props, not a spawn (RPG_Temp loot):** `Drop_items` is one hidden `EmptyActor`
+  with three `StaticModel` props under it (`Sword`, `Axe`, `Gold`), each carrying a trigger box and
+  the shared `DropItem` sheet. On death every enemy sheet the scene runs (`orc_rpg`, `skeleton_rpg`
+  and `enemy_rpg` — all three carry their own copy, because a sheet cannot include another and a rule
+  living in a file no scene actor attaches drops nothing, which is exactly how the first version of
+  this shipped invisible) tweens the group onto `me` (`in 0`, so
+  the end point lands on the same tick), shows the group, hides all three props, then shows back
+  the one `random 1 to 3` picked in `my DropRoll`. The order is the bug surface: a hidden parent
+  hides its children whatever the child says, so the group is shown before the per-prop `show`, and
+  `hide me` is last so `me` still resolves while the drop is placed. One sheet serves all three
+  props because every name it needs is the actor's own — `my name` is a computed read (same table as
+  `my bag`), so the hover line and the pick-up line read it and a fourth prop only needs the same
+  component. Hover has no negative trigger (the language says `when me is hovered`, not "when it
+  stops"), so the hover block stamps `my HoverTick` every frame and a 0.2 s poll clears `ItemLabel`
+  once two polls read the same stamp; that is the reusable shape for "hint while the cursor is
+  here" HUD text, and it is why the clear compares stamps instead of a flag set back to 0 — a flag
+  would be cleared by the first poll of the very hover it is meant to report. A click takes the item
+  only inside 260 cm (the scene's centimetre scale), and each prop names itself in the bag because
+  `add` takes one word, not a value. The item is hidden, not destroyed, so the single group can be
+  moved onto a later corpse — which also means RPG_Temp can have one drop on the floor at a time.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

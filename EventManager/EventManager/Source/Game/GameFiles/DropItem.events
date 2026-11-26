@@ -1,0 +1,66 @@
+# ---------------- DropItem.events (RPG_Temp loot: read it before you take it) ----------------
+# ONE SHEET FOR ALL THREE PROPS. The scene's `Drop_items` group carries `Sword`, `Axe` and `Gold`
+# (three `StaticModel` children, each with this sheet and its own trigger box), and every line here
+# that names the item reads `my name` — the actor's own name — so the three never need three files
+# and a fourth prop would only need the same EventSheet component.
+#
+# HOVER READS THE NAME. `when me is hovered` is a steady trigger: it fires every tick the cursor's
+# ray lands on the item's collider, so the HUD line is repainted for as long as the cursor stays on
+# it and cannot go stale while hovering. The HoverBox the bridge draws around the hovered actor is
+# the "you can click this" answer; `ItemLabel` is the "what is it" answer.
+#
+# CLEARING THE LINE IS BY SILENCE. The language has no `when me is not hovered`, so the hover block
+# stamps `my HoverTick` every frame it holds and the poll below clears the text once two polls see
+# the same stamp — a cursor that left the item stops stamping, and the line goes blank about a
+# fifth of a second later. Comparing stamps (not a flag set back to 0) is what makes it survive a
+# fast pass: a flag would be cleared on the first poll of the same hover it is meant to report.
+#
+# TAKING IT IS A CLICK IN REACH. `me is near Player by 260` is the same reach idea as the hero's
+# swings, in scene centimetres: clicking from across the arena walks the hero over (the hero's own
+# `when Left Mouse is pressed` still sees the click) and leaves the item on the floor, so the second
+# click — now in reach — takes it. Each of the three blocks names its own item in the bag because
+# `add` takes a single word, not `my name`; the name gate is what picks the block.
+#
+# `add <item> to my bag` is the Bag.events/Mana.events pattern: the item is carried from then on, and
+# `my bag` lists it. Gold goes into the bag like the other two rather than into a currency counter —
+# RPG_Temp has no gold pool, and one rule for all three is easier to read on screen.
+
+when me appears
+  set my HoverTick to 0
+  set my HoverSeen to 0
+
+# ---- hover: the item's own name on the HUD line, refreshed while the cursor stays on it ----
+when me is hovered
+  add 1 to my HoverTick
+  set text of ItemLabel to my name
+
+# ---- no hover this poll: clear the line (see the stamp note above) ----
+when every 0.2 seconds
+  if my HoverTick is my HoverSeen
+  set text of ItemLabel to ""
+  set my HoverSeen to my HoverTick
+
+# ---- take it: a click within reach, one block per carried name ----
+when me is clicked
+  me is near Player by 260
+  my name is "Sword"
+  add Sword to my bag
+  set text of ItemLabel to ""
+  hide me
+  print "Picked up the Sword."
+
+when me is clicked
+  me is near Player by 260
+  my name is "Axe"
+  add Axe to my bag
+  set text of ItemLabel to ""
+  hide me
+  print "Picked up the Axe."
+
+when me is clicked
+  me is near Player by 260
+  my name is "Gold"
+  add Gold to my bag
+  set text of ItemLabel to ""
+  hide me
+  print "Picked up the Gold."

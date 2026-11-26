@@ -1,4 +1,4 @@
-{
+﻿{
 	"ID": "0fd98920433f3636dee8739abd1e8206",
 	"TypeName": "FlaxEngine.SceneAsset",
 	"EngineBuild": 7014,
@@ -482,6 +482,100 @@
 		"Right": 220.0,
 		"Top": 36.0,
 		"Bottom": 58.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
+	"AutoFocus": false
+}
+		},
+		{
+			"ID": "b6a7eb31c38e43269a3d70ae7a896d0d",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"Name": "ItemLabel",
+			"Transform": {
+				"Translation": {
+					"X": 20.0,
+					"Y": 108.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+	"Text": "",
+	"CaseOption": 0,
+	"Bold": false,
+	"Italic": false,
+	"TextColor": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"TextColorHighlighted": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"HorizontalAlignment": 1,
+	"VerticalAlignment": 1,
+	"Wrapping": 0,
+	"BaseLinesGapScale": 1.0,
+	"Font": {
+		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+		"Size": 14.0
+	},
+	"Material": null,
+	"Margin": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"ClipText": false,
+	"AutoWidth": false,
+	"AutoHeight": false,
+	"AutoFitText": false,
+	"AutoFitTextRange": {
+		"X": 0.1,
+		"Y": 100.0
+	},
+	"ClipChildren": true,
+	"CullChildren": true,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 20.0,
+		"Right": 220.0,
+		"Top": 108.0,
+		"Bottom": 130.0
 	},
 	"Scale": {
 		"X": 1.0,
@@ -1330,9 +1424,9 @@
 			"Name": "Sleleton",
 			"Transform": {
 				"Translation": {
-					"X": -1199.093017578125,
+					"X": -789.535400390625,
 					"Y": 0.0,
-					"Z": -877.9050903320313
+					"Z": -1086.6553955078125
 				}
 			},
 			"Model": "3f82e57744f57c28285150b646ad2198",
@@ -1383,6 +1477,175 @@
 					"Y": 0.0,
 					"Z": -877.9050903320313
 				}
+			}
+		},
+		{
+			"ID": "c69ec8f14ea733f1fc0fddbc16b41ada",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"IsActive": false,
+			"Name": "Drop_items"
+		},
+		{
+			"ID": "ee3243174e27e1ee58b70f885ec138f5",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "c69ec8f14ea733f1fc0fddbc16b41ada",
+			"Name": "Sword",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 10.0,
+					"Z": 0.0
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "1b4a643d44706750b2e35ea4e11e3663",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "4e37b0f8681045d59f7814d787d2cbe1",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "ee3243174e27e1ee58b70f885ec138f5",
+			"V": {
+				"EventFile": "DropItem"
+			}
+		},
+		{
+			"ID": "90fd354901234095911da98057d02253",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "ee3243174e27e1ee58b70f885ec138f5",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 250.0,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 400.0,
+				"Y": 500.0,
+				"Z": 400.0
+			}
+		},
+		{
+			"ID": "94386cea428d9ae1dfb6ec81437ece64",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "c69ec8f14ea733f1fc0fddbc16b41ada",
+			"Name": "Axe",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 10.0,
+					"Z": 0.0
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "1b4a643d44706750b2e35ea4e11e3663",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "eaa8628164c74777b617dd7020d827b6",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "94386cea428d9ae1dfb6ec81437ece64",
+			"V": {
+				"EventFile": "DropItem"
+			}
+		},
+		{
+			"ID": "859944e85fd14287aa5e36d8907a23cd",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "94386cea428d9ae1dfb6ec81437ece64",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 250.0,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 400.0,
+				"Y": 500.0,
+				"Z": 400.0
+			}
+		},
+		{
+			"ID": "c0c6ef2b4bf226f092e0ad912a1719c0",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "c69ec8f14ea733f1fc0fddbc16b41ada",
+			"Name": "Gold",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 10.0,
+					"Z": 0.0
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "1b4a643d44706750b2e35ea4e11e3663",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "caa4e5bd78e84b80a686fadb0673a695",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "c0c6ef2b4bf226f092e0ad912a1719c0",
+			"V": {
+				"EventFile": "DropItem"
+			}
+		},
+		{
+			"ID": "3372c0729de54703b9631aebb30cb3a1",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "c0c6ef2b4bf226f092e0ad912a1719c0",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 250.0,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 400.0,
+				"Y": 500.0,
+				"Z": 400.0
 			}
 		}
 	]
