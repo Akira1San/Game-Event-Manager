@@ -1939,6 +1939,22 @@ window around a broken runtime.
   `add` takes one word, not a value. The item is hidden, not destroyed, so the single group can be
   moved onto a later corpse — which also means RPG_Temp can have one drop on the floor at a time.
 
+- **A swing lands in the scene's hitbox, not in a radius (RPG_Temp, decided):** the guards' attack
+  is `damage area around Orc_hitbox` / `Skeleton_hitbox` — the trigger boxes the user cloned from
+  the hero's `weapon_hitbox` (a 50-unit box at 0.2 scale, chest height, ~47 cm in front of the
+  body) — instead of the old `damage Player` inside `me is near player by 1.5`. Three rules came
+  out of wiring it. (1) Event units are centimetres: `near player by 1.5` meant 1.5 cm while the
+  chase stops when the bodies touch (~50 cm), so the guard's swing could never fire; a reach gate
+  is written like the leash (`by 220`) or the hero's sword (`by 140`). (2) `damage area` takes any
+  actor as its spot and measures X/Z distance, so centring it on the hitbox makes the attack
+  directional for free — standing behind the guard is safe — but the radius has to stay under the
+  guard-to-box distance (~47 cm; 40 is the number in the sheets) or every swing hurts the guard.
+  (3) The attack stays a poll (`when every 0.8 seconds`), not a `when me touches Player` edge: a
+  contact trigger fires once per approach and then nothing while the hero stands inside it, and
+  the language has no exit form of `touches`, so a trigger-only swing would hit once and stop.
+  Every guard `goto` now says `facing forward` — `goto <thing>` alone translates without turning,
+  which would aim a 47 cm-front hitbox wherever the guard last looked.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

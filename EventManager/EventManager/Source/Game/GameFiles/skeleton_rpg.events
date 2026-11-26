@@ -13,7 +13,7 @@ when me appears
   set my mode to "idle"
   set text of EnemyHealthLabel to "Skeleton: 80/80"
   print "Skeleton on guard at GuardPost_skeleton."
-  goto GuardPost_skeleton speed 70
+  goto GuardPost_skeleton speed 70 facing forward
 
 # Reached the post: stand idle. This block must not `goto` the post again — a goto
 # to the spot the body already stands on re-arms `arrives at` (the bridge clears
@@ -33,7 +33,7 @@ when every 1 seconds
   my mode is "idle"
   me is not near GuardPost_skeleton by 190
   stop moving
-  goto GuardPost_skeleton speed 70
+  goto GuardPost_skeleton speed 70 facing forward
 
 # Spot player -> chase. The print is the sight readout: it says whether the hero came
 # into view at all, which is the one thing a play log cannot show otherwise.
@@ -80,7 +80,7 @@ when every 0.5 seconds
   me is not near GuardPost_skeleton by 360
   set my mode to "idle"
   stop moving
-  goto GuardPost_skeleton speed 70
+  goto GuardPost_skeleton speed 70 facing forward
 
 # Chase retick: keep chasing while inside the leash (near GuardPost_skeleton)
 when every 0.2 seconds
@@ -93,15 +93,27 @@ when every 0.2 seconds
   my mode is "chase"
   me is not near GuardPost_skeleton by 360
   set my mode to "return"
-  goto GuardPost_skeleton speed 70
+  goto GuardPost_skeleton speed 70 facing forward
 
-# Attack while in reach. This is a polled swing, not an enter-edge: an enemy that
-# only swings once on the way in never actually threatens the hero.
+# Attack while in reach. The swing comes from the scene's own `Skeleton_hitbox` — the trigger box
+# parented to the guard, a copy of the hero's `weapon_hitbox`, 47 cm in front of it at chest
+# height — instead of a guessed radius around the body: `damage area around Skeleton_hitbox` only
+# reaches an actor standing in that box's footprint, so a hero behind the guard is safe and the
+# hit lands in front of the face, where the model is turned by `facing forward`. The box is shown
+# for the swing (the same telegraph `weapon_hitbox` gives the hero) and hidden again after a beat.
+# The `near` gate is the "close enough to try" decision, and the 0.8 s poll keeps the pressure the
+# old radial swing had: a contact trigger alone lands once per approach and then nothing while the
+# hero stands still. Keep Skeleton_hitbox at least 40 cm from the guard's own pivot or the radius
+# catches the guard itself (it is 49 cm away today), and keep the gate in centimetres — `near
+# player by 1.5` was one and a half centimetres and never fired.
 when every 0.8 seconds
   my mode is "chase"
-  me is near player by 1.5
-  damage Player by 10 steel
+  me is near player by 150
+  damage area around Skeleton_hitbox by 10 steel for radius 40
   play sound "swing"
+  show Skeleton_hitbox
+  wait 0.2 seconds
+  hide Skeleton_hitbox
 
 # THE DROP: the scene's own `Drop_items` group (the hidden `Sword`/`Axe`/`Gold` props) is placed on
 # the corpse with a zero-length tween, shown, and two of the three props are hidden again before the

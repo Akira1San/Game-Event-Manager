@@ -1,4 +1,4 @@
-﻿{
+{
 	"ID": "0fd98920433f3636dee8739abd1e8206",
 	"TypeName": "FlaxEngine.SceneAsset",
 	"EngineBuild": 7014,
@@ -344,6 +344,43 @@
 			}
 		},
 		{
+			"ID": "79009f5a450a974436497886ccf094ea",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
+			"IsActive": false,
+			"Name": "Orc_hitbox",
+			"Transform": {
+				"Translation": {
+					"X": -0.2305908203125,
+					"Y": 50.0,
+					"Z": 46.970489501953125
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "32fc91a942ed3fed4fe39f947970436a",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "79009f5a450a974436497886ccf094ea",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
 			"ID": "d71bd6bb4b5462d23a5a50b238214548",
 			"TypeName": "FlaxEngine.UICanvas",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -421,8 +458,8 @@
 			"Name": "PlayerHealthLabel",
 			"Transform": {
 				"Translation": {
-					"X": 20.0,
-					"Y": 36.0,
+					"X": 11.0,
+					"Y": 423.0,
 					"Z": 0.0
 				}
 			},
@@ -478,10 +515,104 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 20.0,
+		"Left": 11.0,
 		"Right": 220.0,
-		"Top": 36.0,
+		"Top": 423.0,
 		"Bottom": 58.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
+	"AutoFocus": false
+}
+		},
+		{
+			"ID": "90998ecf4ef5e835848a33a7f2906514",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"Name": "ManaLabel",
+			"Transform": {
+				"Translation": {
+					"X": 10.0,
+					"Y": 478.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+	"Text": "",
+	"CaseOption": 0,
+	"Bold": false,
+	"Italic": false,
+	"TextColor": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"TextColorHighlighted": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"HorizontalAlignment": 1,
+	"VerticalAlignment": 1,
+	"Wrapping": 0,
+	"BaseLinesGapScale": 1.0,
+	"Font": {
+		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+		"Size": 14.0
+	},
+	"Material": null,
+	"Margin": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"ClipText": false,
+	"AutoWidth": false,
+	"AutoHeight": false,
+	"AutoFitText": false,
+	"AutoFitTextRange": {
+		"X": 0.1,
+		"Y": 100.0
+	},
+	"ClipChildren": true,
+	"CullChildren": true,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 10.0,
+		"Right": 220.0,
+		"Top": 478.0,
+		"Bottom": 34.0
 	},
 	"Scale": {
 		"X": 1.0,
@@ -609,8 +740,8 @@
 			"Name": "EnemyHealthLabel",
 			"Transform": {
 				"Translation": {
-					"X": 20.0,
-					"Y": 60.0,
+					"X": 358.0,
+					"Y": 11.0,
 					"Z": 0.0
 				}
 			},
@@ -666,104 +797,10 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 20.0,
+		"Left": 358.0,
 		"Right": 220.0,
-		"Top": 60.0,
+		"Top": 11.0,
 		"Bottom": 82.0
-	},
-	"Scale": {
-		"X": 1.0,
-		"Y": 1.0
-	},
-	"Pivot": {
-		"X": 0.5,
-		"Y": 0.5
-	},
-	"Shear": {
-		"X": 0.0,
-		"Y": 0.0
-	},
-	"Rotation": 0.0,
-	"BackgroundColor": {
-		"R": 0.0,
-		"G": 0.0,
-		"B": 0.0,
-		"A": 0.0
-	},
-	"BackgroundBrush": null,
-	"Enabled": true,
-	"Visible": true,
-	"AutoFocus": false
-}
-		},
-		{
-			"ID": "90998ecf4ef5e835848a33a7f2906514",
-			"TypeName": "FlaxEngine.UIControl",
-			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
-			"Name": "ManaLabel",
-			"Transform": {
-				"Translation": {
-					"X": 20.0,
-					"Y": 12.0,
-					"Z": 0.0
-				}
-			},
-			"Control": "FlaxEngine.GUI.Label",
-			"Data": {
-	"Text": "",
-	"CaseOption": 0,
-	"Bold": false,
-	"Italic": false,
-	"TextColor": {
-		"R": 1.0,
-		"G": 1.0,
-		"B": 1.0,
-		"A": 1.0
-	},
-	"TextColorHighlighted": {
-		"R": 1.0,
-		"G": 1.0,
-		"B": 1.0,
-		"A": 1.0
-	},
-	"HorizontalAlignment": 1,
-	"VerticalAlignment": 1,
-	"Wrapping": 0,
-	"BaseLinesGapScale": 1.0,
-	"Font": {
-		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
-		"Size": 14.0
-	},
-	"Material": null,
-	"Margin": {
-		"Left": 0.0,
-		"Right": 0.0,
-		"Top": 0.0,
-		"Bottom": 0.0
-	},
-	"ClipText": false,
-	"AutoWidth": false,
-	"AutoHeight": false,
-	"AutoFitText": false,
-	"AutoFitTextRange": {
-		"X": 0.1,
-		"Y": 100.0
-	},
-	"ClipChildren": true,
-	"CullChildren": true,
-	"AnchorMin": {
-		"X": 0.0,
-		"Y": 0.0
-	},
-	"AnchorMax": {
-		"X": 0.0,
-		"Y": 0.0
-	},
-	"Offsets": {
-		"Left": 20.0,
-		"Right": 220.0,
-		"Top": 12.0,
-		"Bottom": 34.0
 	},
 	"Scale": {
 		"X": 1.0,
@@ -798,7 +835,7 @@
 			"Transform": {
 				"Translation": {
 					"X": 163.0,
-					"Y": 18.0,
+					"Y": 38.0,
 					"Z": 0.0
 				}
 			},
@@ -856,7 +893,7 @@
 	"Offsets": {
 		"Left": 163.0,
 		"Right": 80.0,
-		"Top": 18.0,
+		"Top": 38.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -892,7 +929,7 @@
 			"Transform": {
 				"Translation": {
 					"X": 204.0,
-					"Y": 18.0,
+					"Y": 46.0,
 					"Z": 0.0
 				}
 			},
@@ -950,7 +987,7 @@
 	"Offsets": {
 		"Left": 204.0,
 		"Right": 80.0,
-		"Top": 18.0,
+		"Top": 46.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -986,7 +1023,7 @@
 			"Transform": {
 				"Translation": {
 					"X": 183.0,
-					"Y": 18.0,
+					"Y": 37.0,
 					"Z": 0.0
 				}
 			},
@@ -1044,7 +1081,7 @@
 	"Offsets": {
 		"Left": 183.0,
 		"Right": 80.0,
-		"Top": 18.0,
+		"Top": 37.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -1080,7 +1117,7 @@
 			"Transform": {
 				"Translation": {
 					"X": 195.0,
-					"Y": 18.0,
+					"Y": 33.0,
 					"Z": 0.0
 				}
 			},
@@ -1138,7 +1175,7 @@
 	"Offsets": {
 		"Left": 195.0,
 		"Right": 80.0,
-		"Top": 18.0,
+		"Top": 33.0,
 		"Bottom": 24.0
 	},
 	"Scale": {
@@ -1198,7 +1235,7 @@
 			"Name": "WeaponLabel",
 			"Transform": {
 				"Translation": {
-					"X": 14.0,
+					"X": 843.0,
 					"Y": 463.0,
 					"Z": 0.0
 				}
@@ -1255,7 +1292,7 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 14.0,
+		"Left": 843.0,
 		"Right": 118.0,
 		"Top": 463.0,
 		"Bottom": 20.0
@@ -1292,8 +1329,8 @@
 			"Name": "LevelLabel",
 			"Transform": {
 				"Translation": {
-					"X": 14.0,
-					"Y": 485.0,
+					"X": 757.0,
+					"Y": 491.0,
 					"Z": 0.0
 				}
 			},
@@ -1349,9 +1386,9 @@
 		"Y": 0.0
 	},
 	"Offsets": {
-		"Left": 14.0,
+		"Left": 757.0,
 		"Right": 200.0,
-		"Top": 485.0,
+		"Top": 491.0,
 		"Bottom": 20.0
 	},
 	"Scale": {
@@ -1467,6 +1504,43 @@
 			}
 		},
 		{
+			"ID": "811fef2a41b8a39b57b2feaf9862b069",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"IsActive": false,
+			"Name": "Skeleton_hitbox",
+			"Transform": {
+				"Translation": {
+					"X": -0.4375,
+					"Y": 50.0,
+					"Z": 49.0360107421875
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "7f31ac9d4075dcf4bc30688d74576bc2",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "811fef2a41b8a39b57b2feaf9862b069",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
 			"ID": "963be75b44b67a3ce781b7b36e0fee80",
 			"TypeName": "FlaxEngine.EmptyActor",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -1520,8 +1594,8 @@
 			"TypeName": "Game.EventSheet",
 			"ParentID": "ee3243174e27e1ee58b70f885ec138f5",
 			"V": {
-				"EventFile": "DropItem"
-			}
+	"EventFile": "DropItem"
+}
 		},
 		{
 			"ID": "90fd354901234095911da98057d02253",
@@ -1574,8 +1648,8 @@
 			"TypeName": "Game.EventSheet",
 			"ParentID": "94386cea428d9ae1dfb6ec81437ece64",
 			"V": {
-				"EventFile": "DropItem"
-			}
+	"EventFile": "DropItem"
+}
 		},
 		{
 			"ID": "859944e85fd14287aa5e36d8907a23cd",
@@ -1628,8 +1702,8 @@
 			"TypeName": "Game.EventSheet",
 			"ParentID": "c0c6ef2b4bf226f092e0ad912a1719c0",
 			"V": {
-				"EventFile": "DropItem"
-			}
+	"EventFile": "DropItem"
+}
 		},
 		{
 			"ID": "3372c0729de54703b9631aebb30cb3a1",

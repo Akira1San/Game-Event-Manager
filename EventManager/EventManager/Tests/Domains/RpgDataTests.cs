@@ -1059,6 +1059,57 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     Check(guardText.Contains("my mode is \"investigate\"", StringComparison.Ordinal) &&
           guardText.Contains("me is not near GuardPost_", StringComparison.Ordinal),
         $"`{guardSheet}.events` drops an investigation that leaves the territory, like an over-long chase");
+
+    // The swing comes from the scene's own hitbox (RPG_Temp follow-up). `Orc_hitbox` /
+    // `Skeleton_hitbox` are trigger boxes a copy of `weapon_hitbox` left ~47 cm in front of the
+    // guard at chest height, so the attack must land through that box — `damage area around` it,
+    // shown for the swing and hidden again — instead of a radius around the body. The old gate
+    // `me is near player by 1.5` was one and a half centimetres (the leash's 220 is cm), so it
+    // never fired at the distance the chase stops at; the swing only happens at all because the
+    // gate now reads 150.
+    string swingHitbox = guardSheet == "orc_rpg" ? "Orc_hitbox" : "Skeleton_hitbox";
+    bool swingsThroughHitbox = false;
+    bool gateInCentimetres = false;
+    foreach (EventNode swingEvent in guardProgram.Events)
+    {
+        if (TriggerClassifier.Classify(swingEvent).Kind != TriggerKind.Every)
+            continue;
+        var swingLines = new List<ActionSpec>();
+        foreach (BodyLineNode swingLine in swingEvent.Body)
+            if (!swingLine.IsCondition && swingLine.Statement is RawActionNode swingRaw)
+                swingLines.Add(ActionWords.Parse(swingRaw.Words, _ => { }));
+        if (swingLines.Any(line => line.Verb == ActionVerb.DamageArea && line.Thing == swingHitbox) &&
+            swingLines.Any(line => line.Verb == ActionVerb.Show && line.Thing == swingHitbox) &&
+            swingLines.Any(line => line.Verb == ActionVerb.Hide && line.Thing == swingHitbox))
+            swingsThroughHitbox = true;
+        foreach (BodyLineNode swingLine in swingEvent.Body)
+            if (swingLine.IsCondition)
+            {
+                ConditionNode swingGate = Conditions.Parse(swingLine.Words);
+                if (swingGate.Kind == ConditionKind.Near &&
+                    string.Equals(swingGate.Thing, "Player", StringComparison.OrdinalIgnoreCase) &&
+                    swingGate.Distance >= 100)
+                    gateInCentimetres = true;
+            }
+    }
+    Check(swingsThroughHitbox && gateInCentimetres,
+        $"`{guardSheet}.events` swings through its own `{swingHitbox}` (`damage area around` it, shown for the swing) from a gate measured in centimetres");
+    Check(File.ReadAllText("Content/scenes/RPG_Temp.scene").Contains($"\"Name\": \"{swingHitbox}\"", StringComparison.Ordinal),
+        $"the RPG_Temp scene carries the `{swingHitbox}` trigger box the guard sheet swings through");
+
+    // `facing forward` on every walk: the hitbox sits 47 cm in front of the model, so a guard that
+    // walks a heading without turning onto it swings at the air beside (or behind) the hero.
+    bool everyGuardGotoFacesForward = true;
+    foreach (EventNode headingEvent in guardProgram.Events)
+        foreach (BodyLineNode headingLine in headingEvent.Body)
+            if (!headingLine.IsCondition && headingLine.Statement is RawActionNode headingRaw)
+            {
+                ActionSpec headingSpec = ActionWords.Parse(headingRaw.Words, _ => { });
+                if (headingSpec.Verb == ActionVerb.Goto && !headingSpec.FaceForward)
+                    everyGuardGotoFacesForward = false;
+            }
+    Check(everyGuardGotoFacesForward,
+        $"every `goto` in `{guardSheet}.events` says `facing forward`, so the guard's hitbox leads the walk");
 }
 
 // The drop (RPG_Temp): every enemy sheet places the scene's hidden `Drop_items` group on the corpse,
