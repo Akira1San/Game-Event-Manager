@@ -8,6 +8,14 @@ namespace Game
     {
         /// <summary>Slack added to the two bounding-sphere radii so grazing hits count.</summary>
         private const float ContactMargin = 2f;
+        /// <summary>How far above a body's origin the sight ray travels. Bodies stand with their
+        /// origin on the floor, and the floor is a flat collider slab whose faces sit at that same
+        /// height, so a ray cast from `Position` to `Position` starts INSIDE the floor and PhysX
+        /// reports a hit at distance 0 — every `me sees` then answered "blocked" and an enemy that
+        /// was standing right in front of the hero never spotted it (RPG_Temp: both guards on a
+        /// y=0 ground, hero at y=0, never a chase). Sight now leaves at chest height, which clears
+        /// the floor slab; walls are taller than this, so they still block.</summary>
+        private const float SightEyeHeight = 50f;
         /// <summary>Actor names already warned about a missing physics material (warn once each).</summary>
         private readonly HashSet<string> _missingMaterialWarned = new HashSet<string>();
 
@@ -330,7 +338,9 @@ namespace Game
                 return false;
             if (!first.IsActive || !second.IsActive)
                 return false;
-            if (!Physics.LineCastAll(first.Position, second.Position, out var hits, ~0u, true))
+            Vector3 eyeFrom = first.Position + new Vector3(0f, SightEyeHeight, 0f);
+            Vector3 eyeTo = second.Position + new Vector3(0f, SightEyeHeight, 0f);
+            if (!Physics.LineCastAll(eyeFrom, eyeTo, out var hits, ~0u, true))
                 return true; // nothing between the two actors — sight is clear
             foreach (var hit in hits)
             {
@@ -375,9 +385,13 @@ namespace Game
             var actor = from as Actor;
             if (actor == null || !actor || !actor.IsActive)
                 return false;
-            // Sound travels at the listener's height, so a low wall still blocks it.
-            var target = new Vector3((float)x, actor.Position.Y, (float)z);
-            if (!Physics.LineCastAll(actor.Position, target, out var hits, ~0u, true))
+            // Sound travels at the listener's ear height, so a low wall still blocks it. The ray
+            // leaves the body at the same height sight does: a body whose origin sits on (or in)
+            // the floor slab would otherwise start its ray inside the floor and PhysX reports a
+            // hit at distance 0, making every sound read as muffled (RPG_Temp: nothing heard).
+            Vector3 ear = actor.Position + new Vector3(0f, SightEyeHeight, 0f);
+            var target = new Vector3((float)x, ear.Y, (float)z);
+            if (!Physics.LineCastAll(ear, target, out var hits, ~0u, true))
                 return true; // nothing in the way
             foreach (var hit in hits)
             {

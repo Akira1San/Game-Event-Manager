@@ -1678,6 +1678,34 @@ window around a broken runtime.
   `me is idle` on a guard would ask a question about training, not about standing at a post. A
   mode name belongs to the sheet's own vocabulary, not the engine's.
 
+- **Sight is cast at eye height, not from the body origin (RPG_Temp guard fix):** the floor of a
+  level is a flat collider slab whose faces sit at the same height an actor's origin does, so
+  `FlaxWorld.HasLineOfSight` casting `first.Position` → `second.Position` started the ray *inside*
+  the floor, and PhysX answers a ray that starts inside a shape with a hit at distance 0. Every
+  `me sees` therefore read "blocked" — both RPG_Temp guards stood blind on a y=0 ground with the
+  hero at y=0, roamed and arrived on command, and never chased. The ray now leaves and arrives at
+  `SightEyeHeight` (50 units) above each origin, which clears the floor slab; walls are far taller
+  than that, so `me sees` behind a wall still answers false. Sight in a sheet picks up the fix for
+  free, and a play log can now tell the two states apart because the guard sheets `print` on the
+  sighting ("Skeleton spots the hero."). Sound occlusion (`HasLineOfSightToPoint`) follows the same
+  rule: its ray leaves and arrives at `SightEyeHeight` above the listener's origin, because a
+  listener whose origin is on the floor slab had the identical bug — every `me hears` answered
+  "muffled" whatever the distance, so `play sound` and a `Bullet`'s gunshot woke nobody. Both rays
+  now stay clear of the floor while a wall, far taller than 50 units, still blocks them.
+
+- **A guard investigates a noise, but never leaves its leash (RPG_Temp hearing):** `orc_rpg` and
+  `skeleton_rpg` take the same `when me hears "gunshot"` lead `Enemy.events` uses, plus a quieter
+  `"swing"` one, and add two gates the patrol sheet does not need. The block only runs while
+  `my mode is "idle"` — a chase sight already started is never interrupted — and only while
+  `me is near GuardPost_* by <leash>`, so a shot across the map does not call a guard off its
+  post. The search is a third mode, `"investigate"`: `goto other` walks at the noise's source
+  rather than at the hero, who may still be out of sight. It ends three ways — sight promotes it
+  to `"chase"`, a `wait 3 seconds` + `if my mode is "investigate"` returns it to `"idle"` where
+  the roam and home timers take over, and a polled `me is not near GuardPost_* by <leash>` block
+  walks it home exactly like an over-long chase. The `if` after the `wait` matters because a
+  `wait` resumes under the gate it was queued with: without it, a guard that started chasing in
+  those three seconds would be told to stop and go idle mid-chase.
+
 - **Mana is a pool with the same bounds as Health (Task 37 F4):** `my Mana` / `my MaxMana` are
   `HealthManager` stats, so `set` / `add` / `deduct` clamp to `0..MaxMana` the moment a sheet
   declares either variable, `MaxMana` applies its ceiling (and pulls the pool down when it

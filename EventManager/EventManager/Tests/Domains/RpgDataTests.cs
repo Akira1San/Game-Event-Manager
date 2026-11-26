@@ -1023,6 +1023,42 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
         $"the guard sheet `{guardSheet}.events` arrives once and does not walk back to the post it stands on");
     Check(guardText.Contains("wander speed", StringComparison.Ordinal),
         $"`{guardSheet}.events` roams its post with `wander` instead of standing still");
+
+    // Hearing (the Enemy.events lead) has to keep the leash: only an idle guard investigates, and
+    // only from inside its own territory, so a shot across the map never calls it off its post.
+    var heardSounds = new List<string>();
+    foreach (EventNode guardEvent in guardProgram.Events)
+    {
+        TriggerDescriptor hearing = TriggerClassifier.Classify(guardEvent);
+        if (hearing.Kind != TriggerKind.Hears)
+            continue;
+        heardSounds.Add(hearing.RequireName);
+        bool idleOnly = false, insideLeash = false, walksToNoise = false;
+        foreach (BodyLineNode guardLine in guardEvent.Body)
+        {
+            if (guardLine.IsCondition)
+            {
+                ConditionNode gate = Conditions.Parse(guardLine.Words);
+                if (gate.Kind == ConditionKind.Equal && gate.Owner == "my" && gate.Name == "mode")
+                    idleOnly = true;
+                if (gate.Kind == ConditionKind.Near && !gate.Negated &&
+                    gate.Thing.StartsWith("GuardPost_", StringComparison.Ordinal))
+                    insideLeash = true;
+                continue;
+            }
+            if (guardLine.Statement is RawActionNode noiseRaw &&
+                ActionWords.Parse(noiseRaw.Words, _ => { }).Verb == ActionVerb.Goto &&
+                ActionWords.Parse(noiseRaw.Words, _ => { }).Thing == "other")
+                walksToNoise = true;
+        }
+        Check(idleOnly && insideLeash && walksToNoise,
+            $"`{guardSheet}.events` investigates a heard \"{hearing.RequireName}\" only while idle and inside its post's leash, walking toward the noise with `goto other`");
+    }
+    Check(heardSounds.Contains("gunshot") && heardSounds.Contains("swing"),
+        $"`{guardSheet}.events` reacts to both a gunshot and a swing he can hear");
+    Check(guardText.Contains("my mode is \"investigate\"", StringComparison.Ordinal) &&
+          guardText.Contains("me is not near GuardPost_", StringComparison.Ordinal),
+        $"`{guardSheet}.events` drops an investigation that leaves the territory, like an over-long chase");
 }
 
 // The play-test props are driven by the hero's own sheet, so the words that show, swing, throw

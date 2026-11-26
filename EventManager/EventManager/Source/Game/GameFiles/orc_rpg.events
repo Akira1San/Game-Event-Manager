@@ -35,10 +35,52 @@ when every 1 seconds
   stop moving
   goto GuardPost_Orc speed 90
 
-# Spot player -> chase
+# Spot player -> chase. The print is the sight readout: it says whether the hero came
+# into view at all, which is the one thing a play log cannot show otherwise.
 when me sees player by 260
   set my mode to "chase"
+  print "Orc spots the hero."
   goto nearest player speed 110 facing forward
+
+# ---- hearing: a shot or a swing it can hear is a lead (same idea as Enemy.events) ----
+# The guard only investigates from its own territory (`me is near GuardPost_Orc by 420`) and only
+# while standing idle at the post, so a noise never calls a guard away from its leash and never
+# interrupts a chase that sight already started. `other` is the actor the noise came from, so the
+# guard walks toward the shot without having seen the hero. The two `wait` + `if` lines end the
+# search after three seconds: a `wait` resumes under the gate of the block it sits in, and the
+# `if my mode is "investigate"` re-checks the mode at resume time, so a chase or a leash return
+# that happened meanwhile is never overwritten.
+when me hears "gunshot" by 320
+  my mode is "idle"
+  me is near GuardPost_Orc by 420
+  set my mode to "investigate"
+  print "Orc heard a gunshot."
+  goto other speed 90 facing forward
+  wait 3 seconds
+  if my mode is "investigate"
+  set my mode to "idle"
+  stop moving
+
+# A swing is quieter than a shot, so it carries less far.
+when me hears "swing" by 180
+  my mode is "idle"
+  me is near GuardPost_Orc by 420
+  set my mode to "investigate"
+  print "Orc heard a swing."
+  goto other speed 90 facing forward
+  wait 3 seconds
+  if my mode is "investigate"
+  set my mode to "idle"
+  stop moving
+
+# The search drifted outside the territory -> drop it and walk home, exactly like an
+# over-long chase. Back in idle, the roam and home timers take over again.
+when every 0.5 seconds
+  my mode is "investigate"
+  me is not near GuardPost_Orc by 420
+  set my mode to "idle"
+  stop moving
+  goto GuardPost_Orc speed 90
 
 # Chase retick: keep chasing while inside the leash (near GuardPost_Orc)
 when every 0.2 seconds
