@@ -13,7 +13,8 @@
 #                   empty floor is just a walk — no box flashes at every destination
 #   · Shift+Left  — attack on the spot: no walk and no arm — the hero stops, turns onto the
 #                   clicked point (`look at there`) and swings from where he stands, and the
-#                   12 steel still has to be inside the 140 reach
+#                   12 steel still has to be inside the 140 reach. The box shows either way,
+#                   so an out-of-reach swing reads as a swing and not as a dead button
 #   · Right Mouse — cast: 20 mana, the sphere leaves the `weapon_spawn` empty at the hero's hand
 #                   and flies to the clicked point, 15 fire burns the ground there, then the
 #                   sphere is hidden and put back on the empty. The cast stops the hero rather
@@ -169,22 +170,29 @@ when every 0.1 seconds
 # ---- Shift + left click: turn onto the click, swing from where the hero stands, never walk ----
 # `Left Shift is held` is a condition, so the modifier is read on the click's own frame. `stop`
 # cancels a walk already under way, and `look at there` turns the body onto the point the click
-# landed on (the same `there` as `goto there`, flattened onto the hero's own height) before the
-# reach gate is read — otherwise the hero could swing at empty air with the enemy behind him. The
-# reach gate is the same 140 as the arrival swing, so a stand attack out of reach is a whiff (box
-# and sound, no damage). `show` and `hide` share the whole gate for the same reason the arrival
-# block does — `wait` resumes with the gate of its block.
+# landed on (the same `there` as `goto there`, flattened onto the hero's own height) — otherwise
+# the hero could swing at empty air with the enemy behind him. The
+# swing is not gated by reach: a stand attack out of reach is a whiff (box and sound, no
+# damage). `show` and `hide` share the whole gate for the same reason the arrival block does —
+# `wait` resumes with the gate of its block.
 when Left Mouse is pressed
   Left Shift is held
   stop
   set my SwingWanted to 0
   look at there
-  if me is near Enemy by 140
-  damage nearest Enemy by 12 steel
   show weapon_hitbox
   play sound "swing"
   wait 0.2 seconds
   hide weapon_hitbox
+
+# ---- the stand attack's damage: the same 140 reach the armed walk-in uses ----
+# Its own block because `if` gates everything under it in the same block: keeping the reach check
+# above would have swallowed `show` and the sound too, and a shift-click out of reach then read
+# as a dead button (box shown, no damage).
+when Left Mouse is pressed
+  Left Shift is held
+  me is near Enemy by 140
+  damage nearest Enemy by 12 steel
 
 # ---- the sphere is the spell: it leaves the hand and flies where the mouse pointed ----
 # `there` is the click that pressed the button (the same rule as `goto there`), so aiming at the

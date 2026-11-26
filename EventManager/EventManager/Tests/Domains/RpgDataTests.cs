@@ -1484,19 +1484,33 @@ List<string> heroStandLines = heroStandBlock?.Body
 Check(heroStandBlock != null && heroStandLines.Contains("stop") &&
       heroStandLines.All(text => !text.StartsWith("goto ", StringComparison.Ordinal)),
     "shift-click swings on the spot: the block stops the hero and never issues `goto there`");
-List<string> standHitGates = heroStandBlock == null
-    ? null
-    : ConditionsBefore(heroStandBlock, line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+// The damage is a shift block of its own: `if` gates everything under it in the same block, so a
+// reach check in the swing block would have swallowed `show` and the sound too — a shift-click
+// out of reach then looked like a dead button (see the box check below).
+List<string> standHitGates = null;
+foreach (EventNode standGatedEvent in rpgHeroProgram.Events)
+{
+    if (!standGatedEvent.Body.Any(standLine =>
+            standLine.IsCondition && LineText(standLine) == "Left Shift is held"))
+        continue;
+    standHitGates = standHitGates ?? ConditionsBefore(standGatedEvent,
+        line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+}
 Check(standHitGates != null &&
       standHitGates.Any(gate => gate.Contains("Left Shift is held", StringComparison.Ordinal)) &&
       standHitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
     "the stand attack lands only inside the same 140 reach (`me is near Enemy by 140`)");
-// A stand attack that never turns is a swing at whatever the hero already faced, so the block
-// turns the body onto the clicked point first and only then reads the reach gate and hits.
+// The swing itself is not gated by reach: the box shows on every shift-click, so a whiff reads as
+// a swing rather than a dead button. A stand attack that never turns would swing at whatever the
+// hero already faced, so the block turns the body onto the clicked point first.
 int standTurnAt = heroStandLines?.IndexOf("look at there") ?? -1;
-int standHitAt = heroStandLines?.IndexOf("damage nearest Enemy by 12 steel") ?? -1;
-Check(standTurnAt >= 0 && standHitAt > standTurnAt,
+int standSwingAt = heroStandLines?.IndexOf("show weapon_hitbox") ?? -1;
+Check(standTurnAt >= 0 && standSwingAt > standTurnAt,
     "shift-click turns the body onto the clicked point (`look at there`) before it swings");
+Check(heroStandBlock != null &&
+      !ConditionsBefore(heroStandBlock, line => line.Verb == ActionVerb.Show &&
+          line.Thing == "weapon_hitbox")!.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
+    "the stand attack's box is not reach-gated, so an out-of-reach swing still shows the hitbox");
 Check(heroClickBlock != null && heroClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
         LineText(heroLine) == "unless Left Shift is held"),
     "the walking click stands aside while `Left Shift` is held, so one click is either a walk or a swing");

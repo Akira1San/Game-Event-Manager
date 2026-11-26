@@ -1484,13 +1484,17 @@ namespace Game
             Actor bestActor = null;
             Vector3 bestPoint = Vector3.Zero;
             float best = float.MaxValue;
+            Actor clickBody = ClickBody();
             foreach (var hit in hits)
             {
                 if (hit.Distance >= best)
                     continue;
+                Actor hitActor = ActorOfHit(hit.Collider);
+                if (IsClickBody(hitActor, clickBody))
+                    continue;
                 best = hit.Distance;
                 bestPoint = hit.Point;
-                bestActor = ActorOfHit(hit.Collider);
+                bestActor = hitActor;
             }
 
             bool unit = bestActor != null && bestActor.GetScript<EventSheet>() != null;
@@ -1629,13 +1633,19 @@ namespace Game
             if (Physics.LineCastAll(ray.Position, ray.Position + ray.Direction * 10000f, out var hits, ~0u, true))
             {
                 float best = float.MaxValue;
+                Actor clickBody = ClickBody();
                 foreach (var hit in hits)
                 {
-                    if (hit.Distance < best)
-                    {
-                        best = hit.Distance;
-                        bestActor = ActorOfHit(hit.Collider);
-                    }
+                    if (hit.Distance >= best)
+                        continue;
+                    Actor hitActor = ActorOfHit(hit.Collider);
+                    // The body being played never swallows its own click: a third-person body
+                    // sits between the camera and everything in front of it, so its collider is
+                    // the first hit under every click once the hero carries one.
+                    if (IsClickBody(hitActor, clickBody))
+                        continue;
+                    best = hit.Distance;
+                    bestActor = hitActor;
                 }
             }
             if (bestActor != null)
@@ -2094,10 +2104,40 @@ namespace Game
             return collider;
         }
 
+        /// <summary>
+        /// The actor the camera follows — the body the local player is playing, once a sheet asks
+        /// for <c>camera follows me</c>. Null when nothing is followed.
+        /// </summary>
+        private Actor ClickBody()
+        {
+            return Runtime.Camera != null ? Runtime.Camera.FollowTarget as Actor : null;
+        }
+
+        /// <summary>
+        /// True when a hit belongs to the body being played or one of its children. That body is
+        /// in front of the camera, so its own collider is the nearest hit under every click: the
+        /// pick would land on the hero instead of the enemy and <c>when Enemy is clicked</c> would
+        /// never fire, while <c>there</c> became a point on the hero's own body (a floor click
+        /// walked nowhere).
+        /// </summary>
+        private static bool IsClickBody(Actor hit, Actor body)
+        {
+            if (hit == null || body == null)
+                return false;
+            for (Actor node = hit; node != null && !(node is Scene); node = node.Parent)
+            {
+                if (node == body)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>Casts a ray from the scene camera through the mouse position and returns the
         /// first world hit point, or null when there is no camera or no hit. Used to turn a
-        /// click on bare ground into the <c>goto there</c> target.</summary>
-        private static Vector3? RaycastToWorld(Float2 mousePos)
+        /// click on bare ground into the <c>goto there</c> target. The body the camera follows is
+        /// skipped, so a click in front of the hero records the floor (or the enemy) behind it
+        /// rather than a point on the hero himself.</summary>
+        private Vector3? RaycastToWorld(Float2 mousePos)
         {
             if (!FlaxWorld.TryGetMouseRay(mousePos, out Ray ray))
                 return null;
@@ -2105,13 +2145,15 @@ namespace Game
                 return null;
             float best = float.MaxValue;
             Vector3? bestPoint = null;
+            Actor clickBody = ClickBody();
             foreach (var hit in hits)
             {
-                if (hit.Distance < best)
-                {
-                    best = hit.Distance;
-                    bestPoint = hit.Point;
-                }
+                if (hit.Distance >= best)
+                    continue;
+                if (IsClickBody(ActorOfHit(hit.Collider), clickBody))
+                    continue;
+                best = hit.Distance;
+                bestPoint = hit.Point;
             }
             return bestPoint;
         }
@@ -2121,7 +2163,7 @@ namespace Game
         /// an order still has a destination over a floor whose collider the ray misses (a
         /// paper-thin box collider is easy to author). The fallback needs a downward ray, so a
         /// click at the sky still records no position.</summary>
-        private static Vector3? ClickPointOnFloor(Float2 mousePos)
+        private Vector3? ClickPointOnFloor(Float2 mousePos)
         {
             Vector3? hit = RaycastToWorld(mousePos);
             if (hit.HasValue)

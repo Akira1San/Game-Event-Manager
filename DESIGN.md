@@ -1973,6 +1973,15 @@ window around a broken runtime.
   and letting PhysX push would also need the enemy to be a physics body (a `CharacterController` or
   a dynamic `RigidBody`); as authored both sides are transform movers.
 
+- **A click never picks the body the camera follows:** the 3D pick took the nearest collider hit,
+  which was harmless while `Player` had no collider; the moment `RPG_Temp` gave the hero a box
+  collider, the body being played stood between the scene camera and everything in front of him,
+  so every click landed on the hero — `when Enemy is clicked` never fired, no swing armed, and
+  `there` became a point on the hero's own body, so a floor click walked nowhere. The click pick,
+  the aim pick and the `there` ray now skip the actor `camera follows` and its children, so a
+  click passes through the body being played to the enemy or the floor behind it. A scene that
+  follows nothing behaves exactly as before.
+
 - **`face` and `look at <actor>` turn on the flat heading (the pitch-over bug):** `face` is an
   ongoing tracker, and it used to call `LookAt(target.Position)` with the raw 3D delta. Two bodies
   on nearly the same spot give that delta a near-zero horizontal part, so a body turned toward a
