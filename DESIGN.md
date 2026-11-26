@@ -1889,10 +1889,17 @@ window around a broken runtime.
   sphere snaps onto the new `weapon_spawn` empty beside the hero, flies to the clicked point
   (`tween … position to there`), and `damage area around there` burns where it lands — a cast at
   empty floor spends the mana and hurts nobody. The aimed tween is a line through world space: it
-  captures its start (where the sphere sits on the `weapon_spawn` offset, lifted out of the
-  hero's space) and the clicked point once, then converts each interpolated tick back into the
-  sphere's own space — so a hero who walks or turns during the 0.25 s cast can neither bend the
-  flight nor move the landing spot. `goto there facing forward` turns the body onto the walk
+  captures its start (where the sphere sits now) and the clicked point once, so a hero who walks
+  or turns during the 0.25 s cast can neither bend the flight nor move the landing spot.
+
+- **`Actor.Position` is a world point (the cast-aim bug):** Flax keeps a child's parent-relative
+  transform in `Actor.LocalPosition`; `Actor.Position` and `Actor.Transform` are already in world
+  space. The aimed tween used to take the clicked world point, convert it into the cast subject's
+  parent space and assign that back as `Position`, so a right-click cast flew to `click − hero` —
+  straight off ahead of the caster instead of to the cursor (the sphere sat on the hand and the
+  burn landed in front of the hero). Both ends are now read and written in world space with no
+  conversion, which is also why a parent that walks or turns mid-flight cannot bend the line. Any
+  future code that needs the parent-local point must say `LocalPosition`, never `Position`. `goto there facing forward` turns the body onto the walk
   heading (the parser already took the qualifier, the `there` branch dropped it), and
   `camera follows Player` in
   `when me appears` keeps the scene's shot, which exposed the missing half of Task 52:

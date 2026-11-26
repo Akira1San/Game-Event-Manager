@@ -1061,6 +1061,35 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
         $"`{guardSheet}.events` drops an investigation that leaves the territory, like an over-long chase");
 }
 
+// The right click must aim at the mouse: `there` is the point the click landed on, and both the
+// flight and the burn have to name it. A silently failed tween (an unparsed target, a missing
+// `there`) leaves the sphere sitting on `weapon_spawn` in front of the hero, which reads as
+// "it fired forward instead of at the cursor".
+ProgramFile castProgram = new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/hero_rpg.events"));
+ActionSpec castFlight = null;
+ActionSpec castBurn = null;
+foreach (EventNode castEvent in castProgram.Events)
+{
+    TriggerDescriptor castTrigger = TriggerClassifier.Classify(castEvent);
+    if (castTrigger.Kind != TriggerKind.KeyPressed || castTrigger.RequireName != "Right Mouse")
+        continue;
+    foreach (BodyLineNode castLine in castEvent.Body)
+    {
+        if (castLine.IsCondition || !(castLine.Statement is RawActionNode castRaw))
+            continue;
+        ActionSpec castLineSpec = ActionWords.Parse(castRaw.Words, _ => { });
+        if (castLineSpec.Verb == ActionVerb.Tween && castLineSpec.Thing == "weapon_spell" &&
+            castLineSpec.TweenTarget == "there")
+            castFlight = castLineSpec;
+        if (castLineSpec.Verb == ActionVerb.DamageArea)
+            castBurn = castLineSpec;
+    }
+}
+Check(castFlight != null && castFlight.TweenProperty == TweenKind.Position && castFlight.Duration > 0,
+    "the right click's spell flight is a position tween of `weapon_spell` to `there` (not to the hand)");
+Check(castBurn != null && castBurn.Thing == "there",
+    "the cast burns the clicked point (`damage area around there`), so its aim and its flight agree");
+
 // The play-test props are driven by the hero's own sheet, so the words that show, swing, throw
 // and walk are checked against the grammar here — a typo would otherwise only show up in play.
 string heroSheetText = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");

@@ -139,9 +139,6 @@ namespace Game
             public Actor Subject;
             public UIControl Ui;
             public TweenTrack Track;
-            /// <summary>The track's numbers are world points, not the subject's local ones (an
-            /// aimed tween, `to there`): each tick converts them into the subject's space.</summary>
-            public bool WorldPath;
         }
         /// <summary>Coroutine-style tween list, advanced every tick in <see cref="Step"/>.</summary>
         private static readonly List<LiveTween> LiveTweens = new List<LiveTween>();
@@ -5491,7 +5488,6 @@ namespace Game
                 return;
             }
             UIControl ui = subject as UIControl ?? subject.FindActor<UIControl>();
-            bool worldPath = false;
             var track = new TweenTrack
             {
                 Subject = subject,
@@ -5515,15 +5511,17 @@ namespace Game
                             WarnOnce("\u201Ctween \u2026 position to there\u201D needs a clicked position first \u2014 click somewhere in the scene to set it.");
                             return;
                         }
-                        // An aimed tween is one line through *world* space: its start is where the
-                        // prop sits now (the `weapon_spawn` offset, lifted out of the hero's space)
-                        // and its end is the clicked ground point. Both are captured here, once; the
-                        // tick converts the interpolated point back into the prop's own space, so a
-                        // parent that walks or turns during the flight can neither bend the path nor
-                        // move where it lands.
-                        from = WorldPositionOf(subject);
+                        // An aimed tween is one line through world space: its start is where the
+                        // prop sits now and its end is the clicked ground point, both captured here
+                        // once. `Actor.Position` is already a world position (Flax keeps the
+                        // parent-local one in `LocalPosition`), so the tick writes the interpolated
+                        // point straight back: a parent that walks or turns during the flight can
+                        // neither bend the path nor move where it lands. Converting the point into
+                        // the parent's space first — as this used to — put the prop at `click -
+                        // hero`, which is what made a right-click cast fly off ahead of the hero
+                        // instead of at the cursor.
+                        from = subject.Position;
                         to = clicked.Value;
-                        worldPath = true;
                     }
                     else
                     {
@@ -5596,7 +5594,7 @@ namespace Game
                 if (LiveTweens[i].Subject == subject && LiveTweens[i].Track.Kind == track.Kind)
                     LiveTweens.RemoveAt(i);
 
-            var live = new LiveTween { Subject = subject, Ui = ui, Track = track, WorldPath = worldPath };
+            var live = new LiveTween { Subject = subject, Ui = ui, Track = track };
             if (track.Duration <= 0)
             {
                 track.Advance(0);
@@ -5607,33 +5605,6 @@ namespace Game
             LiveTweens.Add(live);
         }
 
-        /// <summary>
-        /// A world point expressed in the space an actor's <c>Position</c> lives in (its parent's),
-        /// read fresh every tick — that is what keeps an aimed tween on its world line while the
-        /// parent moves. A root actor already lives in world space.
-        /// </summary>
-        private static Vector3 LocalPositionOf(Actor subject, Vector3 world)
-        {
-            Actor parent = subject.Parent;
-            if (parent == null || parent is Scene)
-                return world;
-            Transform local = parent.Transform.WorldToLocal(
-                new Transform(world, Quaternion.Identity, Vector3.One));
-            return local.Translation;
-        }
-
-        /// <summary>
-        /// Where an actor actually sits in the scene. A root actor's <c>Position</c> already is a
-        /// world point; a child's is local to its parent, so the parent's transform lifts it.
-        /// </summary>
-        private static Vector3 WorldPositionOf(Actor actor)
-        {
-            Actor parent = actor.Parent;
-            if (parent == null || parent is Scene)
-                return actor.Position;
-            return parent.Transform.LocalToWorld(actor.Transform).Translation;
-        }
-
         /// <summary>Writes one tick's interpolated tween values onto the actor/control.</summary>
         private static void ApplyTween(LiveTween live)
         {
@@ -5642,10 +5613,10 @@ namespace Game
             {
                 case TweenKind.Position:
                 {
-                    var at = new Vector3((float)track.X, (float)track.Y, (float)track.Z);
-                    // A world path stays a straight line in the scene even while its parent moves;
-                    // the subject's own `Position` is still local, so it is converted each tick.
-                    live.Subject.Position = live.WorldPath ? LocalPositionOf(live.Subject, at) : at;
+                    // `Actor.Position` is a world point (the parent-local one is `LocalPosition`),
+                    // so both ends of a tween are already in the same space and an aimed tween is
+                    // a straight world line even while the parent walks or turns.
+                    live.Subject.Position = new Vector3((float)track.X, (float)track.Y, (float)track.Z);
                     break;
                 }
                 case TweenKind.Scale:
