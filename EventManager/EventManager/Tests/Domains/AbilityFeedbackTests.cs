@@ -206,28 +206,29 @@ var wanderActor = new object();
 wanderer.Start(wanderActor, 5, 0);
 Check(wanderer.IsWandering(wanderActor), "`wander` puts the actor in wandering mode");
 wanderer.TryGetLeg(wanderActor, out WanderLeg firstLeg);
-Check(firstLeg.TicksRemaining >= Wanderer.MinTicks && firstLeg.TicksRemaining <= Wanderer.MaxTicks,
-    "a random wander leg lasts 20-60 ticks");
+Check(firstLeg.SecondsRemaining >= Wanderer.MinLegSeconds && firstLeg.SecondsRemaining <= Wanderer.MaxLegSeconds,
+    "a random wander leg lasts between a third of a second and a second");
 Check(firstLeg.AngleDegrees >= 0 && firstLeg.AngleDegrees < 360 && firstLeg.AngleDegrees == Math.Floor(firstLeg.AngleDegrees),
     "a wander heading is a whole angle from 0 to 359");
-double ticksBefore = firstLeg.TicksRemaining;
+double secondsBefore = firstLeg.SecondsRemaining;
 wanderer.Advance(wanderActor, 0.016);
 Check(wanderer.TryGetLeg(wanderActor, out WanderLeg afterOneTick) &&
-      afterOneTick.TicksRemaining == ticksBefore - 1,
-    "each tick spends one tick of the current leg");
+      Math.Abs(afterOneTick.SecondsRemaining - (secondsBefore - 0.016)) < 1e-9,
+    "a leg is measured in seconds, so one tick spends only the time that passed");
 
 var shortWanderer = new Wanderer();
 var shortActor = new object();
 shortWanderer.Start(shortActor, 3, 0.05);
 shortWanderer.TryGetLeg(shortActor, out WanderLeg shortLeg);
-Check(shortLeg.TicksRemaining == 3, "`duration 0.05` is three ticks at 60 ticks per second");
+Check(Math.Abs(shortLeg.SecondsRemaining - 0.05) < 1e-9,
+    "`duration 0.05` is a 0.05 s leg, whatever the frame rate");
 bool turned = false;
-for (int tick = 0; tick < 3; tick++)
+for (int tick = 0; tick < 4; tick++)
     turned = shortWanderer.Advance(shortActor, 0.016) || turned;
 Check(turned, "a leg that runs out starts a new one (a fresh random angle)");
 shortWanderer.TryGetLeg(shortActor, out WanderLeg newLeg);
-Check(newLeg.TicksRemaining >= Wanderer.MinTicks && newLeg.TicksRemaining <= Wanderer.MaxTicks,
-    "the replacement leg is again a random 20-60 ticks");
+Check(newLeg.SecondsRemaining >= Wanderer.MinLegSeconds && newLeg.SecondsRemaining <= Wanderer.MaxLegSeconds,
+    "the replacement leg is again a random short stretch");
 
 shortWanderer.SetStill(shortActor);
 Check(shortWanderer.IsStill(shortActor) && !shortWanderer.IsWandering(shortActor),

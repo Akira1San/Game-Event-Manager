@@ -1024,6 +1024,27 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     Check(guardText.Contains("wander speed", StringComparison.Ordinal),
         $"`{guardSheet}.events` roams its post with `wander` instead of standing still");
 
+    // A bare `wander` re-rolls its heading after a random stretch of ticks, and a tick is one
+    // frame: at an editor frame rate that is a few centimetres per leg, which reads as standing
+    // still (the play report — the guards walked to the post and stopped). The roam has to ask
+    // for a timed leg, so the walk covers the same ground at any frame rate.
+    bool timedRoam = false;
+    foreach (EventNode guardEvent in guardProgram.Events)
+    {
+        if (TriggerClassifier.Classify(guardEvent).Kind != TriggerKind.Every)
+            continue;
+        foreach (BodyLineNode guardLine in guardEvent.Body)
+        {
+            if (guardLine.IsCondition || !(guardLine.Statement is RawActionNode guardRaw))
+                continue;
+            var roam = ActionWords.Parse(guardRaw.Words, _ => { });
+            if (roam.Verb == ActionVerb.Wander && roam.Duration > 0)
+                timedRoam = true;
+        }
+    }
+    Check(timedRoam,
+        $"`{guardSheet}.events` roams on timed `wander` legs, so the walk does not shrink with the frame rate");
+
     // Hearing (the Enemy.events lead) has to keep the leash: only an idle guard investigates, and
     // only from inside its own territory, so a shot across the map never calls it off its post.
     var heardSounds = new List<string>();

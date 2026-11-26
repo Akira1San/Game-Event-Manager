@@ -1680,6 +1680,18 @@ window around a broken runtime.
   An attack in reach is likewise polled (`when every 0.8 seconds` + near) rather than an enter-edge,
   which only ever swings once on the way in.
 
+- **A wander leg is timed, not tick-counted (RPG_Temp patrol):** `Wanderer` measured a leg in
+  *ticks*, and a tick here is one frame — so `wander speed 45` re-rolled its heading every 20-60
+  frames. At an editor frame rate that is a few centimetres a leg, and both guards read as
+  standing at their posts even though the roam timer was firing. A leg now carries
+  `SecondsRemaining` and `Advance` spends the real delta time; the old 20-60 tick stretch is kept
+  as 0.33-1 s, so 60 fps behaviour is unchanged and every other frame rate now matches it, and
+  `duration <seconds>` is a leg length rather than a tick count. The guard sheets ask for longer
+  legs than the default (`wander speed 45 duration 3` = 135 cm, `35 duration 3` = 105 cm, both
+  well inside their 220 / 190 leash), then `wait 3 seconds` + `stop moving` for a beat of standing
+  watch, restarted by a 6 s timer — the same timer is what resumes roaming after a chase, a search
+  or the walk home, because all three end in `stop moving`, which clears the wander.
+
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
   use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it

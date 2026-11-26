@@ -22,11 +22,20 @@ when me arrives at GuardPost_skeleton
   set my mode to "idle"
   stop moving
 
-# Idle roam: a random heading, inside the post's territory.
-when every 2.5 seconds
+# Idle roam: a real walk across the post's territory, then a beat of standing watch.
+# The leg is timed (`duration 3`): a bare `wander` re-rolls its heading after a random stretch
+# of ticks, which used to be a few centimetres at an editor frame rate, so the skeleton only
+# shuffled on the spot and read as standing still. Three seconds at 35 cm/s is a 105 cm leg,
+# well inside the 190 leash below, and `stop moving` after the wait ends the leg so the guard
+# stands and looks around instead of pacing without pause. The roam timer restarts the whole
+# cycle, and it is also what resumes the roam after a chase, a search or the walk home — those
+# all end with `stop moving`, which clears the wander.
+when every 6 seconds
   my mode is "idle"
   me is near GuardPost_skeleton by 190
-  wander speed 35
+  wander speed 35 duration 3
+  wait 3 seconds
+  stop moving
 
 # The roam drifted out of the territory -> walk it back and start the roam again.
 when every 1 seconds
