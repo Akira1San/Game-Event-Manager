@@ -82,11 +82,27 @@ when every 0.5 seconds
   stop moving
   goto GuardPost_Orc speed 90 facing forward
 
-# Chase retick: keep chasing while inside the leash (near GuardPost_Orc)
+# Chase retick: keep chasing while inside the leash (near GuardPost_Orc) and still out of reach.
 when every 0.2 seconds
   my mode is "chase"
   me is near GuardPost_Orc by 420
+  me is not near player by 60
   goto nearest player speed 110 facing forward
+
+# In reach -> hold this distance instead of walking into the hero. `goto nearest player` walks
+# to the hero's own pivot, and movement ignores other bodies (every body collider in this scene
+# is a trigger, and Player has no body collider at all), so the guard used to walk its whole
+# capsule into the hero and keep shoving him while it swung. 60 cm keeps the two models apart
+# and still inside the swing: Orc_hitbox sits 47 cm ahead with a 40 cm radius, so the damage
+# reaches a hero standing 60 cm away. The chase retick above asks the same distance the other
+# way round, so the two blocks never fight: out of reach the guard closes in, in reach he plants
+# his feet and turns onto the hero, which is what keeps the front-mounted hitbox pointed at him
+# while he circles.
+when every 0.2 seconds
+  my mode is "chase"
+  me is near player by 60
+  stop moving
+  face player
 
 # Too far from post -> abandon chase and return
 when every 0.2 seconds

@@ -1955,6 +1955,21 @@ window around a broken runtime.
   Every guard `goto` now says `facing forward` — `goto <thing>` alone translates without turning,
   which would aim a 47 cm-front hitbox wherever the guard last looked.
 
+- **A chase stops short of the hero, because nothing else does (RPG_Temp, decided):** the guards
+  held their distance with `goto nearest player`, which targets the hero's own pivot, and movement
+  deliberately ignores other bodies: every body collider in `RPG_Temp` is a trigger (`Orc`,
+  `Sleleton`) and `Player` has no body collider at all, so PhysX never separated the two and a
+  guard parked inside the hero while it swung. A trigger is a query volume, not a wall, so
+  "collisions will fix it" was never on the table for this scene. The sheet says it instead: a
+  `when every 0.2 seconds` block gated `me is near player by 60` does `stop moving` + `face player`,
+  and the chase retick carries the same 60 back as `me is not near player by 60`, so the two
+  blocks cannot fight - out of reach it closes in, in reach it plants its feet and keeps turning
+  onto the hero. 60 is chosen against the swing, not by eye: the hitbox sits ~47 cm in front with a
+  40 cm radius, so the damage still reaches a hero standing 60 cm away, and a live `face player`
+  is what keeps the front-mounted box pointed at a circling hero. Giving `Player` a body collider
+  and letting PhysX push would also need the enemy to be a physics body (a `CharacterController` or
+  a dynamic `RigidBody`); as authored both sides are transform movers.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

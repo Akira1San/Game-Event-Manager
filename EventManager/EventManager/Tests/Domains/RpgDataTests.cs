@@ -1110,6 +1110,50 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
             }
     Check(everyGuardGotoFacesForward,
         $"every `goto` in `{guardSheet}.events` says `facing forward`, so the guard's hitbox leads the walk");
+
+    // The chase stops 60 cm short of the hero (RPG_Temp follow-up). Nothing in PhysX keeps the two
+    // apart: every body collider in the scene is a trigger, and `Player` has no body collider at
+    // all, so `goto nearest player` walks to the hero's own pivot and the guard parks inside him.
+    // One block must stop the walk and turn onto the hero, and the chase retick must give up at the
+    // same distance - otherwise the retick re-issues the goto every 0.2 s and shoves him again.
+    bool holdsAtDistance = false, retickStopsShort = false;
+    foreach (EventNode holdEvent in guardProgram.Events)
+    {
+        if (TriggerClassifier.Classify(holdEvent).Kind != TriggerKind.Every)
+            continue;
+        bool holdStops = false, holdFaces = false;
+        double? holdGate = null;
+        foreach (BodyLineNode holdLine in holdEvent.Body)
+        {
+            if (holdLine.IsCondition)
+            {
+                ConditionNode gate = Conditions.Parse(holdLine.Words);
+                if (gate.Kind != ConditionKind.Near ||
+                    !string.Equals(gate.Thing, "Player", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (gate.Negated)
+                {
+                    if (gate.Distance >= 50)
+                        retickStopsShort = true; // the retick's "still too far to hold" gate
+                }
+                else if (gate.Distance > 0)
+                    holdGate = gate.Distance;
+                continue;
+            }
+            if (!(holdLine.Statement is RawActionNode holdRaw))
+                continue;
+            ActionSpec holdSpec = ActionWords.Parse(holdRaw.Words, _ => { });
+            if (holdSpec.Verb == ActionVerb.StopMoving)
+                holdStops = true;
+            if (holdSpec.Verb == ActionVerb.Face &&
+                string.Equals(holdSpec.Thing, "Player", StringComparison.OrdinalIgnoreCase))
+                holdFaces = true;
+        }
+        if (holdStops && holdFaces && holdGate.HasValue)
+            holdsAtDistance = true;
+    }
+    Check(holdsAtDistance && retickStopsShort,
+        $"`{guardSheet}.events` holds 60 cm off the hero (`stop moving` + `face player`) and the chase retick asks the same distance the other way round");
 }
 
 // The drop (RPG_Temp): every enemy sheet places the scene's hidden `Drop_items` group on the corpse,
