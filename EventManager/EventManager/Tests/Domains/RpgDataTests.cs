@@ -1336,10 +1336,15 @@ int hoverBoxAt = heroSceneText.IndexOf("\"Name\": \"HoverBox\"", StringCompariso
 Check(hoverBoxAt >= 0 &&
       heroSceneText.IndexOf("Game.SelectionBoxPanel", hoverBoxAt, StringComparison.Ordinal) > hoverBoxAt,
     "RPG_Temp authors the `HoverBox` panel (control type SelectionBoxPanel) the hover read draws through");
-ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+// The scene's guards are `Orc` and `Sleleton`, and names are exact: a sheet that says `Enemy`
+// matches no actor here, so every line under that word silently did nothing and only the bare
+// `goto there` walk ran — which is what walked the hero onto the guard's own pivot.
+string[] heroGuardNames = { "Orc", "Sleleton" };
+ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage &&
+    heroGuardNames.Any(name => line.Thing == "nearest " + name) && Math.Abs(line.Number - 12) < 1e-9);
 Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
-      boxHit != null && Math.Abs(boxHit.Number - 12) < 1e-9 && boxHit.Type == "steel",
-    "the box is unhidden, lands 12 steel on `nearest Enemy` and is hidden again after the `wait`");
+      boxHit != null && boxHit.Type == "steel",
+    "the box is unhidden, lands 12 steel on a guard the scene really names and is hidden again after the `wait`");
 // The hit and the swing sit in one block under the same two conditions: a plain move
 // click leaves nothing armed, and an armed click that stops short neither hits nor shows the
 // box. `ConditionsBefore` is the gate a line actually sits under — the condition lines above it
@@ -1360,23 +1365,6 @@ List<string> ConditionsBefore(EventNode swingEvent, Func<ActionSpec, bool> match
     }
     return null;
 }
-List<string> hitGates = null;
-List<string> swingGates = null;
-foreach (EventNode swingEvent in rpgHeroProgram.Events)
-{
-    hitGates = hitGates ?? ConditionsBefore(swingEvent, line => line.Verb == ActionVerb.Damage &&
-        line.Thing == "nearest Enemy" && Math.Abs(line.Number - 12) < 1e-9);
-    swingGates = swingGates ?? ConditionsBefore(swingEvent, line => line.Verb == ActionVerb.Show &&
-        line.Thing == "weapon_hitbox");
-}
-Check(hitGates != null && swingGates != null &&
-      hitGates.Any(gate => gate.Contains("SwingWanted", StringComparison.Ordinal)) &&
-      hitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
-    "the hit is gated by the armed click and by reach at once, so only an armed click in reach lands");
-Check(swingGates != null &&
-      swingGates.Any(gate => gate.Contains("SwingWanted", StringComparison.Ordinal)) &&
-      swingGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
-    "the swing shares the hit's gate, so walking to empty floor never flashes the box");
 int boxShownAt = heroSheetText.IndexOf("show weapon_hitbox", StringComparison.Ordinal);
 int boxSoundAt = heroSheetText.IndexOf("play sound \"swing\"", StringComparison.Ordinal);
 int boxWaitAt = heroSheetText.IndexOf("wait 0.2 seconds", StringComparison.Ordinal);
@@ -1384,43 +1372,75 @@ int boxWaitAt = heroSheetText.IndexOf("wait 0.2 seconds", StringComparison.Ordin
 int boxHiddenAt = heroSheetText.LastIndexOf("hide weapon_hitbox", StringComparison.Ordinal);
 Check(boxShownAt >= 0 && boxShownAt < boxSoundAt && boxSoundAt < boxWaitAt && boxWaitAt < boxHiddenAt,
     "one swing reads show -> sound -> hold 0.2 s -> hide, so the box always goes away again");
-// The armed walk must stop short of the guard, not on it: the click point sits on the enemy's own
-// body, and nothing in this scene separates the two capsules (every body collider is a trigger and
-// `Player` has none), so `goto there` put the hero inside the guard — which is also what pitched
-// the guard over when its `face player` tracker turned onto a near-zero heading. One poll follows
-// `nearest Enemy` while out of reach, the other stops at 70 cm and swings there: inside the 140
-// damage reach, outside both bodies. The two use the same distance, so they cannot fight.
-int heroWalkInAt = heroSheetText.IndexOf("goto nearest Enemy", StringComparison.Ordinal);
-int heroHoldAt = heroSheetText.IndexOf("me is near Enemy by 70", StringComparison.Ordinal);
-Check(heroWalkInAt >= 0 && heroHoldAt >= 0 && heroHoldAt < boxShownAt &&
-      heroSheetText.Contains("me is not near Enemy by 70", StringComparison.Ordinal) &&
-      heroSheetText.IndexOf("stop moving", heroHoldAt, StringComparison.Ordinal) > heroHoldAt,
-    "the armed walk follows `nearest Enemy` and stops 70 cm short (`stop moving`) instead of walking into the guard's body");
-// The stop itself is the walk's own end point (`goto nearest Enemy by 70`), not only a poll:
-// the guard closes at 110 cm/s while the hero walks at 100, so a condition checked every 0.1 s
-// can sit 10-20 cm past its gate before it looks — which is the overlap it is meant to prevent.
-ActionSpec heroWalkInSpec = null;
-foreach (EventNode walkInEvent in rpgHeroProgram.Events)
-    foreach (BodyLineNode walkInLine in walkInEvent.Body)
-        if (!walkInLine.IsCondition && walkInLine.Statement is RawActionNode walkInRaw)
-        {
-            ActionSpec walkInSpec = ActionWords.Parse(walkInRaw.Words, _ => { });
-            if (walkInSpec.Verb == ActionVerb.Goto && walkInSpec.Thing == "nearest Enemy")
-                heroWalkInSpec = walkInSpec;
-        }
-Check(heroWalkInSpec != null && heroWalkInSpec.HasStopBy && Math.Abs(heroWalkInSpec.StopBy - 70) < 1e-9,
-    "the armed walk ends 70 cm from the guard because the `goto` says `by 70`, so no poll lag can walk the hero into him");
-// Only a click that actually landed on the enemy arms the swing: the bridge broadcasts
-// `when Enemy is clicked` by actor name, after the key press in the same frame, and every left
-// click clears the arm before it walks.
 string LineText(BodyLineNode line) =>
     string.Join(" ", line.Words.Select(word => word.Text));
-bool enemyClickArms = rpgHeroProgram.Events.Any(heroEvent =>
-    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "Enemy" &&
-    heroEvent.Trigger[1].Text == "is" && heroEvent.Trigger[2].Text == "clicked" &&
-    heroEvent.Body.Any(heroLine => !heroLine.IsCondition && LineText(heroLine) == "set my SwingWanted to 1"));
-Check(enemyClickArms,
-    "a click that landed on the enemy (`when Enemy is clicked`) is what arms the swing");
+// Each guard is handled by name. A click arms the swing, remembers which guard it landed on
+// (`my TargetGuard`, because the later retick and strike blocks cannot see the click's `other`),
+// cancels the bare `goto there` the walking click issued in the same frame, and replaces it with a
+// walk that ends 70 cm out: the click point sits on the guard's own body and nothing in this scene
+// separates the two capsules (every body collider is a trigger). The hold block stops at the same
+// 70 and swings there, and the retick asks the same distance the other way round, so the two polls
+// cannot fight — out of reach he closes in, in reach he plants his feet.
+foreach (string guardName in heroGuardNames)
+{
+    string walkThing = "nearest " + guardName;
+    EventNode guardHoldBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+        heroEvent.Body.Any(heroLine => heroLine.IsCondition &&
+            LineText(heroLine) == $"me is near {guardName} by 70"));
+    List<string> hitGates = guardHoldBlock == null ? null : ConditionsBefore(guardHoldBlock,
+        line => line.Verb == ActionVerb.Damage && line.Thing == walkThing && Math.Abs(line.Number - 12) < 1e-9);
+    List<string> swingGates = guardHoldBlock == null ? null : ConditionsBefore(guardHoldBlock,
+        line => line.Verb == ActionVerb.Show && line.Thing == "weapon_hitbox");
+    Func<List<string>, bool> armedAndInReach = gates => gates != null &&
+        gates.Any(gate => gate.Contains("SwingWanted", StringComparison.Ordinal)) &&
+        gates.Any(gate => gate.Contains("TargetGuard", StringComparison.Ordinal)) &&
+        gates.Any(gate => gate.Contains("near " + guardName + " by 70", StringComparison.Ordinal));
+    Check(armedAndInReach(hitGates),
+        $"the 12 steel on `{walkThing}` is gated by the armed click, the remembered guard and reach at once");
+    Check(armedAndInReach(swingGates),
+        $"the swing's box shares the `{guardName}` hit gate, so walking to empty floor never flashes it");
+
+    EventNode guardClickBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+        heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == guardName &&
+        heroEvent.Trigger[1].Text == "is" && heroEvent.Trigger[2].Text == "clicked");
+    List<string> guardClickLines = guardClickBlock?.Body
+        .Where(heroLine => !heroLine.IsCondition)
+        .Select(LineText)
+        .ToList();
+    Check(guardClickBlock != null &&
+          guardClickBlock.Body.Any(heroLine => heroLine.IsCondition && LineText(heroLine) == "unless Left Shift is held") &&
+          guardClickLines.Contains("set my SwingWanted to 1") &&
+          guardClickLines.Any(text => text.Contains("TargetGuard", StringComparison.Ordinal)) &&
+          guardClickLines.Contains("stop moving") &&
+          guardClickLines.Contains($"goto {walkThing} by 70 facing forward"),
+        $"a click on `{guardName}` arms the swing, cancels the bare click-walk and re-issues it 70 cm short");
+
+    ActionSpec guardWalkInSpec = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Goto &&
+        line.Thing == walkThing);
+    Check(guardWalkInSpec != null && guardWalkInSpec.HasStopBy &&
+          Math.Abs(guardWalkInSpec.StopBy - 70) < 1e-9 && guardWalkInSpec.FaceForward,
+        $"the walk to `{guardName}` ends 70 cm short because the `goto` says `by 70`, so no poll lag can walk the hero into him");
+
+    List<string> guardHoldLines = guardHoldBlock?.Body
+        .Where(heroLine => !heroLine.IsCondition)
+        .Select(LineText)
+        .ToList();
+    Check(guardHoldBlock != null &&
+          guardHoldBlock.Body.Any(heroLine => heroLine.IsCondition &&
+              LineText(heroLine).Contains("TargetGuard", StringComparison.Ordinal)) &&
+          guardHoldLines.Contains("stop moving") &&
+          guardHoldLines.Contains($"look at {walkThing}"),
+        $"`{guardName}` holds 70 cm off: `stop moving` and `look at {walkThing}` run in reach");
+
+    bool guardRetick = rpgHeroProgram.Events.Any(heroEvent =>
+        TriggerClassifier.Classify(heroEvent).Kind == TriggerKind.Every &&
+        heroEvent.Body.Any(heroLine => heroLine.IsCondition &&
+            LineText(heroLine) == $"me is not near {guardName} by 70") &&
+        heroEvent.Body.Any(heroLine => !heroLine.IsCondition &&
+            LineText(heroLine) == $"goto {walkThing} by 70 facing forward"));
+    Check(guardRetick,
+        $"the armed retick walks back to `{guardName}` while out of reach, asking the same 70 the hold asks");
+}
 EventNode heroClickBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
     heroEvent.Trigger.Count == 4 && heroEvent.Trigger[0].Text == "Left" &&
     heroEvent.Trigger[1].Text == "Mouse" && heroEvent.Trigger[3].Text == "pressed");
@@ -1513,12 +1533,11 @@ foreach (EventNode standGatedEvent in rpgHeroProgram.Events)
             standLine.IsCondition && LineText(standLine) == "Left Shift is held"))
         continue;
     standHitGates = standHitGates ?? ConditionsBefore(standGatedEvent,
-        line => line.Verb == ActionVerb.Damage && line.Thing == "nearest Enemy");
+        line => line.Verb == ActionVerb.DamageArea && line.Thing == "weapon_hitbox");
 }
 Check(standHitGates != null &&
-      standHitGates.Any(gate => gate.Contains("Left Shift is held", StringComparison.Ordinal)) &&
-      standHitGates.Any(gate => gate.Contains("near Enemy", StringComparison.Ordinal)),
-    "the stand attack lands only inside the same 140 reach (`me is near Enemy by 140`)");
+      standHitGates.Any(gate => gate.Contains("Left Shift is held", StringComparison.Ordinal)),
+    "the stand attack lands through the front-mounted `weapon_hitbox` — the box is the reach, so it needs no actor name");
 // The swing itself is not gated by reach: the box shows on every shift-click, so a whiff reads as
 // a swing rather than a dead button. A stand attack that never turns would swing at whatever the
 // hero already faced, so the block turns the body onto the clicked point first.
@@ -1533,12 +1552,13 @@ Check(heroStandBlock != null &&
 Check(heroClickBlock != null && heroClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
         LineText(heroLine) == "unless Left Shift is held"),
     "the walking click stands aside while `Left Shift` is held, so one click is either a walk or a swing");
-EventNode heroEnemyClickBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
-    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "Enemy" &&
-    heroEvent.Trigger[2].Text == "clicked");
-Check(heroEnemyClickBlock != null && heroEnemyClickBlock.Body.Any(heroLine => heroLine.IsCondition &&
-        LineText(heroLine) == "unless Left Shift is held"),
-    "a shift-click on the enemy arms no walk, so the stand attack leaves nothing to spend on arrival");
+bool everyGuardClickStandsAside = heroGuardNames.All(guardName =>
+    rpgHeroProgram.Events.Any(heroEvent =>
+        heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == guardName &&
+        heroEvent.Trigger[2].Text == "clicked" &&
+        heroEvent.Body.Any(heroLine => heroLine.IsCondition && LineText(heroLine) == "unless Left Shift is held")));
+Check(everyGuardClickStandsAside,
+    "a shift-click on a guard arms no walk, so the stand attack leaves nothing to spend on arrival");
 
 // ------------------------------------------------------------------
 // Task 37 F14: a rolled item keeps its affixes across a save and a reload

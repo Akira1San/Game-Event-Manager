@@ -1683,6 +1683,11 @@ namespace Game
         {
             if (actor == null)
                 return;
+            // The play-log readout for a world click: this is the exact name a sheet has to write
+            // in `when <name> is clicked`. A click that authors nothing in the sheet shows up here
+            // first, which is how a scene whose actors are `Orc`/`Sleleton` (not the `Enemy` a
+            // sheet was written for) is told apart from a click that never reached the actor.
+            Debug.Log($"Click: {actor.Name} ({kind}).");
             bool doubleClick = RecordClick(actor, kind);
             if (kind == TriggerKind.Clicked)
             {

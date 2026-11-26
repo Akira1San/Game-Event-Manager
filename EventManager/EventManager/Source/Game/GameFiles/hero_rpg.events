@@ -24,22 +24,27 @@
 #   · E           — the F13 steel hit (crit / pierce / leech show on the damage numbers)
 #   · 1 / 2 / 3   — swap what `my Weapon` holds (the melee bundle, Task 9 E1)
 #
-# REACH IS IN SCENE UNITS (centimetres). A `near` condition takes a literal number, and the
-# scene's enemy stands ~305 away, so the swing uses 140 — about a step inside arm's reach. Reach
-# gates the whole swing, which is what keeps a plain move click silent.
-# THE WALK-IN STOPS SHORT. The click point sits on the enemy's own body, so `goto there` walked
-# the hero's capsule onto the guard's pivot: nothing separates the two here (every body collider
-# in the scene is a trigger), and the guard's `face player` then turned onto a near-zero heading
-# and pitched over onto its face. An armed click therefore follows `nearest Enemy` with `by 70`,
-# which ends the walk 70 cm from the guard instead of at his pivot — inside the 140 damage reach,
-# outside both bodies. `by` is the walk's own destination, not a condition checked on a timer, so
-# the two bodies meeting head-on (the guard closes at 110 cm/s, the hero at 100) cannot overshoot
-# it between polls. The 0.1 s poll still stops the walk and spends the arm when the guard walks
-# into that distance; the 0.2 s retick re-issues the walk as he moves.
-# ARRIVING IS NOT ATTACKING. `my SwingWanted` is set only by a click that landed on the enemy:
-# the bridge raises `when Enemy is clicked` by actor name, after the key press in the same frame,
-# and every left click clears the arm first — so clicking the floor walks and stops, while
-# clicking the enemy walks into reach and then swings.
+# REACH IS IN SCENE UNITS (centimetres) and names are exact. The guards in RPG_Temp are `Orc`
+# and `Sleleton`, so every guard line below says one of those two names. The sheet used to say
+# `Enemy`, which matched no actor at all: `when Enemy is clicked` never fired and `nearest Enemy`
+# never resolved, so the arm, the stop-short walk, the reach gate and the damage were all dead
+# lines and only the bare `goto there` of the walking click ran. That is exactly why the hero
+# still walked onto the guard's pivot — the 70 cm clamp was never part of the walk.
+# THE WALK-IN STOPS SHORT. The click point sits on the guard's own body, so `goto there` walks the
+# hero's capsule onto the guard's pivot: nothing separates the two here (every body collider in
+# the scene is a trigger), and the guard's `face player` then turned onto a near-zero heading and
+# pitched over onto its face. A click on a guard therefore `stop moving`s that walk on the same
+# frame and replaces it with `goto nearest <guard> by 70`, which ends 70 cm out instead of at the
+# pivot — inside the front-mounted hitbox's reach, outside both bodies. `by` is the walk's own
+# destination, not a condition checked on a timer, so the two bodies meeting head-on (the guard
+# closes at 110 cm/s, the hero at 100) cannot overshoot it between polls. The 0.1 s poll still
+# stops the walk and spends the arm when the guard walks into that distance; the 0.2 s retick
+# re-issues the walk as he moves.
+# ARRIVING IS NOT ATTACKING. `my SwingWanted` is set only by a click that landed on a guard: the
+# bridge raises `when <guard> is clicked` by actor name, after the key press in the same frame, and
+# every left click clears the arm first — so clicking the floor walks and stops, while clicking a
+# guard walks into reach and then swings. `my TargetGuard` keeps the name the click resolved,
+# because the retick and the strike run in later blocks and cannot read the click's own actor.
 # ATTACKING IN PLACE IS SHIFT. Holding `Left Shift` over a click turns it into a swing from where
 # the hero stands: the block `stop`s (so a walk already under way is cancelled), clears the arm,
 # turns the body onto the clicked point with `look at there` (a swing must not face away from the
@@ -127,32 +132,57 @@ when every 1 seconds
 
 # ---- walk toward the click: `there` is the last point a click hit in the scene ----
 # Walking is all a left click does by itself — unless Shift is held, which is the stand attack
-# below. The arm is cleared first so a click that does not land on the enemy leaves nothing armed
-# — the key signal runs before the click broadcast in the same frame, so the `when Enemy is clicked`
-# block below always has the last word.
+# below. The arm is cleared first so a click that does not land on a guard leaves nothing armed —
+# the key signal runs before the click broadcast in the same frame, so the `when Orc is clicked` /
+# `when Sleleton is clicked` blocks below always have the last word (they also `stop moving` this
+# walk on that same frame).
 # `facing forward` turns the body onto the heading it walks, so the model faces where it goes.
 when Left Mouse is pressed
   unless Left Shift is held
   set my SwingWanted to 0
   goto there facing forward
 
-# ---- the cursor was on the enemy: arm the swing the arrival below spends ----
-# `there` is already the point on the enemy the cursor hit, so the click above walks the hero to
-# it; this only says the walk is an attack run rather than a move order. A shift-click is the
-# stand attack instead, and arming it here would leave a swing waiting for a walk that never comes.
-when Enemy is clicked
+# ---- a click on a guard: arm the swing and walk to that guard, never to the clicked body ----
+# The scene's guards are `Orc` and `Sleleton`, so the words name both: an older `when Enemy is
+# clicked` matched nothing at all (names are exact, and this scene has no actor called `Enemy`),
+# which is why an armed click used to walk the hero onto the guard's own pivot with only the bare
+# `goto there` above running. `stop moving` cancels that walk on the same frame the guard click is
+# broadcast, then `goto nearest <guard> by 70` replaces it with a walk whose end point is 70 cm
+# out. `my TargetGuard` remembers which one, because the retick and the strike below run later and
+# cannot see the click's own `other`. `print` is the play-log readout: it says which correct name
+# the click landed on, so a rename in the scene shows up as a click that prints nothing.
+when Orc is clicked
   unless Left Shift is held
+  set my TargetGuard to "Orc"
   set my SwingWanted to 1
+  stop moving
+  goto nearest Orc by 70 facing forward
+  print "Orc clicked — attack run."
 
-# ---- the armed click walks to the guard, not to the point on its body ----
-# `goto nearest Enemy by 70` (never the clicked surface point) is what the walk follows: the
+when Sleleton is clicked
+  unless Left Shift is held
+  set my TargetGuard to "Sleleton"
+  set my SwingWanted to 1
+  stop moving
+  goto nearest Sleleton by 70 facing forward
+  print "Skeleton clicked — attack run."
+
+# ---- the armed walk walks back in as the guard moves ----
+# `goto nearest <guard> by 70` (never the clicked surface point) is what the walk follows: the
 # `by` ends it 70 cm out, and the retick asks the same 70 the strike block asks the other way
 # round — the guard's own chase shape — so the two polls can never fight: out of reach he closes
 # in, in reach he plants his feet.
 when every 0.2 seconds
   my SwingWanted is 1
-  me is not near Enemy by 70
-  goto nearest Enemy by 70 facing forward
+  my TargetGuard is "Orc"
+  me is not near Orc by 70
+  goto nearest Orc by 70 facing forward
+
+when every 0.2 seconds
+  my SwingWanted is 1
+  my TargetGuard is "Sleleton"
+  me is not near Sleleton by 70
+  goto nearest Sleleton by 70 facing forward
 
 # ---- in reach: stop short, turn onto the guard and spend the arm ----
 # `stop moving` cancels the walk under way, so the hero never reaches the guard's pivot (which is
@@ -161,11 +191,27 @@ when every 0.2 seconds
 # share the whole gate and the `wait` resumes with it, so the box always goes away.
 when every 0.1 seconds
   my SwingWanted is 1
-  me is near Enemy by 70
+  my TargetGuard is "Orc"
+  me is near Orc by 70
   stop moving
-  look at nearest Enemy
-  damage nearest Enemy by 12 steel
+  look at nearest Orc
+  damage nearest Orc by 12 steel
   set my SwingWanted to 0
+  print "Swing at Orc."
+  show weapon_hitbox
+  play sound "swing"
+  wait 0.2 seconds
+  hide weapon_hitbox
+
+when every 0.1 seconds
+  my SwingWanted is 1
+  my TargetGuard is "Sleleton"
+  me is near Sleleton by 70
+  stop moving
+  look at nearest Sleleton
+  damage nearest Sleleton by 12 steel
+  set my SwingWanted to 0
+  print "Swing at Skeleton."
   show weapon_hitbox
   play sound "swing"
   wait 0.2 seconds
@@ -189,19 +235,20 @@ when Left Mouse is pressed
   wait 0.2 seconds
   hide weapon_hitbox
 
-# ---- the stand attack's damage: the same 140 reach the armed walk-in uses ----
+# ---- the stand attack's damage: the front-mounted box is the reach ----
 # Its own block because `if` gates everything under it in the same block: keeping the reach check
 # above would have swallowed `show` and the sound too, and a shift-click out of reach then read
-# as a dead button (box shown, no damage).
+# as a dead button (box shown, no damage). `damage area around weapon_hitbox` needs no actor
+# name at all — the box already sits 60 cm ahead with a 40 cm radius, so it is the reach, and a
+# swing at empty air hits nobody.
 when Left Mouse is pressed
   Left Shift is held
-  me is near Enemy by 140
-  damage nearest Enemy by 12 steel
+  damage area around weapon_hitbox by 12 steel for radius 40
 
 # ---- the sphere is the spell: it leaves the hand and flies where the mouse pointed ----
 # `there` is the click that pressed the button (the same rule as `goto there`), so aiming at the
 # floor throws at the floor. The zero-length tween snaps the sphere back onto the `weapon_spawn`
-# empty every cast, and `damage area around there` burns where it landed, not "nearest Enemy".
+# empty every cast, and `damage area around there` burns where it landed, not at a named guard.
 when Right Mouse is pressed
   unless my Mana is lower than 20
   stop
@@ -238,7 +285,7 @@ when 3 is pressed
   set weapon to "Pistol"
 
 when E is pressed
-  damage Enemy by 20 steel
+  damage area around weapon_hitbox by 20 steel for radius 40
 
 # ---- XP and level: each enemy kill grants XP; level up raises the cap ----
 when EnemyKills changes

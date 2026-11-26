@@ -1257,12 +1257,21 @@ namespace Game
                         // Selected units take their own formation slot around the click
                         // (Task 23 Part C) instead of all walking to one point.
                         Vector3 clickTarget = FormationSlot(context.Runtime, me, clickPos.Value);
+                        // A click is an XZ point, not a height. The ray lands on whatever is under
+                        // the cursor — a guard's chest, a rock's side, or the y = 0 fallback plane
+                        // when the floor's own collider is paper-thin — so taking its Y lifted or
+                        // sank the body (a click on an enemy's torso floated the hero). A ground
+                        // unit keeps its own height and lets the NavMesh waypoints carry the
+                        // floor; a flyer already holds its altitude above. Otherwise `goto there`
+                        // reads the click as a destination in three dimensions, which is not
+                        // what pointing at the ground means.
                         // A flyer takes the straight line and never asks the NavMesh (Task 28 Part B).
                         if (IsFlyingActor(me))
                         {
                             RememberDirectMove(me, clickTarget, gotoSpeed, spec.FaceForward);
                             break;
                         }
+                        clickTarget.Y = me.Position.Y;
                         NavRouteAnswer clickAnswer = QueryNavRoute(me.Position, clickTarget,
                             out Vector3[] clickPath);
                         if (NavRoute.Stops(clickAnswer))

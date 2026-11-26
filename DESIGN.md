@@ -2000,6 +2000,33 @@ window around a broken runtime.
   would have needed the movement rework *and* still not produced a stand-off — it would have
   turned an overlap into a shove.
 
+- **A name the scene does not have is a silent dead line (RPG_Temp, decided):** the hero sheet
+  said `when Enemy is clicked` and `nearest Enemy` while RPG_Temp's guards are named `Orc` and
+  `Sleleton`. Names are matched exactly (`World.NameOf`), so the click trigger never fired, the
+  `nearest` walk and the reach gate resolved nothing, and the only order left was the bare
+  `goto there` of the walking click — which walks to the clicked point on the guard's own body.
+  That is the "the hero still ends up inside the enemy" report that outlived the `by <n>` change:
+  the clamp was never attached to the walk that ran, so nothing was polling or clamping it. The
+  sheet now names both guards (`when Orc is clicked`, `when Sleleton is clicked`, and
+  `goto nearest Orc` / `goto nearest Sleleton` with `by 70`), remembers which one the click landed
+  on in `my TargetGuard` because the later retick and strike blocks cannot see the click's actor,
+  and `stop moving`s the bare click-walk on the same frame before re-issuing the clamped one. The
+  stand attack and the E key now land through `damage area around weapon_hitbox`, so the
+  front-mounted box is the reach and no guard name is needed for the hit at all. The lesson is
+  the sheet-side one: a mistyped actor name is not an error the runtime can report usefully, so
+  an authored name is only as good as the scene's own actors — the play log now prints which name
+  a guard click resolved.
+
+- **A click is a point on the ground, not a height (decided):** `goto there` took the raycast
+  point's Y as the destination, so clicking a guard's torso lifted the hero, and a floor whose
+  paper-thin collider the ray missed fell back to the `y = 0` plane even when the visible floor was
+  elsewhere — the body then walked to that height and read as sinking through the ground. A ground
+  unit now keeps its own Y (`clickTarget.Y = me.Position.Y`) and lets the NavMesh waypoints carry
+  the floor; a flyer already holds its altitude. No physics is involved, and a `RigidBody` would
+  not help a transform walk: the supported way to get gravity and ground contact is a
+  `CharacterController` child plus **Use Physics Movement** on the sheet, which the bridge already
+  drives with collide-and-slide `Move`.
+
 - **A click never picks the body the camera follows:** the 3D pick took the nearest collider hit,
   which was harmless while `Player` had no collider; the moment `RPG_Temp` gave the hero a box
   collider, the body being played stood between the scene camera and everything in front of him,
