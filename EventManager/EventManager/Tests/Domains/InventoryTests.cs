@@ -300,9 +300,8 @@ notNearWorld.SetDistance(notNearGuard, notNearEnemy, 9);
 var notNearEngine = FreshEngine(notNearWorld);
 notNearEngine.AddSheet(notNearGuard,
     parser.Parse("when every 1 seconds\n  me is not near Enemy by 5\n  set AwayCount to AwayCount + 1"));
-// A name only resolves through a sheet (the same rule the positive form follows), so the enemy
-// needs one for the 9 cm tick to be about distance rather than a missing actor.
-notNearEngine.AddSheet(notNearEnemy, parser.Parse("# placeholder\n"));
+// The enemy is a scene actor with no sheet of its own, so the 9 cm tick is about distance rather
+// than a name the condition path cannot see (a guard post is a bare EmptyActor too).
 notNearEngine.Tick(1);
 Check(notNearEngine.Variables.GetGlobal("AwayCount").AsNumber() == 1,
     "`me is not near Enemy by 5` passes at 9 cm");
@@ -323,6 +322,31 @@ ghostEngine.Tick(1);
 Check(ghostEngine.Variables.GetGlobal("DirectAway").AsNumber() == 1 &&
       ghostEngine.Variables.GetGlobal("UnlessAway").AsNumber() == 1,
     "a thing that is not in the scene reads as `not near`, exactly like `unless me is near`");
+
+// A guard post is a bare EmptyActor: no sheet, yet the leash has to measure against it. The
+// condition path used to walk the sheet list only, so the post read as missing and every guard
+// abandoned its chase on the next tick.
+var postWorld = new FakeWorld();
+var postGuard = new FakeActor("Guard");
+var guardPost = new FakeActor("GuardPost");
+postWorld.AddActor(postGuard);
+postWorld.AddActor(guardPost);
+postWorld.SetDistance(postGuard, guardPost, 100);
+var postEngine = FreshEngine(postWorld);
+postEngine.AddSheet(postGuard, parser.Parse("when every 1 seconds\n" +
+    "  me is near GuardPost by 150\n" +
+    "  set AtPost to AtPost + 1\n" +
+    "  me is not near GuardPost by 150\n" +
+    "  set OffPost to OffPost + 1"));
+postEngine.Tick(1);
+Check(postEngine.Variables.GetGlobal("AtPost").AsNumber() == 1 &&
+      postEngine.Variables.GetGlobal("OffPost").AsNumber() == 0,
+    "a post with no sheet of its own is still found: `me is near GuardPost by 150` holds at 100 cm");
+postWorld.SetDistance(postGuard, guardPost, 300);
+postEngine.Tick(2);
+Check(postEngine.Variables.GetGlobal("AtPost").AsNumber() == 1 &&
+      postEngine.Variables.GetGlobal("OffPost").AsNumber() == 1,
+    "...and the negated leash reads true once the guard is 300 cm out");
 
 // Task 21 Part C follow-up: `me is above <thing> by <dist>` is the height question `near` cannot
 // answer (it is X/Z only), so the tall ladder's exits gate on it.

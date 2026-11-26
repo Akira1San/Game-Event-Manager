@@ -59,31 +59,6 @@
 			"CustomTexture": "c54410104ff39427bc11e5bc761d66b0"
 		},
 		{
-			"ID": "9401974249ba96681ff1208928e75541",
-			"TypeName": "FlaxEngine.Camera",
-			"ParentID": "0fd98920433f3636dee8739abd1e8206",
-			"Name": "Camera",
-			"Transform": {
-				"Translation": {
-					"X": 0.0,
-					"Y": 366.5401916503906,
-					"Z": -227.5446014404297
-				},
-				"Orientation": {
-					"X": 0.5,
-					"Y": 0.0,
-					"Z": 0.0,
-					"W": 0.8660253882408142
-				}
-			}
-		},
-		{
-			"ID": "6bd402af41f5aab65a72ae8b66f49a79",
-			"TypeName": "FlaxEngine.AudioListener",
-			"ParentID": "9401974249ba96681ff1208928e75541",
-			"Name": "Audio Listener"
-		},
-		{
 			"ID": "a25c849746f626da53780396015e4eb3",
 			"TypeName": "FlaxEngine.EmptyActor",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -137,6 +112,13 @@
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
 			"Name": "Player",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": -1570.1500244140625
+				}
+			},
 			"Model": "3f82e57744f57c28285150b646ad2198",
 			"Buffer": {
 				"Entries": [
@@ -265,9 +247,9 @@
 					"W": -0.7071068286895752
 				},
 				"Scale": {
-					"X": 10.0,
-					"Y": 10.0,
-					"Z": 10.0
+					"X": 50.0,
+					"Y": 50.0,
+					"Z": 50.0
 				}
 			},
 			"Model": "54a1ff4a42af9f018234f7b39b1366b3",
@@ -316,7 +298,7 @@
 			"ID": "00c266974027fd5ef7d246bd2ab36a09",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
-			"Name": "Enemy",
+			"Name": "Orc",
 			"Transform": {
 				"Translation": {
 					"X": 269.2098693847656,
@@ -341,7 +323,7 @@
 			"TypeName": "Game.EventSheet",
 			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
 			"V": {
-	"EventFile": "enemy_rpg"
+	"EventFile": "orc_rpg"
 }
 		},
 		{
@@ -429,6 +411,194 @@
 	"BackgroundBrush": null,
 	"Enabled": true,
 	"Visible": false,
+	"AutoFocus": false
+}
+		},
+		{
+			"ID": "3f8c2d5a71b94e0d8a6c4b27f0e19d33",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"Name": "PlayerHealthLabel",
+			"Transform": {
+				"Translation": {
+					"X": 20.0,
+					"Y": 36.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+	"Text": "",
+	"CaseOption": 0,
+	"Bold": false,
+	"Italic": false,
+	"TextColor": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"TextColorHighlighted": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"HorizontalAlignment": 1,
+	"VerticalAlignment": 1,
+	"Wrapping": 0,
+	"BaseLinesGapScale": 1.0,
+	"Font": {
+		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+		"Size": 14.0
+	},
+	"Material": null,
+	"Margin": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"ClipText": false,
+	"AutoWidth": false,
+	"AutoHeight": false,
+	"AutoFitText": false,
+	"AutoFitTextRange": {
+		"X": 0.1,
+		"Y": 100.0
+	},
+	"ClipChildren": true,
+	"CullChildren": true,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 20.0,
+		"Right": 220.0,
+		"Top": 36.0,
+		"Bottom": 58.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
+	"AutoFocus": false
+}
+		},
+		{
+			"ID": "b6d904e2c7a14f3b9e58d0a2c4f7618b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"Name": "EnemyHealthLabel",
+			"Transform": {
+				"Translation": {
+					"X": 20.0,
+					"Y": 60.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+	"Text": "",
+	"CaseOption": 0,
+	"Bold": false,
+	"Italic": false,
+	"TextColor": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"TextColorHighlighted": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"HorizontalAlignment": 1,
+	"VerticalAlignment": 1,
+	"Wrapping": 0,
+	"BaseLinesGapScale": 1.0,
+	"Font": {
+		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+		"Size": 14.0
+	},
+	"Material": null,
+	"Margin": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"ClipText": false,
+	"AutoWidth": false,
+	"AutoHeight": false,
+	"AutoFitText": false,
+	"AutoFitTextRange": {
+		"X": 0.1,
+		"Y": 100.0
+	},
+	"ClipChildren": true,
+	"CullChildren": true,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 20.0,
+		"Right": 220.0,
+		"Top": 60.0,
+		"Bottom": 82.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
 	"AutoFocus": false
 }
 		},
@@ -1020,6 +1190,200 @@
 	"Visible": true,
 	"AutoFocus": false
 }
+		},
+		{
+			"ID": "a3b7c1d9e2f4a5b6c7d8e9f0a1b2c3d4",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "97a9a5cf4a5dea1da04da981355e6320",
+			"Name": "LevelLabel",
+			"Transform": {
+				"Translation": {
+					"X": 14.0,
+					"Y": 485.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+	"Text": "",
+	"CaseOption": 0,
+	"Bold": false,
+	"Italic": false,
+	"TextColor": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"TextColorHighlighted": {
+		"R": 1.0,
+		"G": 1.0,
+		"B": 1.0,
+		"A": 1.0
+	},
+	"HorizontalAlignment": 1,
+	"VerticalAlignment": 1,
+	"Wrapping": 0,
+	"BaseLinesGapScale": 1.0,
+	"Font": {
+		"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+		"Size": 9.0
+	},
+	"Material": null,
+	"Margin": {
+		"Left": 0.0,
+		"Right": 0.0,
+		"Top": 0.0,
+		"Bottom": 0.0
+	},
+	"ClipText": false,
+	"AutoWidth": false,
+	"AutoHeight": false,
+	"AutoFitText": false,
+	"AutoFitTextRange": {
+		"X": 0.1,
+		"Y": 100.0
+	},
+	"ClipChildren": true,
+	"CullChildren": true,
+	"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 14.0,
+		"Right": 200.0,
+		"Top": 485.0,
+		"Bottom": 20.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.0
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
+	"AutoFocus": false
+}
+		},
+		{
+			"ID": "7d1aae03492cee95161df5a7f7ec9d3e",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "GuardPost_Orc",
+			"Transform": {
+				"Translation": {
+					"X": 269.2098693847656,
+					"Y": 0.0,
+					"Z": 140.6015625
+				}
+			}
+		},
+		{
+			"ID": "9401974249ba96681ff1208928e75541",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Camera",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 460.0,
+					"Z": -1889.75048828125
+				},
+				"Orientation": {
+					"X": 0.3826834559440613,
+					"Y": 0.0,
+					"Z": 0.0,
+					"W": 0.9238795042037964
+				}
+			}
+		},
+		{
+			"ID": "6bd402af41f5aab65a72ae8b66f49a79",
+			"TypeName": "FlaxEngine.AudioListener",
+			"ParentID": "9401974249ba96681ff1208928e75541",
+			"Name": "Audio Listener"
+		},
+		{
+			"ID": "4e6d3eec4da75c6ccd27428933326318",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Sleleton",
+			"Transform": {
+				"Translation": {
+					"X": -1199.093017578125,
+					"Y": 0.0,
+					"Z": -877.9050903320313
+				}
+			},
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "e448085a4958f904fe3a6db6cd353d42",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "9050990e4519643e303834b0f544c845",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"V": {
+	"EventFile": "skeleton_rpg"
+}
+		},
+		{
+			"ID": "3fbcb73c4ae10b8141c50cb0f32c3b09",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 49.999996185302734,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 50.0,
+				"Y": 99.99999237060547,
+				"Z": 50.0
+			}
+		},
+		{
+			"ID": "963be75b44b67a3ce781b7b36e0fee80",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "GuardPost_skeleton",
+			"Transform": {
+				"Translation": {
+					"X": -1199.093017578125,
+					"Y": 0.0,
+					"Z": -877.9050903320313
+				}
+			}
 		}
 	]
 }

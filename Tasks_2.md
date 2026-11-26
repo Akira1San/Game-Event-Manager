@@ -2323,9 +2323,18 @@ is left is the play-run itself, not the code or the labels.
   `me is idle` on a guard asks about training. Recorded in DESIGN §9.
 - [ ] Orc and Skeleton guard sheets (`orc_rpg.events`, `skeleton_rpg.events`) need editor play-test:
   patrol around GuardPost, chase player on sight, return to post when past leash, attack in reach.
-  The sheets parse (checked in `RpgDataTests`) and now read the leash as
+  The sheets parse (checked in `RpgDataTests`) and read the leash as
   `me is not near GuardPost_* by <n>`; what is left is the run itself — those posts, a sight line
   and a baked NavMesh only exist in the scene.
+  *Fixed from the play log (2026-11-25):* the doubled `[NavBridge] … ARRIVED` lines were the idle
+  block's `goto GuardPost_*` targeting the spot the guard already stood on, which deliberately
+  re-arms the arrival contact (two arrival blocks per sheet, so two lines). The posts were also
+  undetectable to conditions: `FindNamedActor` read only sheeted actors, so `me is near GuardPost`
+  was always false and the leash gave up on the first chase tick; `GuardPost_Orc` had no transform
+  at all, so `goto` walked the orc to the world origin. The posts now sit under their guards, the
+  condition path falls back to scene actors by name, one arrival block only sets `idle`, the roam
+  is a `wander` timer inside a 220/190 leash and the swing is polled. What is still owed is only
+  the editor run: the guards should roam, chase on sight, swing on repeat and walk home.
 - [X] Camera follow verification: `camera follows Player` is authored in hero_rpg.events but not
   yet confirmed working after the player/camera were repositioned in RPG_Temp.scene.
 

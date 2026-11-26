@@ -1190,6 +1190,14 @@ namespace Game
             foreach (var sheet in sheets)
                 if (sheet.ActorName == name)
                     return sheet.Actor;
+            // A waypoint, guard post or arena marker is usually a bare EmptyActor with no sheet of
+            // its own — and it is still a thing the sheet language has to measure against
+            // (`me is near GuardPost by 420`). Triggers already match names against every scene
+            // actor (`PollArrival`), so the condition path reads the same actor list instead of
+            // claiming a post that is right there is missing.
+            foreach (object actor in World.Actors())
+                if (actor != null && World.NameOf(actor) == name)
+                    return actor;
             return null;
         }
 

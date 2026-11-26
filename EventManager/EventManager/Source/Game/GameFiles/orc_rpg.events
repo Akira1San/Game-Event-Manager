@@ -1,8 +1,9 @@
 # ---------------- orc_rpg.events (orc guards GuardPost_Orc territory) ----------------
-# Guard behaviour: idle at the post, chase the player when spotted, and
-# return to GuardPost_Orc if the chase leads too far from the territory.
-# The leash uses `me is near GuardPost_Orc by <n>` as a condition on the
-# chase block, and `me is not near GuardPost_Orc by <n>` to walk back.
+# Guard behaviour: roam around the post, chase the player when spotted, and walk
+# back to GuardPost_Orc once the roam or the chase leaves the territory.
+# The leash reads `me is near GuardPost_Orc by <n>` inside the territory and
+# `me is not near GuardPost_Orc by <n>` once the guard is outside it.
+# The post is a plain EmptyActor (no sheet of its own): `near` finds it by name.
 
 bind EnemyHealthLabel to my Health and my MaxHealth format "Orc: {0}/{1}"
 
@@ -14,15 +15,28 @@ when me appears
   print "Orc on guard at GuardPost_Orc."
   goto GuardPost_Orc speed 90
 
-# Idle patrol around the post
+# Reached the post: stand idle. This block must not `goto` the post again — a goto
+# to the spot the body already stands on re-arms `arrives at` (the bridge clears
+# that contact), so the guard used to arrive again forever and log twice a frame.
 when me arrives at GuardPost_Orc
+  set my mode to "idle"
+  stop moving
+
+# Idle roam: a random heading, inside the post's territory.
+when every 2.5 seconds
   my mode is "idle"
-  wait random 1 to 3 seconds
+  me is near GuardPost_Orc by 220
+  wander speed 45
+
+# The roam drifted out of the territory -> walk it back and start the roam again.
+when every 1 seconds
+  my mode is "idle"
+  me is not near GuardPost_Orc by 220
+  stop moving
   goto GuardPost_Orc speed 90
 
 # Spot player -> chase
 when me sees player by 260
-  my mode is "idle"
   set my mode to "chase"
   goto nearest player speed 110 facing forward
 
@@ -36,20 +50,14 @@ when every 0.2 seconds
 when every 0.2 seconds
   my mode is "chase"
   me is not near GuardPost_Orc by 420
-  stop moving
   set my mode to "return"
   goto GuardPost_Orc speed 90
 
-# Back at post -> back to idle
-when me arrives at GuardPost_Orc
-  my mode is "return"
-  set my mode to "idle"
-  wait 1 seconds
-  goto GuardPost_Orc speed 90
-
-# Attack when in reach
-when me is near player by 1.5
+# Attack while in reach. This is a polled swing, not an enter-edge: an enemy that
+# only swings once on the way in never actually threatens the hero.
+when every 0.8 seconds
   my mode is "chase"
+  me is near player by 1.5
   damage Player by 12 steel
   play sound "swing"
 

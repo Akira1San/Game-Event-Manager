@@ -1654,6 +1654,23 @@ window around a broken runtime.
   `when me is near <thing>` stays an enter-edge trigger, so a sustained leash remains a condition
   under `when every`.
 
+- **A name resolves to a scene actor, sheet or not (RPG_Temp guard fix):** `EventRuntime.FindNamedActor`
+  used to read only the sheet list, so a guard post / waypoint / arena marker — a bare `EmptyActor`
+  with no sheet — read as *missing* to every condition. `me is near GuardPost by 420` was silently
+  false and `me is not near GuardPost by 420` silently true, which turned every guard chase into an
+  instant give-up. It now falls back to `World.Actors()` by name, the same list the `arrives at`
+  trigger already matched against, so a post that is right there is found. Nothing else changed:
+  a sheet still wins the name first, and a name nobody carries still reads as missing.
+
+- **An arrival block must not walk back to the spot it stands on (RPG_Temp guard fix):** a `goto`
+  that targets the actor's own position re-arms the arrival contact on purpose (`FlaxActions`
+  clears it, so a waypoint can be picked again), so `when me arrives at Post` + `goto Post` is an
+  infinite arrival loop — two of them in one sheet was the doubled `[NavBridge] … ARRIVED` log every
+  frame. The idle block now only sets the mode and stops; the roaming is a `when every` timer with
+  `wander`, and a second timer walks the guard home once `me is not near Post` breaks the leash.
+  An attack in reach is likewise polled (`when every 0.8 seconds` + near) rather than an enter-edge,
+  which only ever swings once on the way in.
+
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
   use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it

@@ -1001,6 +1001,28 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     ProgramFile guardProgram = new EventParser().Parse(guardText);
     Check(guardProgram.Events.Count > 0 && guardText.Contains("me is not near GuardPost_", StringComparison.Ordinal),
         $"the guard sheet `{guardSheet}.events` parses and reads its leash as `me is not near GuardPost_`");
+
+    // The idle block used to `goto` the post it was already standing on. The bridge clears the
+    // arrival contact for a goto to the spot the body occupies, so the guard arrived again and
+    // again (two log lines per frame) and never roamed. One arrival block, and it must not walk
+    // back to the post; the roaming happens on a timer with `wander` instead.
+    int arrivalBlocks = 0;
+    bool arrivalWalksBack = false;
+    foreach (EventNode guardEvent in guardProgram.Events)
+    {
+        TriggerDescriptor arrival = TriggerClassifier.Classify(guardEvent);
+        if (arrival.Kind != TriggerKind.Arrives || !arrival.RequireName.StartsWith("GuardPost_", StringComparison.Ordinal))
+            continue;
+        arrivalBlocks++;
+        foreach (BodyLineNode guardLine in guardEvent.Body)
+            if (!guardLine.IsCondition && guardLine.Statement is RawActionNode guardRaw &&
+                ActionWords.Parse(guardRaw.Words, _ => { }).Verb == ActionVerb.Goto)
+                arrivalWalksBack = true;
+    }
+    Check(arrivalBlocks == 1 && !arrivalWalksBack,
+        $"the guard sheet `{guardSheet}.events` arrives once and does not walk back to the post it stands on");
+    Check(guardText.Contains("wander speed", StringComparison.Ordinal),
+        $"`{guardSheet}.events` roams its post with `wander` instead of standing still");
 }
 
 // The play-test props are driven by the hero's own sheet, so the words that show, swing, throw
