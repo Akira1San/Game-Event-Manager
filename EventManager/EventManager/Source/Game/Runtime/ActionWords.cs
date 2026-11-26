@@ -201,6 +201,12 @@ namespace Game
         /// <summary><c>facing forward</c>: turn the body onto the heading it walks. A <c>goto</c>
         /// qualifier, and since the G2 follow-up also a <c>move toward</c> one.</summary>
         public bool FaceForward;
+        /// <summary><c>goto &lt;thing&gt; by &lt;n&gt;</c>: how far short of the target the walk
+        /// stops, in centimetres. Zero when the form was not written, so every existing `goto`
+        /// still walks the whole way to the target's own pivot.</summary>
+        public double StopBy;
+        /// <summary>True when the `goto` carried a <c>by &lt;n&gt;</c> stop distance at all.</summary>
+        public bool HasStopBy;
         public ValueNode AmountNode;
         /// <summary><c>jump again</c> (Task 21 Part A): the airborne gate is bypassed only for this
         /// form, and only while the actor's <c>my Jumps</c> count still has a take-off left.</summary>
@@ -889,24 +895,43 @@ namespace Game
                     {
                         spec.Thing = gotoThing;
                         int afterThing = 1 + gotoUsed;
-                        if (words.Count >= afterThing + 2 && words[afterThing].Text == "speed")
+                        // `speed`, `by` and `facing forward` are one loop, so a sheet may write them
+                        // in any order and `goto Enemy by 70 facing forward speed 40` reads the same
+                        // as today's `goto Enemy speed 40 facing forward`. `by <n>` is the walk's
+                        // own end point — it stops n cm short of the target instead of on its pivot
+                        // — and it is a literal for the same reason `near` takes one: a centimetre
+                        // figure the sheet author chose, not a stat that changes mid-walk.
+                        while (words.Count >= afterThing + 2)
                         {
-                            // `speed 100` or `speed my Speed` — a `my` amount is two tokens.
-                            spec.AmountNode = ValueNodeAt(words, afterThing + 1, out int gotoSpeedUsed);
-                            spec.HasNumber = words[afterThing + 1].Type == TokenType.Number;
-                            if (spec.HasNumber)
-                                spec.Number = words[afterThing + 1].Number;
-                            afterThing += 1 + gotoSpeedUsed;
+                            if (words[afterThing].Text == "speed")
+                            {
+                                // `speed 100` or `speed my Speed` — a `my` amount is two tokens.
+                                spec.AmountNode = ValueNodeAt(words, afterThing + 1, out int gotoSpeedUsed);
+                                spec.HasNumber = words[afterThing + 1].Type == TokenType.Number;
+                                if (spec.HasNumber)
+                                    spec.Number = words[afterThing + 1].Number;
+                                afterThing += 1 + gotoSpeedUsed;
+                                continue;
+                            }
+                            if (words[afterThing].Text == "facing" && words[afterThing + 1].Text == "forward")
+                            {
+                                spec.FaceForward = true;
+                                afterThing += 2;
+                                continue;
+                            }
+                            if (words[afterThing].Text == "by" && words[afterThing + 1].Type == TokenType.Number)
+                            {
+                                spec.StopBy = words[afterThing + 1].Number;
+                                spec.HasStopBy = true;
+                                afterThing += 2;
+                                continue;
+                            }
+                            break;
                         }
-                        else
+                        if (!spec.HasNumber)
                         {
                             spec.Number = 5;
                             spec.HasNumber = true;
-                        }
-                        if (words.Count >= afterThing + 2 && words[afterThing].Text == "facing" && words[afterThing + 1].Text == "forward")
-                        {
-                            spec.FaceForward = true;
-                            afterThing += 2;
                         }
                         return Finish(spec, ActionVerb.Goto, words, afterThing);
                     }

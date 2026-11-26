@@ -1116,7 +1116,7 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     // all, so `goto nearest player` walks to the hero's own pivot and the guard parks inside him.
     // One block must stop the walk and turn onto the hero, and the chase retick must give up at the
     // same distance - otherwise the retick re-issues the goto every 0.2 s and shoves him again.
-    bool holdsAtDistance = false, retickStopsShort = false;
+    bool holdsAtDistance = false, retickStopsShort = false, chaseWalksShort = false;
     foreach (EventNode holdEvent in guardProgram.Events)
     {
         if (TriggerClassifier.Classify(holdEvent).Kind != TriggerKind.Every)
@@ -1148,12 +1148,17 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
             if (holdSpec.Verb == ActionVerb.Face &&
                 string.Equals(holdSpec.Thing, "Player", StringComparison.OrdinalIgnoreCase))
                 holdFaces = true;
+            // The walk itself has to end 60 cm out: a 0.2 s gate only notices the distance after
+            // the fact, and at 90-110 cm/s that lag is 18-22 cm of travel into the hero.
+            if (holdSpec.Verb == ActionVerb.Goto && holdSpec.HasStopBy &&
+                Math.Abs(holdSpec.StopBy - 60) < 1e-9)
+                chaseWalksShort = true;
         }
         if (holdStops && holdFaces && holdGate.HasValue)
             holdsAtDistance = true;
     }
-    Check(holdsAtDistance && retickStopsShort,
-        $"`{guardSheet}.events` holds 60 cm off the hero (`stop moving` + `face player`) and the chase retick asks the same distance the other way round");
+    Check(holdsAtDistance && retickStopsShort && chaseWalksShort,
+        $"`{guardSheet}.events` holds 60 cm off the hero (`stop moving` + `face player`), the chase retick asks the same distance the other way round, and its walk ends there (`goto nearest player by 60`)");
 }
 
 // The drop (RPG_Temp): every enemy sheet places the scene's hidden `Drop_items` group on the corpse,
@@ -1391,6 +1396,20 @@ Check(heroWalkInAt >= 0 && heroHoldAt >= 0 && heroHoldAt < boxShownAt &&
       heroSheetText.Contains("me is not near Enemy by 70", StringComparison.Ordinal) &&
       heroSheetText.IndexOf("stop moving", heroHoldAt, StringComparison.Ordinal) > heroHoldAt,
     "the armed walk follows `nearest Enemy` and stops 70 cm short (`stop moving`) instead of walking into the guard's body");
+// The stop itself is the walk's own end point (`goto nearest Enemy by 70`), not only a poll:
+// the guard closes at 110 cm/s while the hero walks at 100, so a condition checked every 0.1 s
+// can sit 10-20 cm past its gate before it looks — which is the overlap it is meant to prevent.
+ActionSpec heroWalkInSpec = null;
+foreach (EventNode walkInEvent in rpgHeroProgram.Events)
+    foreach (BodyLineNode walkInLine in walkInEvent.Body)
+        if (!walkInLine.IsCondition && walkInLine.Statement is RawActionNode walkInRaw)
+        {
+            ActionSpec walkInSpec = ActionWords.Parse(walkInRaw.Words, _ => { });
+            if (walkInSpec.Verb == ActionVerb.Goto && walkInSpec.Thing == "nearest Enemy")
+                heroWalkInSpec = walkInSpec;
+        }
+Check(heroWalkInSpec != null && heroWalkInSpec.HasStopBy && Math.Abs(heroWalkInSpec.StopBy - 70) < 1e-9,
+    "the armed walk ends 70 cm from the guard because the `goto` says `by 70`, so no poll lag can walk the hero into him");
 // Only a click that actually landed on the enemy arms the swing: the bridge broadcasts
 // `when Enemy is clicked` by actor name, after the key press in the same frame, and every left
 // click clears the arm before it walks.

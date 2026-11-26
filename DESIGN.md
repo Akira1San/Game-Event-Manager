@@ -353,6 +353,7 @@ when Escape is pressed
 | `move toward <thing> speed <n>` | `move toward Player speed 3` | |
 | `turn <dir> degrees <n>` | `turn left degrees 90` | |
 | `goto <thing>` | `goto Player` | navigation: walks there using the baked NavMesh (walls avoided for free); pairs with `arrives at` |
+| `goto <thing> by <n>` | `goto nearest Enemy by 70` | stops `n` cm short of the target instead of on its pivot — the walk's own end point, so nothing can overshoot into the body while it closes; `speed` and `facing forward` still read in any order |
 | `goto there` | `goto there` | point & click: walks to the **last clicked position** (pairs with `when Ground is clicked`) |
 | `camera looks at <thing>` | `camera looks at Chest` | aim the view at any actor |
 | `camera follows <thing>` | `camera follows Player` | follows from where the camera was **placed**: the offset is the camera's position minus the target's, so a camera authored to the side of the player stays to the side and keeps its rotation. It eases into that offset (`CameraFollowDamping`, per second, default 6; 0 snaps), so the view trails a moving subject and settles back when it stops; aiming at something else releases the follow. `camera at` still frames from the `CameraHeight` / `CameraDepth` / `CameraPitch` globals — `CameraDepth = -CameraHeight / tan(CameraPitch)` centres, and `CameraPitch 90` is straight down (TK4) |
@@ -470,6 +471,14 @@ moving` brakes the horizontal velocity; `goto` brakes on arrival.
   landing speed on the tick that reaches a waypoint, so they stop exactly on it instead of
   overshooting (dynamic) or stalling a frame (character). Arrival still brakes/teleports as
   before. `goto <thing> facing forward` turns the nose toward the next waypoint (Task 7 E).
+- `goto <thing> by <n>` ends the walk `n` cm short of the target instead of on its pivot: the
+  destination is clamped along the straight line (`OrderManager.ApproachPoint`) when the move
+  starts, and a stop-short move is a position move rather than a `Target` chase, so nothing
+  re-aims at the pivot mid-walk. The clamp is arithmetic, not a polled condition — a walk that
+  is only stopped by a condition can be 0.1 s past its gate before it looks, which at 100 cm/s
+  is 10 cm into the body it meant to stop beside. The target keeps moving, so the sheet's own
+  retick re-issues the walk; `by` has no meaning for `goto there`, where the click point is
+  already the destination.
 - `face <thing>` stays rotation-only (`LookAt`) and never fights the body's translation.
 
 **Ground, slopes and collisions (Task 12 C):**
@@ -1972,6 +1981,24 @@ window around a broken runtime.
   is what keeps the front-mounted box pointed at a circling hero. Giving `Player` a body collider
   and letting PhysX push would also need the enemy to be a physics body (a `CharacterController` or
   a dynamic `RigidBody`); as authored both sides are transform movers.
+
+- **The stand-off is the walk's end point, not a condition (RPG_Temp, decided):** the 60/70 cm
+  holds were written as `when every 0.1-0.2 seconds` polls around `stop moving`, and a poll only
+  sees the distance *after* the body has already moved through it: a guard chasing at 110 cm/s
+  covers up to 22 cm between two looks, and with the hero walking in at 100 cm/s the two close at
+  210 cm/s, so a guard that was a centimetre outside the gate landed ~20 cm inside it — the hero
+  with a guard through his chest, again. Two things were wrong with that shape and only the first
+  (the missing numbers) had been fixed. The language now says which point the walk ends on:
+  `goto nearest player speed 110 by 60 facing forward` clamps the destination 60 cm short of the
+  pivot, and `goto nearest Enemy by 70 facing forward` does the same for the hero, so the gap is
+  arithmetic and cannot be outrun by a frame. The polls stay because they do the other half —
+  the hero's 0.1 s block is what *spends* the armed swing when the guard walks into range, and the
+  guard's 0.2 s block is what keeps `face player` tracking the hero — but neither one is what
+  keeps the bodies apart any more. A `RigidBody` on either side was considered and rejected: a
+  body only separates what the move obeys, `goto` writes `Position` (or sweeps a
+  `CharacterController` opted in per sheet), and every collider here is a trigger, so physics
+  would have needed the movement rework *and* still not produced a stand-off — it would have
+  turned an overlap into a shove.
 
 - **A click never picks the body the camera follows:** the 3D pick took the nearest collider hit,
   which was harmless while `Player` had no collider; the moment `RPG_Temp` gave the hero a box

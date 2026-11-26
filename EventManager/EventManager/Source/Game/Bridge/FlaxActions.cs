@@ -1245,6 +1245,10 @@ namespace Game
                     if (spec.Thing == "there")
                     {
                         var clickPos = LastClickPosition;
+                        // `by` measures against a body, and the click point is the destination
+                        // itself, so there is nothing to stand off from.
+                        if (spec.HasStopBy)
+                            WarnOnce("\u201Cgoto there by \u2026\u201D has no body to stand off from — the clicked point is the destination, so the `by` is ignored.");
                         if (!clickPos.HasValue)
                         {
                             WarnOnce("\u201Cgoto there\u201D needs a clicked position first — click somewhere in the scene to set it.");
@@ -1299,15 +1303,31 @@ namespace Game
                         WarnOnce($"I couldn't find \u201C{spec.Thing}\u201D to goto it.");
                         break;
                     }
+                    // `goto <thing> by <n>` plants the feet n cm short of the target. The clamp is
+                    // arithmetic on the destination, not a condition the sheet polls: a 0.1 s poll
+                    // at 100 cm/s can sit 10 cm past its gate before it looks, and two bodies
+                    // closing on each other overshoot twice over, which is how the hero ended up
+                    // inside a guard this clause walks to. The target keeps moving, so the sheet's
+                    // own retick still re-issues the walk as it goes.
+                    bool stopsShort = spec.HasStopBy && spec.StopBy > 0;
+                    Vector3 walkPoint = target.Position;
+                    if (stopsShort)
+                    {
+                        OrderManager.ApproachPoint(me.Position.X, me.Position.Z,
+                            target.Position.X, target.Position.Z, spec.StopBy,
+                            out double stopX, out double stopZ);
+                        walkPoint = new Vector3((float)stopX, target.Position.Y, (float)stopZ);
+                    }
                     // An air-versus-air chase meets at the target's height (Task 28 Part B), and
                     // the route is the straight line rather than a NavMesh path.
                     if (IsFlyingActor(me))
                     {
-                        ChaseAltitude(context.Runtime, me, target);
-                        RememberDirectMove(me, target.Position, gotoSpeed, spec.FaceForward);
+                        if (!stopsShort)
+                            ChaseAltitude(context.Runtime, me, target);
+                        RememberDirectMove(me, walkPoint, gotoSpeed, spec.FaceForward);
                         break;
                     }
-                    NavRouteAnswer chaseAnswer = QueryNavRoute(me.Position, target.Position,
+                    NavRouteAnswer chaseAnswer = QueryNavRoute(me.Position, walkPoint,
                         out Vector3[] path);
                     if (NavRoute.Stops(chaseAnswer))
                     {
@@ -1326,12 +1346,16 @@ namespace Game
                         if (StepOntoNavMesh(context, me, gotoSpeed))
                             break;
                         WarnNoNavRoute(me, $"\u201C{target.Name}\u201D");
-                        path = DirectRoute(target.Position);
+                        path = DirectRoute(walkPoint);
                     }
                     Remember(new OngoingMove
                     {
                         Subject = me,
-                        Target = target,
+                        // A stop-short walk ends on a point, not on the body: with `Target` set the
+                        // move would keep re-aiming at the pivot and walk the clamp away.
+                        Target = stopsShort ? null : target,
+                        HasPositionTarget = stopsShort,
+                        PositionTarget = walkPoint,
                         Goto = true,
                         FaceForward = spec.FaceForward,
                         Path = path,

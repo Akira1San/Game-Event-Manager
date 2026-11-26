@@ -1552,6 +1552,24 @@ Check(gotoFacingSpeedSpec.Verb == ActionVerb.Goto && gotoFacingSpeedSpec.Thing =
       gotoFacingSpeedSpec.HasNumber && gotoFacingSpeedSpec.Number == 40 && gotoFacingSpeedSpec.FaceForward,
     "`goto random Waypoint speed 40 facing forward` carries qualifier, speed, and FaceForward");
 
+var gotoBySpec = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
+  goto nearest Enemy by 70 facing forward"), null);
+Check(gotoBySpec.Verb == ActionVerb.Goto && gotoBySpec.Thing == "nearest Enemy" &&
+      gotoBySpec.HasStopBy && gotoBySpec.StopBy == 70 && gotoBySpec.FaceForward &&
+      gotoBySpec.HasNumber && gotoBySpec.Number == 5,
+    "`goto nearest Enemy by 70 facing forward` carries a stop-short distance and still defaults the speed");
+
+var gotoFacingBySpec = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
+  goto Player facing forward speed 40 by 60"), null);
+Check(gotoFacingBySpec.Verb == ActionVerb.Goto && gotoFacingBySpec.StopBy == 60 &&
+      gotoFacingBySpec.HasNumber && gotoFacingBySpec.Number == 40 && gotoFacingBySpec.FaceForward,
+    "the `by` and `facing forward` qualifiers read in either order beside a speed");
+
+var gotoPlainStopBySpec = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
+  goto SpawnPoint"), null);
+Check(!gotoPlainStopBySpec.HasStopBy && gotoPlainStopBySpec.StopBy == 0,
+    "a plain `goto` keeps walking the whole way: no stop distance unless the sheet wrote `by`");
+
 var destroyMe = ActionWords.Parse(RawWords(actionParser, @"when W is pressed
   destroy me"), null);
 Check(destroyMe.Verb == ActionVerb.Destroy && destroyMe.Thing == "me", "`destroy me` parses");

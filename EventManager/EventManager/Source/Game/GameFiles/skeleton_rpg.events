@@ -83,16 +83,20 @@ when every 0.5 seconds
   goto GuardPost_skeleton speed 70 facing forward
 
 # Chase retick: keep chasing while inside the leash (near GuardPost_skeleton) and still out of reach.
+# `by 60` is the walk's own end point, not a gate: the skeleton plants its feet 60 cm from the
+# hero instead of walking onto his pivot. A 0.2 s condition could only notice the distance after
+# the fact — at 90 cm/s that is up to 18 cm of travel between two looks, which used to carry the
+# skeleton's capsule through the hero between one poll and the next.
 when every 0.2 seconds
   my mode is "chase"
   me is near GuardPost_skeleton by 360
   me is not near player by 60
-  goto nearest player speed 90 facing forward
+  goto nearest player speed 90 by 60 facing forward
 
-# In reach -> hold this distance instead of walking into the hero. `goto nearest player` walks
-# to the hero's own pivot, and movement ignores other bodies (every body collider in this scene
-# is a trigger, and Player has no body collider at all), so the guard used to walk its whole
-# capsule into the hero and keep shoving him while it swung. 60 cm keeps the two models apart
+# In reach -> hold this distance instead of walking into the hero. `goto nearest player` on its
+# own walks to the hero's own pivot, and movement ignores other bodies (every body collider in
+# this scene is a trigger), so the guard used to walk its whole capsule into the hero and keep
+# shoving him while it swung — the walk above now ends at the same 60. 60 cm keeps the models apart
 # and still inside the swing: Skeleton_hitbox sits 49 cm ahead with a 40 cm radius, so the damage
 # reaches a hero standing 60 cm away. The chase retick above asks the same distance the other
 # way round, so the two blocks never fight: out of reach the guard closes in, in reach he plants
