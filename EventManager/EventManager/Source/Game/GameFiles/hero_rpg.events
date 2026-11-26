@@ -8,9 +8,9 @@
 # (a sphere). Both hidden actors are shown by the block that uses them and hidden again after a
 # `wait`, so a press shows the swing/cast shape for a beat instead of leaving it in the scene:
 #   · Left Mouse  — walk toward the click (`goto there facing forward`). A click that landed on
-#                   the enemy arms one swing, which the arrival next to it spends: box, sound,
-#                   0.2 s hold, hide, and the damage only inside reach. A walk to empty floor is
-#                   just a walk — no box flashes at every destination
+#                   the enemy follows the enemy instead and stops a step short of it, then swings:
+#                   box, sound, 0.2 s hold, hide, and the damage only inside reach. A walk to
+#                   empty floor is just a walk — no box flashes at every destination
 #   · Shift+Left  — attack on the spot: no walk and no arm — the hero stops, turns onto the
 #                   clicked point (`look at there`) and swings from where he stands, and the
 #                   12 steel still has to be inside the 140 reach
@@ -25,11 +25,13 @@
 #
 # REACH IS IN SCENE UNITS (centimetres). A `near` condition takes a literal number, and the
 # scene's enemy stands ~305 away, so the swing uses 140 — about a step inside arm's reach. Reach
-# gates the whole swing: an armed arrival that stopped short of the enemy neither hits nor shows
-# the box, which is what keeps a plain move click silent.
-# The hit lands on arrival, not on the click: the click itself starts the walk, so a hit written
-# there landed from across the room while the hero was still moving. `when me arrives at there`
-# fires when `goto there` finishes and spends the arm.
+# gates the whole swing, which is what keeps a plain move click silent.
+# THE WALK-IN STOPS SHORT. The click point sits on the enemy's own body, so `goto there` walked
+# the hero's capsule onto the guard's pivot: nothing separates the two here (every body collider
+# in the scene is a trigger and `Player` has no body collider at all), and the guard's `face
+# player` then turned onto a near-zero heading and pitched over onto its face. An armed click
+# therefore follows `nearest Enemy` and a 0.1 s poll stops the hero at 70 cm — inside the 140
+# damage reach, outside both capsules — and that same stopped-and-armed block spends the arm.
 # ARRIVING IS NOT ATTACKING. `my SwingWanted` is set only by a click that landed on the enemy:
 # the bridge raises `when Enemy is clicked` by actor name, after the key press in the same frame,
 # and every left click clears the arm first — so clicking the floor walks and stops, while
@@ -42,10 +44,10 @@
 # read as a condition (`Left Shift is held`), never a remembered flag, so the click and the
 # modifier are always seen in the same frame; the enemy-click block below carries
 # `unless Left Shift is held` too, so one click is either a walk or a swing and a stand attack
-# leaves nothing armed for `when me arrives at there` to spend.
-# ONE arrival block: the arm and the reach stack as one AND, and the box's `show` … `hide` sit
-# under that same gate. A `wait` remembers the gate of its condition block, so a `hide` left
-# outside it would be skipped on resume and the box would stick on screen.
+# leaves nothing armed for the two armed-walk polls to spend.
+# ONE block owns the swing: the arm, the stop and the reach stack as one AND, and the box's
+# `show` … `hide` sit under that same gate. A `wait` remembers the gate of its condition block,
+# so a `hide` left outside it would be skipped on resume and the box would stick on screen.
 #
 # THE CAMERA follows the hero from the shot the scene authored (`camera follows Player`): the
 # offset is the camera's own position minus the hero's, captured when the follow starts, so the
@@ -81,10 +83,17 @@
 # give it an EventSheet whose Event File is `Mana` and the click block in that file fills the bag.
 
 bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"
+# The hero's pool is on screen next to the mana line. The explicit `set text of` in
+# `when me appears` is the first paint: a bind starts from a change baseline, so without it the
+# line would stay blank until the enemy's first poke — a HUD that only appears once you are hurt.
+bind PlayerHealthLabel to my Health and my MaxHealth format "HP: {0}/{1}"
+bind WeaponLabel to my Weapon format "Weapon: {0}"
+bind LevelLabel to my Level and my XP and my MaxXP format "Level: {0}   XP: {1}/{2}"
 
 when me appears
   set my MaxHealth to 120
   set my Health to 120
+  set text of PlayerHealthLabel to "HP: 120/120"
   set my Armor to 2
   set my CritChance to 50
   set my LifeLeech to 30
@@ -92,8 +101,15 @@ when me appears
   set my MaxMana to 100
   set my Mana to 100
   set my SwingWanted to 0
+  set my Level to 1
+  set my XP to 0
+  set my MaxXP to 100
   set weapon to "Sword"
-  camera follows Player
+  set text of WeaponLabel to "Weapon: Sword"
+  set text of LevelLabel to "Level: 1   XP: 0/100"
+  set CameraFollowDamping to 6
+  camera follows me
+  print "Camera follow active"
   hide weapon_hitbox
   hide weapon_spell
   add ManaPotion to my bag
@@ -124,12 +140,25 @@ when Enemy is clicked
   unless Left Shift is held
   set my SwingWanted to 1
 
-# ---- arrived at the clicked spot: an armed enemy click that is in reach ----
-# The arm and the reach stack as one AND. `show` and `hide` share that gate and the `wait` resumes
-# with it, so the box always goes away, and a plain move click never reaches this block armed.
-when me arrives at there
-  if my SwingWanted is 1
-  if me is near Enemy by 140
+# ---- the armed click walks to the guard, not to the point on its body ----
+# `goto nearest Enemy` (never the clicked surface point) is what the walk follows, and the retick
+# asks the same 70 the strike block asks the other way round — the guard's own chase shape — so
+# the two polls can never fight: out of reach he closes in, in reach he plants his feet.
+when every 0.2 seconds
+  my SwingWanted is 1
+  me is not near Enemy by 70
+  goto nearest Enemy facing forward
+
+# ---- in reach: stop short, turn onto the guard and spend the arm ----
+# `stop moving` cancels the walk under way, so the hero never reaches the guard's pivot (which is
+# what used to put one body inside the other and pitched the guard over). The arm is cleared
+# before the `wait`, so the next polls pass the gate and one click is one swing. `show` and `hide`
+# share the whole gate and the `wait` resumes with it, so the box always goes away.
+when every 0.1 seconds
+  my SwingWanted is 1
+  me is near Enemy by 70
+  stop moving
+  look at nearest Enemy
   damage nearest Enemy by 12 steel
   set my SwingWanted to 0
   show weapon_hitbox
@@ -198,6 +227,15 @@ when 3 is pressed
 
 when E is pressed
   damage Enemy by 20 steel
+
+# ---- XP and level: each enemy kill grants XP; level up raises the cap ----
+when EnemyKills changes
+  add 25 to my XP
+  if my XP is higher than my MaxXP
+  set my Level to my Level + 1
+  set my XP to 0
+  set my MaxXP to my MaxXP + 50
+  print "Level up! You are now level {my Level}."
 
 when my Health becomes 0
   print "Hero died — press R."

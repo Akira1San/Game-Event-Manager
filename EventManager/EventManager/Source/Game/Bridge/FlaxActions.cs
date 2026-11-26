@@ -456,7 +456,11 @@ namespace Game
                     continue;
                 }
                 if (move.FaceTarget)
-                    move.Subject.LookAt(move.Target.Position);
+                    // Flattened like `facing forward`: an unflattened LookAt pitches the model hard
+                    // when the target stands at nearly the same spot (a hero inside the body), and
+                    // a near-zero heading flips it onto its face. FaceHeading keeps the yaw and
+                    // leaves the current rotation alone when there is no heading to turn onto.
+                    FaceHeading(move.Subject, move.Target.Position - move.Subject.Position);
                 else if (move.Goto)
                 {
                     if (move.Path == null || move.PathIndex >= move.Path.Length)
@@ -1087,8 +1091,10 @@ namespace Game
                         WarnOnce($"I couldn't find \u201C{spec.Thing}\u201D to look at.");
                         break;
                     }
-                    // Rotation only; a one-shot snap that never touches Position.
-                    me.LookAt(target.Position);
+                    // Rotation only; a one-shot snap that never touches Position. Flattened for
+                    // the same reason as the `face` tracker: a target on the same spot would
+                    // otherwise pitch the body over instead of leaving its yaw alone.
+                    FaceHeading(me, target.Position - me.Position);
                     break;
                 }
                 case ActionVerb.Face:

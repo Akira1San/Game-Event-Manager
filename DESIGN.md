@@ -1858,10 +1858,12 @@ window around a broken runtime.
   no new word. A left click only walks: `goto there facing forward`. Arriving is not attacking —
   the swing is armed by the click that actually landed on the enemy (`when Enemy is clicked`, which
   the bridge broadcasts by actor name), and every left click clears `my SwingWanted` first, so a
-  click on the floor walks and stops with no box flashing. Clicking the enemy walks the hero into
-  the 140 scene centimetres of reach and then one `when me arrives at there` block gates the 12
-  steel hit *and* the box (show, sound, 0.2 s hold, hide) on that arm and the reach together — no
-  hit and no swing when the walk stopped short. Holding `Left Shift` over the same click turns it
+  click on the floor walks and stops with no box flashing. Clicking the enemy follows
+  `nearest Enemy` rather than the point on its body and stops 70 cm short, where one
+  stopped-and-armed block gates the 12 steel hit *and* the box (show, sound, 0.2 s hold, hide):
+  the click point sits on the enemy's own body, nothing in the scene separates the two capsules,
+  and walking onto it put the hero inside the guard. 70 is inside the 140 damage reach and
+  outside both bodies, and the walk retick asks the same distance the other way round. Holding `Left Shift` over the same click turns it
   into the stand attack instead: the block `stop`s a walk already under way, clears the arm,
   turns the body onto the clicked point (`look at there` — the `there` branch of `look at`, so the
   facing follows what the player pointed at rather than where the hero already stood), and swings
@@ -1880,10 +1882,11 @@ window around a broken runtime.
   nothing. The box is a cosmetic `SelectionBoxPanel` actor (`HoverBox`) that answers "not over
   me" to the pointer, and it changes no collider, no click routing and no reach, so a plain or
   shift click on the enemy behaves exactly as it did before the box existed.
-  The hit belongs on the arrival, not the click: the click already starts the walk, so a hit
-  written on it lands from across the room while the hero is still moving. `show` and `hide` stay
-  under the same condition block, because `wait` remembers the gate of the block it sits in and a
-  `hide` under a different gate is skipped on resume (the box stuck on screen). Right click aims
+  The hit belongs on the walk-in reaching its stand-off, not the click: the click already starts
+  the walk, so a hit written on it lands from across the room while the hero is still moving.
+  `show` and `hide` stay under the same condition block, because `wait` remembers the gate of the
+  block it sits in and a `hide` under a different gate is skipped on resume (the box stuck on
+  screen). Right click aims
   and stands still: the button also carries a default move order, so the cast `stop`s the hero
   before it spends — a caster walking at the cursor reads as throwing along its facing. The
   sphere snaps onto the new `weapon_spawn` empty beside the hero, flies to the clicked point
@@ -1969,6 +1972,16 @@ window around a broken runtime.
   is what keeps the front-mounted box pointed at a circling hero. Giving `Player` a body collider
   and letting PhysX push would also need the enemy to be a physics body (a `CharacterController` or
   a dynamic `RigidBody`); as authored both sides are transform movers.
+
+- **`face` and `look at <actor>` turn on the flat heading (the pitch-over bug):** `face` is an
+  ongoing tracker, and it used to call `LookAt(target.Position)` with the raw 3D delta. Two bodies
+  on nearly the same spot give that delta a near-zero horizontal part, so a body turned toward a
+  coincident target pitched down (or flipped) instead of yawing — the guard going onto its face
+  once the hero walked inside it. The `face` tracker and the one-shot `look at <actor>` now both
+  go through the same flattened heading `facing forward` uses (`FlaxActions.FaceHeading`), which
+  keeps the yaw and leaves the current rotation alone when there is no heading to turn onto. The
+  sheet side holds the hero 70 cm off the guard as well: one fix keeps the bodies apart, the other
+  stops a turn toward a coincident target from tipping a body over.
 
 ## 10. The one-paragraph pitch
 

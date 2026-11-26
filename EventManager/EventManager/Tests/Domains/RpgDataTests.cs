@@ -1335,7 +1335,7 @@ ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb
 Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
       boxHit != null && Math.Abs(boxHit.Number - 12) < 1e-9 && boxHit.Type == "steel",
     "the box is unhidden, lands 12 steel on `nearest Enemy` and is hidden again after the `wait`");
-// The hit and the swing sit in one arrival block under the same two conditions: a plain move
+// The hit and the swing sit in one block under the same two conditions: a plain move
 // click leaves nothing armed, and an armed click that stops short neither hits nor shows the
 // box. `ConditionsBefore` is the gate a line actually sits under — the condition lines above it
 // in its own event.
@@ -1379,11 +1379,18 @@ int boxWaitAt = heroSheetText.IndexOf("wait 0.2 seconds", StringComparison.Ordin
 int boxHiddenAt = heroSheetText.LastIndexOf("hide weapon_hitbox", StringComparison.Ordinal);
 Check(boxShownAt >= 0 && boxShownAt < boxSoundAt && boxSoundAt < boxWaitAt && boxWaitAt < boxHiddenAt,
     "one swing reads show -> sound -> hold 0.2 s -> hide, so the box always goes away again");
-// The swing must land on arrival, not on the click: the click already starts the walk, so a hit
-// written there lands from across the room while the hero is still moving.
-int heroArriveAt = heroSheetText.IndexOf("when me arrives at there", StringComparison.Ordinal);
-Check(heroArriveAt >= 0 && heroArriveAt < boxShownAt,
-    "the swing runs on `me arrives at there`, not on the click that starts the walk");
+// The armed walk must stop short of the guard, not on it: the click point sits on the enemy's own
+// body, and nothing in this scene separates the two capsules (every body collider is a trigger and
+// `Player` has none), so `goto there` put the hero inside the guard — which is also what pitched
+// the guard over when its `face player` tracker turned onto a near-zero heading. One poll follows
+// `nearest Enemy` while out of reach, the other stops at 70 cm and swings there: inside the 140
+// damage reach, outside both bodies. The two use the same distance, so they cannot fight.
+int heroWalkInAt = heroSheetText.IndexOf("goto nearest Enemy", StringComparison.Ordinal);
+int heroHoldAt = heroSheetText.IndexOf("me is near Enemy by 70", StringComparison.Ordinal);
+Check(heroWalkInAt >= 0 && heroHoldAt >= 0 && heroHoldAt < boxShownAt &&
+      heroSheetText.Contains("me is not near Enemy by 70", StringComparison.Ordinal) &&
+      heroSheetText.IndexOf("stop moving", heroHoldAt, StringComparison.Ordinal) > heroHoldAt,
+    "the armed walk follows `nearest Enemy` and stops 70 cm short (`stop moving`) instead of walking into the guard's body");
 // Only a click that actually landed on the enemy arms the swing: the bridge broadcasts
 // `when Enemy is clicked` by actor name, after the key press in the same frame, and every left
 // click clears the arm before it walks.
