@@ -59,6 +59,7 @@
   <a href="#cursors">Cursors</a>
   <a href="#animation">Animation</a>
   <a href="#enemies">Enemy types</a>
+  <a href="#rpg">RPG slice</a>
   <a href="#levels">Levels &amp; stats</a>
   <a href="#multiplayer">Two-player</a>
 </nav>
@@ -654,6 +655,247 @@
       (Flax allows several actors with the same name; a spawned copy like <code>Pistolboy 2</code> still matches). A name that is not a
       type warns once and lists the real ones. Types, weapons and every number: <code>EnemyTypes.events</code> and
       <code>WeaponData.events</code>.</p>
+    </div>
+  </section>
+
+  <section id="rpg">
+    <div class="card">
+      <h3>RPG slice: one hero, two guards, a guard post and a drop (RPG_Temp)</h3>
+      <p>A complete, playable slice built from four sheets with nothing shared with the other test scenes:
+      <code>Game_rpg</code> (the scene's global sheet), <code>hero_rpg</code>, the two guard sheets
+      <code>orc_rpg</code> / <code>skeleton_rpg</code>, and the target <code>enemy_rpg</code>. The full files live in
+      <code>Source/Game/GameFiles</code>; what follows is the shape of each, with the numbers the scene actually uses.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Game_rpg.events &mdash; the scene's own global sheet</span><br>
+        <span class="alt"># The scene's EventsManager actor is named `Game_rpg`, so the file is attached by name;</span><br>
+        <span class="alt"># `set game file` then makes it the project-wide global sheet. No title screen here.</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set game file to "Game_rpg"</span><br>
+        &nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        &nbsp;&nbsp;<span class="kw">set EnemyKills to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumbers to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberLabels to "Damage1, Damage2, Damage3, Damage4"</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberLifetime to 0.9</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberRise to 40</span><br>
+        <br>
+        <span class="kw">when R is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">restart scene</span>
+      </div>
+      <p class="alt">The four damage-number labels are ordinary <code>UIControl</code> labels named by the sheet, so the
+      floating hit numbers need no editor wiring beyond their names. <code>EnemyKills</code> is deliberately not called
+      <code>Kills</code> &mdash; a bare <code>Kills</code> reads as the level statistic <code>kills &lt;type&gt;</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>The hero: click to walk, click a guard to attack, Shift to swing in place</h3>
+      <p>A left click walks to the point under the cursor (<code>there</code>). A click that lands on a guard arms a swing
+      and walks to <b>that guard</b>, stopping 70 cm short instead of stepping onto its pivot. Holding
+      <code>Left Shift</code> turns the click into an attack from where the hero stands. Right click spends 20 mana on an
+      aimed spell, <code>Q</code> drinks a potion, <code>E</code> is a free steel hit for reading the stat rules.</p>
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events &mdash; the walking click, and the click that arms an attack</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">goto there facing forward</span><br>
+        <br>
+        <span class="kw">when Orc is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">unless Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">set my TargetGuard to "Orc"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        &nbsp;&nbsp;<span class="kw">goto nearest Orc by 70 facing forward</span><br>
+        <br>
+        <span class="alt"># in reach: plant the feet, turn onto the guard, spend the arm (one click = one swing)</span><br>
+        <span class="kw">when every 0.1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my SwingWanted is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">my TargetGuard is "Orc"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near Orc by 70</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        &nbsp;&nbsp;<span class="kw">look at nearest Orc</span><br>
+        &nbsp;&nbsp;<span class="kw">damage nearest Orc by 12 steel</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_hitbox</span>
+      </div>
+      <p class="alt">Names are exact and scene-specific: the RPG scene's guards are <code>Orc</code> and <code>Sleleton</code>,
+      and the sheet says those names (an older <code>when Enemy is clicked</code> matched no actor at all and silently never
+      fired). <code>by 70</code> on a walk is its end point, not a condition, so two bodies closing on each other cannot
+      overshoot it between polls. <code>weapon_hitbox</code> is the front-mounted trigger the swing actually damages with.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events &mdash; Shift + click attacks on the spot; RMB casts, Q drinks</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">stop</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">look at there</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_hitbox</span><br>
+        <br>
+        <span class="kw">when Right Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my Mana is lower than 20</span><br>
+        &nbsp;&nbsp;<span class="kw">stop</span><br>
+        &nbsp;&nbsp;<span class="kw">add -20 to my Mana</span><br>
+        &nbsp;&nbsp;<span class="kw">tween weapon_spell position to weapon_spawn in 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_spell</span><br>
+        &nbsp;&nbsp;<span class="kw">tween weapon_spell position to there in 0.25</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.35 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">damage area around there by 15 fire for radius 120</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_spell</span><br>
+        <br>
+        <span class="kw">when Q is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">my bag has ManaPotion</span><br>
+        &nbsp;&nbsp;<span class="kw">remove ManaPotion from my bag</span><br>
+        &nbsp;&nbsp;<span class="kw">add 40 to my Mana</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Mana is higher than my MaxMana</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Mana to my MaxMana</span>
+      </div>
+      <p class="alt">The spell is aimed, not homing: it leaves the <code>weapon_spawn</code> empty at the hero's hand and
+      flies to the clicked ground point, so a cast at empty floor spends the mana and burns nobody. The zero-length tween
+      first snaps the sphere back onto the hand, so a second cast never starts from the last landing spot. A cast the pool
+      cannot pay for gets its own block that prints <code>"Not enough mana."</code> rather than looking broken.</p>
+    </div>
+
+    <div class="card">
+      <h3>A guard on its post: roam, sight, hearing, leash, swing, drop</h3>
+      <p>The guard's whole behaviour hangs off one string, <code>my mode</code> (<code>idle</code>, <code>chase</code>,
+      <code>investigate</code>, <code>return</code>), and one leash: <code>me is near GuardPost_Orc by 220</code>. It roams, chases
+      what it sees, investigates what it hears and walks home when either leaves the territory. The post is a plain
+      <code>EmptyActor</code> with no sheet of its own &mdash; <code>near</code> finds it by name.</p>
+      <div class="syntax-box">
+        <span class="alt"># orc_rpg.events &mdash; post it, roam it, chase what it sees</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">debug sight 260 post GuardPost_Orc by 220</span><br>
+        &nbsp;&nbsp;<span class="kw">goto GuardPost_Orc speed 90 facing forward</span><br>
+        <br>
+        <span class="kw">when me arrives at GuardPost_Orc</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        <br>
+        <span class="alt"># a real walk, then a beat of standing watch &mdash; a bare `wander` re-rolls too often</span><br>
+        <span class="kw">when every 6 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near GuardPost_Orc by 220</span><br>
+        &nbsp;&nbsp;<span class="kw">wander speed 45 duration 3</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        <br>
+        <span class="kw">when me sees player by 260</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Orc spots the hero."</span><br>
+        &nbsp;&nbsp;<span class="kw">goto nearest player speed 110 facing forward</span><br>
+        <br>
+        <span class="kw">when me hears "gunshot" by 320</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near GuardPost_Orc by 420</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "investigate"</span><br>
+        &nbsp;&nbsp;<span class="kw">goto other speed 90 facing forward</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">if my mode is "investigate"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span>
+      </div>
+      <p class="alt">A noise only pulls a guard from its own territory (<code>by 420</code>, wider than the leash) and only
+      while it is idle, so hearing never interrupts a sighting. The <code>wait</code> resumes under the gate of its block, and
+      <code>if my mode is "investigate"</code> re-checks the mode at resume time &mdash; a chase or a walk home that started
+      meanwhile is never overwritten. The chase itself holds 60 cm off the hero, so the guard plants its feet and turns
+      instead of shoving its capsule through him.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># orc_rpg.events &mdash; the swing comes from the scene's own hitbox, and the drop is scene props</span><br>
+        <span class="kw">when every 0.8 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near player by 150</span><br>
+        &nbsp;&nbsp;<span class="kw">damage area around Orc_hitbox by 12 steel for radius 40</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">show Orc_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Orc_hitbox</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to EnemyKills</span><br>
+        &nbsp;&nbsp;<span class="kw">tween Drop_items position to me in 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show Drop_items</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Axe</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Gold</span><br>
+        &nbsp;&nbsp;<span class="kw">set my DropRoll to random 1 to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">show Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 2</span><br>
+        &nbsp;&nbsp;<span class="kw">show Axe</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 3</span><br>
+        &nbsp;&nbsp;<span class="kw">show Gold</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+      <p class="alt">Three drop rules to keep: <code>show Drop_items</code> comes <em>before</em> the per-prop
+      <code>hide</code>s (a hidden parent hides its children whatever they say); <code>destroy me</code> is last so every name
+      above it still resolves, and it really deletes the body, where <code>hide me</code> only made it inactive while its sheet
+      kept ticking; and a false <code>if</code> skips the rest of its block, so each next test is re-opened with the always-true
+      <code>if my Health is lower than 1</code>. Without that last line, a roll of 1 or 2 skipped <code>destroy me</code> and the
+      corpse stayed in the map at 0 health.</p>
+    </div>
+
+    <div class="card">
+      <h3>Seeing the guard's brain: the editor-only sight overlay</h3>
+      <p><code>debug sight &lt;radius&gt;</code> is not gameplay &mdash; it draws a cyan ground ring at the sight range and, while
+      the player is inside it, a ray to the nearest player that is green the moment <code>me sees player</code> can fire and
+      red while a wall blocks the cast. <code>post &lt;thing&gt; by &lt;radius&gt;</code> adds an amber ring at the guard's leash, so
+      the post's territory is on screen too.</p>
+      <div class="syntax-box">
+        <span class="alt"># The four shapes; `debug` was already an alias for `print`, so its own shapes are all it claims</span><br>
+        <span class="kw">debug sight 260</span> &nbsp;<span class="alt"># sight ring only</span><br>
+        <span class="kw">debug sight 220 post GuardPost_skeleton by 190</span> &nbsp;<span class="alt"># both rings, ray when in range</span><br>
+        <span class="kw">debug post GuardPost_Orc by 220</span> &nbsp;<span class="alt"># leash ring only</span><br>
+        <span class="kw">debug off</span> &nbsp;<span class="alt"># clear this actor's overlay</span><br>
+        <br>
+        <span class="alt"># `debug &quot;text&quot;` still prints, exactly like `print &quot;text&quot;`</span><br>
+        <span class="kw">debug "still just a print"</span>
+      </div>
+      <p class="alt">The state lives on the runtime and the drawing pass is compiled only in editor configurations, so a game
+      build contains none of it. Two things to know when it seems invisible in Play: Flax's Game view has its own
+      <b>Show Debug Draw</b> toggle (right-click the Game view; off in a fresh layout) and shapes drawn exactly on the floor
+      plane lose to the slab, which is why the rings lift 2 cm and skip the depth test. <code>debug sight</code> logs one line
+      naming that toggle the first time it runs.</p>
+    </div>
+
+    <div class="card">
+      <h3>The target, and the stats the hero's hits meet</h3>
+      <p><code>enemy_rpg</code> is the punching bag that proves the numbers: it carries <code>FireResist 50</code> and
+      <code>AllResist 10</code>, and a slow steel poke so the hero's <code>LifeLeech</code> has health to win back. The hero
+      starts with <code>CritChance 50</code> (a crit doubles the number before resistance), <code>FirePierce 25</code> (25 flat
+      points off fire resist, never off <code>AllResist</code>) and <code>LifeLeech 30</code> (30% of health actually lost comes
+      back).</p>
+      <div class="syntax-box">
+        <span class="alt"># enemy_rpg.events &mdash; health on the HUD, defence, a poke that stops at 0</span><br>
+        <span class="kw">bind EnemyHealthLabel to my Health and my MaxHealth format "Enemy: {0}/{1}"</span><br>
+        <br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my FireResist to 50</span><br>
+        &nbsp;&nbsp;<span class="kw">set my AllResist to 10</span><br>
+        <br>
+        <span class="kw">when every 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my Health is higher than 0</span><br>
+        &nbsp;&nbsp;<span class="kw">damage Player by 6 steel</span>
+      </div>
+      <p class="alt">Binds only start from a change baseline, so each sheet also does one explicit <code>set text of</code> in
+      <code>when me appears</code> &mdash; without it the HUD line would stay blank until the first hit. The always-on
+      <code>every 3 seconds</code> needs the health gate: a timer keeps ticking while the sheet lives, so a dead target with
+      skipped cleanup would otherwise keep poking from an invisible corpse.</p>
     </div>
   </section>
 
