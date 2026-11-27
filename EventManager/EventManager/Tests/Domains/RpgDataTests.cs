@@ -1276,6 +1276,17 @@ Check(fireballText.Contains("when me appears", StringComparison.Ordinal) &&
       fireballText.Contains("my spawnedFrom is \"Fireball\"", StringComparison.Ordinal),
     "`Fireball.events` defaults `my BulletSpeed` and `my TimeLeft` on `me appears` for spawned copies only, so a plain `spawn Fireball` flies while the hidden template stays put");
 
+// The wizard keeps his distance and his cadence: he casts only at a hero inside 1200 cm, the ball
+// leaves 120 cm past the hitbox (a ball born on the hitbox sits inside its own collider, so the
+// first step is blocked and it hangs at the hand), the single-shot clock is 2.5 s, and 200 cm/s
+// keeps one frame's step under the 8 cm clamp on a 30 fps editor run.
+string wizardText = File.ReadAllText("Source/Game/GameFiles/wizard_rpg.events");
+Check(wizardText.Contains("when every 2.5 seconds", StringComparison.Ordinal) &&
+      wizardText.Split("me is near player by 1200").Length - 1 >= 2 &&
+      wizardText.Split("spawn Fireball at Wizard_hitbox offset 120").Length - 1 >= 2 &&
+      fireballText.Contains("set my BulletSpeed to 200", StringComparison.Ordinal),
+    "`wizard_rpg.events` casts only at a hero inside 1200 cm, 2.5 s apart, and spawns each ball 120 cm past the hitbox at 200 cm/s");
+
 // The shared item sheet: one file for the three props, `my name` for the hover read, and a click
 // in reach that takes the item into the bag and hides it again.
 string dropItemText = File.ReadAllText("Source/Game/GameFiles/DropItem.events");

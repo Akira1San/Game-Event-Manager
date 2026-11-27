@@ -1713,6 +1713,21 @@ window around a broken runtime.
   ungated default would launch the hidden template and its own lifetime block would then destroy
   it, leaving nothing for the wizard to clone.
 
+- **A projectile spawned on its own muzzle is born blocked (RPG_Temp wizard fireball, follow-up):**
+  the ball is a 61 cm sphere spawned at `Wizard_hitbox`, whose own `BoxCollider` sits on that same
+  point. `StepBlocked` probes from the actor's collider centre, the fireball's ray therefore started
+  inside the hitbox collider and PhysX answered at distance 0, so every transform step was refused:
+  the ball hung at the hand forever and the wizard added another one each second. Because it never
+  moved, it also never touched a wall, so `when me touches wall` never removed it. `spawn Fireball
+  at Wizard_hitbox offset 120` puts the ball clear of the caster and its hitbox; the clone still
+  inherits the hitbox's world orientation, so it leaves along the wizard's facing after
+  `face player`. Two tuning rules came with it: a boss needs a notice distance like the guards'
+  sight range (`me is near player by 1200`; without one he volleyed at a hero 15 m away), and a
+  projectile's pace must stay under `PhysicsMovement.MaxStepPerTick` / frame time — 300 cm/s is
+  clamped at anything below 37 fps, so the ball defaults to 200 cm/s. The two temporary `[jump]`
+  diagnostics (clamped step, arrival snap) and the per-click `Click: <name>` readout were removed
+  with this pass; they had done their job and were filling the play log.
+
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
   use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it

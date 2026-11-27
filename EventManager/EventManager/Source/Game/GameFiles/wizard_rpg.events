@@ -1,11 +1,15 @@
 # ---------------- wizard_rpg.events (wizard boss: fireballs, guards, death drop) ----------------
 # Arcade wizard boss with HP-triggered phases:
-#   · HP above 50%: single fireball every 1.0 s
+#   · HP above 50%: single fireball every 2.5 s, only while the hero is within 1200 cm
 #   · HP crosses 50%: spawns 3 random enemies at SpawnPoint empties to guard the wizard
-#   · HP crosses 35%: switches to burst mode (3 fireballs in quick succession)
+#   · HP crosses 35%: switches to burst mode (3 fireballs 0.4 s apart)
 #   · Death: drops a random item (Sword / Axe / Gold)
 #
-# Fireballs spawn from Wizard_hitbox (no offset) and fly forward along the wizard's facing.
+# Fireballs spawn from Wizard_hitbox and fly forward along the wizard's facing. The spawn carries
+# `offset 120` on purpose: the ball's own sphere is 61 cm in radius, so a ball spawned at the hitbox
+# itself overlaps the hitbox's collider, and the first transform step is blocked by it (StepBlocked
+# probes from the ball's centre) — it hung at the wizard's hand and never expired, because a ball
+# that never moves never touches a wall either. 120 cm clears the wizard and the hitbox.
 #
 # SETUP (editor):
 #   1. Wizard: StaticModel named "Wizard", EventSheet → wizard_rpg, BoxCollider trigger.
@@ -26,10 +30,14 @@ when me appears
   print "Wizard awake."
 
 # ---- HP above 50%: single fireball, wait, repeat -----------------------------------
-when every 1.0 seconds
+# `me is near player by 1200` is the wizard's notice distance, the same idea as the guards' sight
+# range: he used to cast at a hero halfway across the map, so every second added another ball to
+# the pile at his hand.
+when every 2.5 seconds
   my mode is "single"
+  me is near player by 1200
   face player
-  spawn Fireball at Wizard_hitbox
+  spawn Fireball at Wizard_hitbox offset 120
   play sound "fireball"
 
 # ---- HP crosses 50% → spawn 3 random guards ----------------------------------------
@@ -45,15 +53,16 @@ when my Health is lower than 35
   print "Wizard: burst fire."
 
 # ---- Burst mode: 3 fireballs rapidly, then reset ------------------------------------
-when every 0.2 seconds
+when every 0.4 seconds
   my mode is "burst"
+  me is near player by 1200
   my BurstCount is lower than 3
   face player
-  spawn Fireball at Wizard_hitbox
+  spawn Fireball at Wizard_hitbox offset 120
   add 1 to my BurstCount
   play sound "fireball"
 
-when every 1.0 seconds
+when every 2.0 seconds
   my mode is "burst"
   set my BurstCount to 0
 

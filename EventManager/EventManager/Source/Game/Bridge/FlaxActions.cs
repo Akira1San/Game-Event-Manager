@@ -2434,13 +2434,9 @@ namespace Game
             bool flying = IsFlyingActor(subject);
             if (flying)
                 direction.Y = 0f;
-            double wanted = speed * DeltaTime;
             float step = (float)PhysicsMovement.MoveStep(speed, DeltaTime);
             // A hitched (or paused) frame used to multiply the step by the hitch length, which
-            // reads as a body lurching or jumping through a wall. Log it once per hitch so a jump
-            // in the editor can be traced to a frame spike instead of guessed at.
-            if (Math.Abs(wanted) > PhysicsMovement.MaxStepPerTick && Math.Abs(step) > 0.001f)
-                Debug.Log($"[jump] \"{subject.Name}\" frame step clamped: wanted {wanted:0.###} at {speed:0.###} speed, dt {DeltaTime:0.###} s.");
+            // reads as a body lurching or jumping through a wall; `MoveStep` clamps it instead.
             // A flyer clears terrain, props and buildings alike (Task 28 Part B): it travels the
             // XZ plane at its own height, so nothing under it is a wall and no body mode applies.
             if (flying)
@@ -2970,9 +2966,6 @@ namespace Game
                 destination = move.Target.Position;
             else
                 return;
-            float jump = (destination - move.Subject.Position).Length;
-            if (jump > 2f)
-                Debug.Log($"[jump] \"{move.Subject.Name}\" arrival snapped {jump:0.#} units onto the end of its path.");
             move.Subject.Position = destination;
             // A flying unit keeps its height over the ground it just arrived above, so `goto`
             // walks it along the plane without dropping it to the waypoint's Y (Task 28 Part A).

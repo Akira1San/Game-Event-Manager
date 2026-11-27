@@ -2,12 +2,14 @@
 # Flies forward from the wizard's facing, deals fire damage on touch, dies after
 # its lifetime or on a wall.
 #
-# THE FLIGHT STATS ARE DEFAULTED HERE. The wizard calls a plain `spawn Fireball at Wizard_hitbox`,
+# THE FLIGHT STATS ARE DEFAULTED HERE. The wizard calls `spawn Fireball at Wizard_hitbox offset 120`,
 # and only a weapon's `spawn Bullet` and `cast "<Spell>"` stamp `my BulletSpeed` / `my TimeLeft` on
 # the clone (see `FlaxActions.Spawn` and `CastSpell`) — a plain spawn copies the actor and nothing
 # else. Unstamped, both stats read 0, the `my BulletSpeed is higher than 0` gate below never passes
 # and the ball hangs at the wizard's hand forever. Ask only when the value is missing, so a caller
-# that does stamp them (a spell, a weapon) keeps its own numbers.
+# that does stamp them (a spell, a weapon) keeps its own numbers. 200 cm/s, not 300: one tick's
+# step is capped at `PhysicsMovement.MaxStepPerTick` (8 cm), which a 300 cm/s ball reaches below
+# 37 fps — a 30 fps editor play clamped (and logged) every single step. 200 holds down to 25 fps.
 #
 # The `my spawnedFrom` gate is what keeps the template: an EventSheet attaches even on an inactive
 # actor and `me appears` runs at scene start, so an ungated default would launch the hidden
@@ -17,7 +19,7 @@
 when me appears
   my spawnedFrom is "Fireball"
   my BulletSpeed is lower than 1
-  set my BulletSpeed to 300
+  set my BulletSpeed to 200
 
 when me appears
   my spawnedFrom is "Fireball"
@@ -25,10 +27,12 @@ when me appears
   set my TimeLeft to 3
 
 when every 0 seconds
+  my spawnedFrom is "Fireball"
   my BulletSpeed is higher than 0
   move forward speed my BulletSpeed
 
 when every 0.25 seconds
+  my spawnedFrom is "Fireball"
   my BulletSpeed is higher than 0
   add -0.25 to my TimeLeft
   if my TimeLeft is lower than 0
@@ -39,4 +43,5 @@ when me touches player
   destroy me
 
 when me touches wall
+  my spawnedFrom is "Fireball"
   destroy me
