@@ -1479,6 +1479,9 @@ namespace Game
                 case ActionVerb.SpendSkillPoint:
                     SpendSkillPoint(context, spec);
                     break;
+                case ActionVerb.ResetSkills:
+                    ResetSkills(context);
+                    break;
                 case ActionVerb.PlaceBuilding:
                     Place(context, spec);
                     break;
@@ -3849,6 +3852,26 @@ namespace Game
                 Kind = TriggerKind.SkillLearned,
                 Name = string.IsNullOrEmpty(skill) ? spec.Thing : skill,
             });
+        }
+
+        /// <summary>
+        /// <c>reset skills</c> (Task 54 Part D): refund every point the actor spent on the tree,
+        /// clear its levels and take back exactly the stat adds and buffs those levels recorded,
+        /// then raise `when skills reset` once on the actor's sheet.
+        /// </summary>
+        private static void ResetSkills(EventContext context)
+        {
+            var me = context.Me as Actor;
+            if (me == null)
+            {
+                WarnOnce("\u201Creset skills\u201D needs to run on an actor's sheet — the global Game sheet has no skill tree.");
+                return;
+            }
+            EventVariables variables = context.Runtime != null ? context.Runtime.Variables : null;
+            SkillTree.Reset(variables, context.Runtime?.Buffs, context.Runtime?.Skills, me);
+            // One edge per reset, even when there was nothing to give back: a HUD repaints on
+            // the action the player took, not only when the tree happened to be non-empty.
+            context.Runtime?.RaisePush(me, new PushSignal { Kind = TriggerKind.SkillsReset });
         }
 
         /// <summary>

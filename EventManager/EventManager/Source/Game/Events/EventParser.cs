@@ -79,6 +79,9 @@ namespace Game
             // `when my cast fails "<name>"` is the caster-only form of the same refusal (Task 37
             // F7); one registry row names both.
             shapes.Add(SplitShape("when my cast fails \"<name>\""));
+            // `when my skills reset` is the actor's own tree, the same edge as the bare form
+            // (Task 54 Part D); one registry row names both.
+            shapes.Add(SplitShape("when my skills reset"));
             return shapes.ToArray();
         }
 

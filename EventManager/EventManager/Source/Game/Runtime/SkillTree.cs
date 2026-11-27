@@ -127,6 +127,41 @@ namespace Game
             return SkillSpendResult.Success;
         }
 
+        /// <summary>
+        /// <c>reset skills</c> (Task 54 Part D): gives back one point per level this actor bought,
+        /// clears every learned level and takes back exactly what those levels recorded — the
+        /// <c>Stat</c> adds and the permanent <c>Buff</c>. A skill never learned contributes
+        /// nothing, so a hero that has spent no points keeps the pool it was given. Returns the
+        /// number of points refunded.
+        /// </summary>
+        public static int Reset(EventVariables variables, Buffs buffs, SkillEffects effects, object actor)
+        {
+            if (variables == null || actor == null)
+                return 0;
+
+            int refunded = 0;
+            foreach (string skill in SkillData.KnownSkills(variables))
+            {
+                if (!SkillData.TryGet(variables, skill, out SkillStats stats))
+                    continue;
+                int level = (int)variables.GetLocal(actor, LevelVariable(stats.Name)).AsNumber();
+                if (level <= 0)
+                    continue;
+                // One point bought each level, so one point comes back for each (Spend deducts
+                // the same one per level, whatever the node's Cost asked for up front).
+                refunded += level;
+                variables.RemoveLocal(actor, LevelVariable(stats.Name));
+            }
+
+            // The buff/stat records are the receipt for the adds, so a hand-set level gives its
+            // point back but never invents a stat to subtract.
+            effects?.RemoveAll(variables, buffs, actor);
+
+            if (refunded > 0)
+                AwardPoints(variables, actor, refunded);
+            return refunded;
+        }
+
         /// <summary>This actor's current level in the named skill (0 when unknown or unlearned).</summary>
         public static int ReadLevel(EventVariables variables, object actor, string skillName)
         {

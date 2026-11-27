@@ -2172,6 +2172,23 @@ window around a broken runtime.
   announces the level-up. Entirely events-only — no new C# word, no `XP-threshold helper`. Enemy
   sheets add `1 to EnemyKills` on death, and `EnemyKills` starts at 0 in `Game_rpg.events`.
 
+- **A skill tree is data, and every learned level leaves a receipt (Task 54 Parts B–D):** the
+  tree is rows in `SkillData.events` (`Cost`, `MaxLevel`, `Prereq`/`PrereqLevel`, `Buff`,
+  `BuffAmount`, `Stat`, `Spell`), so a game adds a branch by adding rows and never writes C#.
+  `spend skill point on "<skill>"` gates on `my skill points`, the node's `Cost` as a threshold,
+  its level cap and its prerequisite, deducts one point, raises `my "<skill>" level` and applies
+  the node; a refusal is silent so the sheet can gate first. `Runtime/SkillEffects.cs` records
+  what each level did, keyed by `(actor, skill, level)`: a `Stat` add of one per level, a buff with
+  no clock (`BuffInstance.Permanent`, infinite remaining, so only `remove buff` or a reset ends
+  it), and a `Spell` unlock that writes nothing at all — `SkillTree.IsSpellUnlocked` reads the
+  level, so `cast` refuses the spell until the node is learned and a reset relocks it for free.
+  `reset skills` refunds one point per level bought, clears every level, reverts exactly the
+  recorded adds and buffs, and raises `when skills reset` once on that actor's sheet, after the
+  levels are gone. Two boundaries: a level a sheet sets by hand is refunded like a bought one
+  (the refund counts levels) but reverts no stat, because only a learn leaves a record; and the
+  one-point-per-level rule is the game's, so a dearer node raises `Cost` (a requirement) without
+  changing what each level costs.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

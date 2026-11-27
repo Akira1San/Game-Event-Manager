@@ -2393,5 +2393,85 @@ Check(SkillTree.IsSpellUnlocked(spellVars, spellActor, "Fireball"),
 
 SpellData.LoadData(null);
 
+// ------------------------------------------------------------------
+// Task 54 Part D: reset skills — refund the points, take back the effects.
+// ------------------------------------------------------------------
+
+var resetParser = new EventParser();
+SkillData.LoadData(resetParser.Parse(@"when game starts
+  set PyromancyCost to 1
+  set PyromancyMaxLevel to 3
+  set PyromancyStat to ""FireDamage""
+
+  set EmberCost to 1
+  set EmberMaxLevel to 2
+  set EmberBuff to ""burn""
+
+  set FireballCost to 1
+  set FireballMaxLevel to 1
+  set FireballPrereq to ""Pyromancy""
+  set FireballPrereqLevel to 2
+  set FireballSpell to ""Fireball""
+"));
+
+var resetVars = new EventVariables();
+object resetActor = new object();
+var resetBuffs = new Buffs();
+var resetEffects = new SkillEffects();
+SkillTree.AwardPoints(resetVars, resetActor, 4);
+Check(SkillTree.Learn(resetVars, resetBuffs, resetEffects, resetActor, "Pyromancy") == SkillSpendResult.Success &&
+      SkillTree.Learn(resetVars, resetBuffs, resetEffects, resetActor, "Pyromancy") == SkillSpendResult.Success &&
+      SkillTree.Learn(resetVars, resetBuffs, resetEffects, resetActor, "Fireball") == SkillSpendResult.Success &&
+      SkillTree.Learn(resetVars, resetBuffs, resetEffects, resetActor, "Ember") == SkillSpendResult.Success,
+    "two Pyromancy levels, Fireball and Ember are bought with four points");
+Check(SkillTree.ReadPoints(resetVars, resetActor) == 0 &&
+      SkillTree.ReadLevel(resetVars, resetActor, "Pyromancy") == 2 &&
+      SkillTree.ReadLevel(resetVars, resetActor, "Fireball") == 1 &&
+      SkillTree.ReadLevel(resetVars, resetActor, "Ember") == 1,
+    "the spend left no points and the levels read back");
+Check(Math.Abs(resetVars.GetLocal(resetActor, "FireDamage").AsNumber() - 2) < 1e-9 &&
+      resetBuffs.IsActive(resetActor, "burn") &&
+      SkillTree.IsSpellUnlocked(resetVars, resetActor, "Fireball"),
+    "the learned nodes left their stat, buff and spell unlock in place");
+
+Check(SkillTree.Reset(resetVars, resetBuffs, resetEffects, resetActor) == 4,
+    "reset refunds one point per level learned");
+Check(SkillTree.ReadPoints(resetVars, resetActor) == 4,
+    "`my skill points` is back to what it was before any spend");
+Check(SkillTree.ReadLevel(resetVars, resetActor, "Pyromancy") == 0 &&
+      SkillTree.ReadLevel(resetVars, resetActor, "Fireball") == 0 &&
+      SkillTree.ReadLevel(resetVars, resetActor, "Ember") == 0,
+    "reset clears every learned level");
+Check(Math.Abs(resetVars.GetLocal(resetActor, "FireDamage").AsNumber()) < 1e-9 &&
+      !resetBuffs.IsActive(resetActor, "burn") &&
+      resetEffects.Applied.Count == 0,
+    "reset takes back exactly the stat adds and ends the recorded buffs");
+Check(!SkillTree.IsSpellUnlocked(resetVars, resetActor, "Fireball"),
+    "a spell the reset tree no longer reaches locks again");
+
+Check(SkillTree.Reset(resetVars, resetBuffs, resetEffects, resetActor) == 0 &&
+      SkillTree.ReadPoints(resetVars, resetActor) == 4,
+    "a second reset has nothing to give back and mints no points");
+
+var neverResetVars = new EventVariables();
+object neverResetActor = new object();
+SkillTree.AwardPoints(neverResetVars, neverResetActor, 2);
+Check(SkillTree.Reset(neverResetVars, new Buffs(), new SkillEffects(), neverResetActor) == 0 &&
+      SkillTree.ReadPoints(neverResetVars, neverResetActor) == 2,
+    "a skill never learned contributes nothing to reset");
+
+// Parse + trigger edges: `reset skills` is one action, `when skills reset` one trigger.
+var resetSpec = ActionWords.Parse(
+    resetParser.Parse("when me appears\n  reset skills\n").Events[0].Body[0].Words, _ => { });
+Check(resetSpec.Verb == ActionVerb.ResetSkills,
+    "`reset skills` parses to ResetSkills (and is not read as `restart scene`)");
+Check(TriggerClassifier.Classify(resetParser.Parse("when skills reset\n  print \"audit\"\n").Events[0]).Kind ==
+      TriggerKind.SkillsReset,
+    "`when skills reset` classifies to SkillsReset");
+Check(TriggerClassifier.Classify(resetParser.Parse("when my skills reset\n  print \"audit\"\n").Events[0]).Kind ==
+      TriggerKind.SkillsReset,
+    "`when my skills reset` reads the same");
+SkillData.LoadData(null);
+
     }
 }

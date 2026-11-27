@@ -46,6 +46,9 @@ namespace Game
         /// <summary><c>when skill learned "&lt;skill&gt;"</c> (Task 54 Part B) — fires once per level
         /// gained, on the actor that just spent the point.</summary>
         SkillLearned,
+        /// <summary><c>when skills reset</c> (Task 54 Part D) — fires once when <c>reset skills</c>
+        /// runs on the actor's sheet, after its levels are gone.</summary>
+        SkillsReset,
         Equipped,
         Unequipped,
         Dropped,
@@ -265,6 +268,14 @@ namespace Game
                     Kind = TriggerKind.SkillLearned,
                     RequireName = trigger[2].Text,
                 };
+            // `when skills reset` (Task 54 Part D) — one edge per `reset skills`, on the actor
+            // whose tree was just cleared, so a HUD repaints instead of polling every level.
+            {
+                int resetAt = words.Length > 0 && words[0] == "my" ? 1 : 0;
+                if (words.Length == resetAt + 2 && words[resetAt] == "skills" &&
+                    words[resetAt + 1] == "reset")
+                    return new TriggerDescriptor { Kind = TriggerKind.SkillsReset };
+            }
             // `when cast fails "Fireball"` / `when my cast fails "Fireball"` (Task 37 F7) — the
             // caster's own sheet hears a `cast` the engine refused. Sits before the generic shapes
             // so `cast` is never read as a variable name. An `and` clause after the spell name

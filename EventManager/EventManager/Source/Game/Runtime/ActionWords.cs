@@ -59,6 +59,9 @@ namespace Game
         /// (Task 54 Part B), gated on <c>my skill points</c>, the skill's cost, level cap and
         /// prerequisite.</summary>
         SpendSkillPoint,
+        /// <summary><c>reset skills</c> — give back every point spent on the tree and take back
+        /// every learned node's effect (Task 54 Part D).</summary>
+        ResetSkills,
         PlaySound,
         StopSound,
         /// <summary><c>play music "&lt;name&gt;"</c> (Task 31).</summary>
@@ -1913,6 +1916,10 @@ namespace Game
                 spec.Thing = words[1].Text;
                 return Finish(spec, words[0].Text == "hide" ? ActionVerb.Hide : ActionVerb.Show, words, 2);
             }
+            // `reset skills` (Task 54 Part D): the whole tree for one actor, not one node — and
+            // not `reset scene`, which is its own verb.
+            if (words.Count == 2 && words[0].Text == "reset" && words[1].Text == "skills")
+                return Finish(spec, ActionVerb.ResetSkills, words, 2);
             if (words.Count >= 2 && words[0].Text == "restart" && words[1].Text == "scene")
                 return Finish(spec, ActionVerb.RestartScene, words, 2);
             if (words.Count >= 3 && words[0].Text == "load" && words[1].Text == "scene" && words[2].Type == TokenType.Str)

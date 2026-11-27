@@ -3859,7 +3859,7 @@ applies the node's effect. `reset skills` refunds every spent point and removes 
   permanent stat `add <BuffAmount> to my <Stat>`), or unlock `my "<Spell>"` for `cast`. The effect
   is recorded per `(actor, skill, level)` so `reset skills` subtracts exactly what was added — no
   drift, no double-stack.
-- [ ] **Part D — Reset skills.** `reset skills` refunds all points into `my skill points`, removes
+- [x] **Part D — Reset skills.** `reset skills` refunds all points into `my skill points`, removes
   every learned skill's effects (exactly the recorded amounts), clears every `my "<skill>" level`,
   and fires `when skills reset` once. A skill never learned contributes nothing.
 - [ ] **Part E — Example + tests.** `GameFiles/SkillTree.events` is a shipped tree (fire / ice /
