@@ -4,6 +4,12 @@
 # The leash reads `me is near GuardPost_skeleton by <n>` inside the territory and
 # `me is not near GuardPost_skeleton by <n>` once the guard is outside it.
 # The post is a plain EmptyActor (no sheet of its own): `near` finds it by name.
+#
+# `debug sight 220 post GuardPost_skeleton by 190` is the editor-play overlay, not gameplay: a
+# cyan ring at the sight range, a ray to the hero that turns green the moment `me sees player`
+# can fire (red while a wall blocks it), and an amber ring at the post's own leash. It is compiled
+# and drawn only by the editor, so a game build ignores it; `debug off` clears it, and the
+# numbers are the ones this sheet actually uses (sight 220, leash 190).
 
 bind EnemyHealthLabel to my Health and my MaxHealth format "Skeleton: {0}/{1}"
 
@@ -13,6 +19,7 @@ when me appears
   set my mode to "idle"
   set text of EnemyHealthLabel to "Skeleton: 80/80"
   print "Skeleton on guard at GuardPost_skeleton."
+  debug sight 220 post GuardPost_skeleton by 190
   goto GuardPost_skeleton speed 70 facing forward
 
 # Reached the post: stand idle. This block must not `goto` the post again — a goto

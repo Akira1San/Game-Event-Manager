@@ -719,7 +719,14 @@ namespace Game
             // new heading when the leg's ticks run out.
             var wanderRuntime = EventsManager.Instance?.Runtime;
             if (wanderRuntime != null)
+            {
                 StepWanderers(wanderRuntime);
+#if FLAX_EDITOR
+                // `debug sight ...`: the editor-play overlay, drawn after the tick so it sits on
+                // this frame's positions. Nothing is compiled into a game build.
+                DrawSightDebug(wanderRuntime);
+#endif
+            }
 
             // Every camera rig target is read from this runtime's own camera state. A subject
             // that left the scene drops out of its own slot, so losing the followed actor does not
@@ -1010,6 +1017,26 @@ namespace Game
                     context.Runtime.Wander.Start(me, ResolveNumber(context, spec), spec.Duration);
                     break;
                 }
+                case ActionVerb.DebugSight:
+                {
+                    var me = context.Me as Actor;
+                    if (me == null)
+                    {
+                        WarnOnce("\u201Cdebug\u201D needs to run on an actor's sheet \u2014 the global Game sheet has no body to draw around.");
+                        break;
+                    }
+                    // The post is resolved now, not at draw time, so the ring follows the actor the
+                    // sheet named even if a second one with that name appears later.
+                    Actor post = spec.HasPostRadius ? ResolveThing(context, spec.Thing) as Actor : null;
+                    if (spec.HasPostRadius && post == null)
+                        WarnOnce($"I couldn't find \u201C{spec.Thing}\u201D for the debug post ring.");
+                    context.Runtime.Sight.Set(me, spec.HasSightRadius ? spec.Number : 0, post,
+                        spec.HasPostRadius ? spec.PostRadius : 0);
+                    break;
+                }
+                case ActionVerb.DebugOff:
+                    context.Runtime.Sight.Clear(context.Me);
+                    break;
                 case ActionVerb.Still:
                 {
                     var me = context.Me as Actor;
@@ -2195,6 +2222,78 @@ namespace Game
             }
             return false;
         }
+
+#if FLAX_EDITOR
+        /// <summary>The eye height the sight ray is drawn from. Mirrors the constant
+        /// <see cref="FlaxWorld"/> casts its own sight line from, so the drawn ray ends where the
+        /// physics answer comes from (chest height, not the actor's feet).</summary>
+        private const float SightRayEyeHeight = 50f;
+
+        /// <summary>Segments in a drawn ground ring; 48 is smooth at a 1200 cm sight range.</summary>
+        private const int SightRingSegments = 48;
+
+        /// <summary>
+        /// The editor-play sight overlay behind the <c>debug</c> words, drawn from what the sheets
+        /// asked for (<see cref="SightDebug"/>):
+        ///   · a cyan ground ring at the actor's sight radius;
+        ///   · a ray to the nearest player, green while the line of sight is clear (the moment
+        ///     <c>me sees player</c> can fire) and red while something blocks it — that pair is the
+        ///     whole question "does the enemy see me?" in one picture;
+        ///   · an amber ring around the guard post at its leash radius.
+        /// Only the editor compiles this (<c>FLAX_EDITOR</c>) and Flax's <c>DebugDraw</c> only renders
+        /// while playing, so nothing here reaches a shipped game. It draws after the tick, on this
+        /// frame's positions, and forgets actors that left the scene.
+        /// </summary>
+        private static void DrawSightDebug(EventRuntime runtime)
+        {
+            List<object> actors = runtime.Sight.ActiveActors();
+            if (actors.Count == 0)
+                return;
+            foreach (object key in actors)
+            {
+                var actor = key as Actor;
+                if (actor == null || actor.Scene == null)
+                {
+                    runtime.Sight.Clear(key);
+                    continue;
+                }
+                if (!runtime.Sight.TryGet(actor, out SightDebug.Overlay overlay))
+                    continue;
+                if (overlay.ShowsSight)
+                {
+                    DrawGroundRing(actor.Position, (float)overlay.SightRadius, new Color(0.25f, 0.85f, 1f));
+                    var player = runtime.NearestPlayer(actor) as Actor;
+                    if (player != null && player.Scene != null)
+                    {
+                        Vector3 eye = actor.Position + new Vector3(0f, SightRayEyeHeight, 0f);
+                        Vector3 target = player.Position + new Vector3(0f, SightRayEyeHeight, 0f);
+                        bool clear = runtime.World != null && runtime.World.HasLineOfSight(actor, player);
+                        DebugDraw.DrawLine(eye, target,
+                            clear ? new Color(0.2f, 1f, 0.3f) : new Color(1f, 0.25f, 0.2f));
+                    }
+                }
+                if (overlay.ShowsPost && overlay.Post is Actor post && post.Scene != null)
+                    DrawGroundRing(post.Position, (float)overlay.PostRadius, new Color(1f, 0.8f, 0.2f));
+            }
+        }
+
+        /// <summary>A ring on the ground plane, so a sight or leash radius reads as a circle in the
+        /// top-down view instead of a sphere hanging in the air.</summary>
+        private static void DrawGroundRing(Vector3 centre, float radius, Color color)
+        {
+            if (radius <= 0f)
+                return;
+            Vector3 previous = centre + new Vector3(radius, 0f, 0f);
+            for (int i = 1; i <= SightRingSegments; i++)
+            {
+                double angle = i / (double)SightRingSegments * Math.PI * 2.0;
+                Vector3 point = centre + new Vector3((float)(Math.Cos(angle) * radius), 0f,
+                    (float)(Math.Sin(angle) * radius));
+                DebugDraw.DrawLine(previous, point, color);
+                previous = point;
+            }
+        }
+#endif
 
         /// <summary>The actor's own <c>my Altitude</c> (0 when it never wrote one).</summary>
         private static double AltitudeOf(Actor actor)

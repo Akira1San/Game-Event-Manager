@@ -200,6 +200,43 @@ Check(wanderBadDuration.Verb == ActionVerb.Unknown,
 var stillSpec = ActionWords.Parse(RawWords(wanderParser, "when me appears\n  still\n"), message => { });
 Check(stillSpec.Verb == ActionVerb.Still, "`still` parses as its own action");
 
+// ---- editor-play `debug` overlay: sight ring + sight ray + guard-post leash ring ----
+var sightDebugSpec = ActionWords.Parse(
+    RawWords(wanderParser, "when me appears\n  debug sight 260 post GuardPost_Orc by 220\n"), message => { });
+Check(sightDebugSpec.Verb == ActionVerb.DebugSight && sightDebugSpec.HasSightRadius &&
+      sightDebugSpec.Number == 260 && sightDebugSpec.HasPostRadius && sightDebugSpec.PostRadius == 220 &&
+      sightDebugSpec.Thing == "GuardPost_Orc",
+    "`debug sight 260 post GuardPost_Orc by 220` parses both rings");
+var barePostDebug = ActionWords.Parse(
+    RawWords(wanderParser, "when me appears\n  debug post GuardPost_Orc by 220\n"), message => { });
+Check(barePostDebug.Verb == ActionVerb.DebugSight && !barePostDebug.HasSightRadius &&
+      barePostDebug.HasPostRadius && barePostDebug.PostRadius == 220,
+    "`debug post ... by ...` draws the leash ring without a sight ring");
+var debugOffSpec = ActionWords.Parse(RawWords(wanderParser, "when me appears\n  debug off\n"), message => { });
+Check(debugOffSpec.Verb == ActionVerb.DebugOff, "`debug off` clears this actor's overlay");
+string debugRadiusWarning = "";
+var debugBadRadius = ActionWords.Parse(
+    RawWords(wanderParser, "when me appears\n  debug sight soon\n"), message => debugRadiusWarning = message);
+Check(debugBadRadius.Verb == ActionVerb.Unknown && debugRadiusWarning.Contains("radius"),
+    "`debug sight` without a number explains the centimetres");
+Check(Array.Exists(WordRegistry.All, entry => entry.Word == "debug"),
+    "the word registry lists `debug` (docs, autocomplete and typo suggestions)");
+
+// The store the bridge draws from: per actor, and an empty overlay is not an entry.
+var sightDebug = new SightDebug();
+var debuggedEnemy = new FakeActor("Orc");
+var debuggedPost = new FakeActor("GuardPost_Orc");
+sightDebug.Set(debuggedEnemy, 260, debuggedPost, 220);
+Check(sightDebug.TryGet(debuggedEnemy, out SightDebug.Overlay debugOverlay) &&
+      debugOverlay.ShowsSight && debugOverlay.ShowsPost && debugOverlay.SightRadius == 260 &&
+      debugOverlay.PostRadius == 220 && ReferenceEquals(debugOverlay.Post, debuggedPost),
+    "an overlay remembers the sight radius and the post its leash ring is centred on");
+Check(sightDebug.ActiveActors().Count == 1, "only actors with an overlay are drawn");
+sightDebug.Clear(debuggedEnemy);
+Check(!sightDebug.IsShowing(debuggedEnemy), "`debug off` drops the overlay");
+sightDebug.Set(debuggedEnemy, 0, null, 0);
+Check(sightDebug.ActiveActors().Count == 0, "an overlay with no radius on either part stores nothing");
+
 Rng.Seed(12345);
 var wanderer = new Wanderer();
 var wanderActor = new object();

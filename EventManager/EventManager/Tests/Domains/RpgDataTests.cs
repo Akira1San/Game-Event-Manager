@@ -1069,6 +1069,28 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     Check(roamLog.Exists(line => line.StartsWith("wander speed", StringComparison.Ordinal)),
         $"`{guardSheet}.events` actually starts its roam leg once the guard is idle at its post");
 
+    // The editor-play sight overlay is asked for on `me appears`, with this guard's own numbers,
+    // so pressing Play shows the sight ring, the ray and the post leash without any editor work.
+    string guardPostName = guardSheet == "orc_rpg" ? "GuardPost_Orc" : "GuardPost_skeleton";
+    ActionSpec sightOverlay = null;
+    foreach (EventNode guardEvent in guardProgram.Events)
+    {
+        if (TriggerClassifier.Classify(guardEvent).Kind != TriggerKind.Appears)
+            continue;
+        foreach (BodyLineNode guardLine in guardEvent.Body)
+        {
+            if (guardLine.IsCondition || !(guardLine.Statement is RawActionNode overlayRaw))
+                continue;
+            ActionSpec overlaySpec = ActionWords.Parse(overlayRaw.Words, _ => { });
+            if (overlaySpec.Verb == ActionVerb.DebugSight)
+                sightOverlay = overlaySpec;
+        }
+    }
+    Check(sightOverlay != null && sightOverlay.HasSightRadius &&
+          sightOverlay.HasPostRadius && sightOverlay.Thing == guardPostName &&
+          sightOverlay.Number > 0 && sightOverlay.PostRadius > 0,
+        $"`{guardSheet}.events` asks for the editor-play sight overlay at its own post and ranges");
+
     // Hearing (the Enemy.events lead) has to keep the leash: only an idle guard investigates, and
     // only from inside its own territory, so a shot across the map never calls it off its post.
     var heardSounds = new List<string>();

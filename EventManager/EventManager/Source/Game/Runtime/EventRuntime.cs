@@ -396,6 +396,9 @@ namespace Game
         public TerrainMap Terrain = new TerrainMap();
         /// <summary>Random-angle wander legs and still mode per actor (Task 16 Part A).</summary>
         public Wanderer Wander = new Wanderer();
+        /// <summary>Per-enemy editor-play sight overlay behind the `debug` words — read only by the
+        /// bridge's drawing pass, never by gameplay.</summary>
+        public SightDebug Sight = new SightDebug();
         /// <summary>Corner sampling / wall negotiation behind `move toward ... around walls`
         /// (Task 7 Part G2). Per-actor state, cleared by a plain move or a destroyed actor.</summary>
         public WallSteering Steering = new WallSteering();

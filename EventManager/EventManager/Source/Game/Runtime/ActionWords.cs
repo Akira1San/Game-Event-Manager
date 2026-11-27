@@ -161,6 +161,11 @@ namespace Game
         // Random-angle wander and still mode (Task 16 Part A)
         Wander,
         Still,
+        /// <summary><c>debug sight &lt;n&gt;</c> / <c>debug post &lt;thing&gt; by &lt;n&gt;</c> — the
+        /// editor-play per-enemy sight overlay (see <see cref="SightDebug"/>).</summary>
+        DebugSight,
+        /// <summary><c>debug off</c> — drop this actor's overlay.</summary>
+        DebugOff,
         // Projectile behaviour (Task 16 Part C.5)
         Bounce,
         Explode,
@@ -289,6 +294,13 @@ namespace Game
         public BuffRule BuffRule = BuffRule.Refresh;
         /// <summary>The stat changes the buff makes, in the order they were written.</summary>
         public List<BuffModifierWord> BuffModifiers = new List<BuffModifierWord>();
+        /// <summary><c>debug sight &lt;n&gt;</c>: the sight ring radius in centimetres (kept in
+        /// <see cref="Number"/>), 0 when the line did not ask for a sight ring.</summary>
+        public bool HasSightRadius;
+        /// <summary><c>debug post &lt;thing&gt; by &lt;n&gt;</c>: the leash radius around the post
+        /// named in <see cref="Thing"/>, 0 when the line did not ask for a post ring.</summary>
+        public double PostRadius;
+        public bool HasPostRadius;
     }
 
     public static class ActionWords
@@ -531,6 +543,48 @@ namespace Game
 
                 case "still":
                     return Finish(spec, ActionVerb.Still, words, 1);
+
+                case "debug":
+                {
+                    // The editor-play overlay, per enemy:
+                    //   debug off
+                    //   debug sight 260
+                    //   debug sight 260 post GuardPost_Orc by 220
+                    //   debug post GuardPost_Orc by 220
+                    // It only draws while the editor is playing (Flax's DebugDraw is a debug-build
+                    // facility), and it changes no gameplay value at all.
+                    //
+                    // `debug <anything else>` is the long-standing alias for `print` (the sheets use
+                    // it as a readout), so only the overlay shapes are claimed here.
+                    if (words.Count == 2 && words[1].Text == "off")
+                        return Finish(spec, ActionVerb.DebugOff, words, 2);
+                    if (words.Count < 2 || (words[1].Text != "sight" && words[1].Text != "post"))
+                        return ParsePrint(spec, words, 1);
+                    int debugIndex = 1;
+                    if (words.Count >= debugIndex + 1 && words[debugIndex].Text == "sight")
+                    {
+                        if (words.Count < debugIndex + 2 || words[debugIndex + 1].Type != TokenType.Number)
+                            return Unknown(spec, words, "\u201Cdebug sight\u201D needs a radius in centimetres, like \u201Cdebug sight 260\u201D", warn);
+                        spec.Number = words[debugIndex + 1].Number;
+                        spec.HasNumber = true;
+                        spec.HasSightRadius = true;
+                        debugIndex += 2;
+                    }
+                    if (words.Count >= debugIndex + 1 && words[debugIndex].Text == "post")
+                    {
+                        // `post <thing> by <n>`
+                        if (words.Count < debugIndex + 4 || words[debugIndex + 2].Text != "by" ||
+                            words[debugIndex + 3].Type != TokenType.Number)
+                            return Unknown(spec, words, "\u201Cdebug post\u201D looks like this: \u201Cdebug post GuardPost_Orc by 220\u201D", warn);
+                        spec.Thing = words[debugIndex + 1].Text;
+                        spec.PostRadius = words[debugIndex + 3].Number;
+                        spec.HasPostRadius = true;
+                        debugIndex += 4;
+                    }
+                    if (!spec.HasSightRadius && !spec.HasPostRadius)
+                        return Unknown(spec, words, "a \u201Cdebug\u201D overlay looks like \u201Cdebug sight 260\u201D, \u201Cdebug sight 260 post GuardPost_Orc by 220\u201D, \u201Cdebug post GuardPost_Orc by 220\u201D, or \u201Cdebug off\u201D", warn);
+                    return Finish(spec, ActionVerb.DebugSight, words, debugIndex);
+                }
 
                 case "fade":
                 {
@@ -1875,22 +1929,31 @@ namespace Game
             if (words.Count >= 2 && words[0].Text == "quit" && words[1].Text == "game")
                 return Finish(spec, ActionVerb.QuitGame, words, 2);
             if (words.Count >= 2 && (words[0].Text == "print" || words[0].Text == "debug"))
-            {
-                if (words[1].Type == TokenType.Str)
-                {
-                    spec.Thing = words[1].Text;
-                    return Finish(spec, ActionVerb.Print, words, 2);
-                }
-                var parts = new System.Text.StringBuilder();
-                for (int i = 1; i < words.Count; i++)
-                {
-                    if (parts.Length > 0) parts.Append(' ');
-                    parts.Append(words[i].Text);
-                }
-                spec.Thing = parts.ToString();
-                return Finish(spec, ActionVerb.Print, words, words.Count);
-            }
+                return ParsePrint(spec, words, 1);
             return Unknown(spec, words, "", warn);
+        }
+
+        /// <summary>
+        /// `print "text"` and its `debug` alias: a quoted string is printed as written, anything
+        /// else is joined back into one line. Shared with the `debug` case, which claims only the
+        /// overlay shapes (`debug sight ...`, `debug post ...`, `debug off`) and leaves every other
+        /// `debug ...` to this readout.
+        /// </summary>
+        private static ActionSpec ParsePrint(ActionSpec spec, List<Token> words, int start)
+        {
+            if (words.Count > start && words[start].Type == TokenType.Str)
+            {
+                spec.Thing = words[start].Text;
+                return Finish(spec, ActionVerb.Print, words, start + 1);
+            }
+            var parts = new System.Text.StringBuilder();
+            for (int i = start; i < words.Count; i++)
+            {
+                if (parts.Length > 0) parts.Append(' ');
+                parts.Append(words[i].Text);
+            }
+            spec.Thing = parts.ToString();
+            return Finish(spec, ActionVerb.Print, words, words.Count);
         }
 
         /// <summary>

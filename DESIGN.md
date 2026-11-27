@@ -2119,6 +2119,17 @@ window around a broken runtime.
   the parse of `my mode is "idle"` (and `Barracks is idle` still parses as production), and a
   driven sheet that must start a `wander speed …` leg once the guard is idle at its post.
 
+- **Sight is visible in the editor, and only there (`debug`):** asking "does the enemy see me?"
+  used to mean reading prints or changing numbers. `debug sight <radius> post <thing> by <radius>`
+  turns on a per-enemy overlay: a cyan ground ring at the sight range, a ray to the nearest player
+  that is green while the line of sight is clear (the moment `me sees player` can fire) and red
+  while something blocks it, and an amber ring at the guard post's leash. `debug off` clears it.
+  The state lives in `SightDebug` on the runtime, so it is testable and reads nothing from it in
+  gameplay; the drawing is one pass in `FlaxActions.Step` behind `#if FLAX_EDITOR`, because Flax's
+  `DebugDraw` only renders in editor/debug builds and this way a shipped game has none of it. A
+  destroyed actor drops out of the pass. `debug` was already the alias for `print`, so only the
+  overlay shapes are claimed here — `debug "anything"` still prints.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game
