@@ -2032,6 +2032,32 @@ Check(heroSheetText.Contains("set my MaxHealth to 90 + my Vitality * 5", StringC
       heroSheetText.Contains("set my Strength to 14", StringComparison.Ordinal),
     "`me appears` paints the same derived stats from the four attributes, so the first frame is not blank");
 
+// `if` gates every line below it in the same block, so the threshold step must be the last
+// statement of `me appears`: beside the other stats it would swallow the arm, the level, the
+// weapon label, the camera follow and the potions for the sheet's own Strength 14.
+EventNode appearBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+    heroEvent.Trigger.Count == 2 && heroEvent.Trigger[0].Text == "me" &&
+    heroEvent.Trigger[1].Text == "appears");
+List<string> appearLines = appearBlock?.Body
+    .Where(appearLine => !appearLine.IsCondition)
+    .Select(LineText)
+    .ToList();
+Check(appearBlock != null &&
+      appearBlock.Body.Any(appearLine => appearLine.IsCondition &&
+          LineText(appearLine) == "if my Strength is higher than 15") &&
+      appearLines.LastOrDefault() == "set my MeleeDamage to 18",
+    "`me appears` ends on the Strength step, so Strength 14 cannot gate the level, weapon, camera or potions");
+EventNode strengthWatcherBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
+    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "my" &&
+    heroEvent.Trigger[1].Text == "Strength" && heroEvent.Trigger[2].Text == "changes");
+List<string> strengthWatcherLines = strengthWatcherBlock?.Body
+    .Where(watcherLine => !watcherLine.IsCondition)
+    .Select(LineText)
+    .ToList();
+Check(strengthWatcherLines != null &&
+      strengthWatcherLines.LastOrDefault() == "set my MeleeDamage to 18",
+    "the Strength watcher's `if` step is its last line too, so nothing is gated behind it");
+
 var attributeRuntime = FreshEngine(new FakeWorld());
 var attributeHero = new FakeActor("Player");
 attributeRuntime.AddSheet(attributeHero, attributeSheet);
@@ -2255,6 +2281,117 @@ Check(skillTrigger.Kind == TriggerKind.SkillLearned &&
       skillTrigger.RequireName == "Fire Mastery",
     "`when skill learned \"<skill>\"` classifies to SkillLearned with the skill name");
 SkillData.LoadData(null);
+
+// ------------------------------------------------------------------
+// Task 54 Part C: effect application (stat, buff, spell unlock).
+// ------------------------------------------------------------------
+
+var effectParser = new EventParser();
+SkillData.LoadData(effectParser.Parse(@"when game starts
+  set PyromancyCost to 1
+  set PyromancyMaxLevel to 3
+  set PyromancyStat to ""FireDamage""
+
+  set EmberCost to 1
+  set EmberMaxLevel to 2
+  set EmberBuff to ""burn""
+  set EmberStat to ""FireDamage""
+
+  set FireballCost to 1
+  set FireballMaxLevel to 1
+  set FireballSpell to ""Fireball""
+"));
+Check(SkillData.TryGet(null, "Pyromancy", out SkillStats pyromancy) &&
+      pyromancy.Stat == "FireDamage",
+    "a skill row reads its permanent Stat field");
+
+var effectVars = new EventVariables();
+object effectActor = new object();
+var effectBuffs = new Buffs();
+var effects = new SkillEffects();
+SkillTree.AwardPoints(effectVars, effectActor, 3);
+Check(SkillTree.Learn(effectVars, effectBuffs, effects, effectActor, "Pyromancy") == SkillSpendResult.Success &&
+      Math.Abs(effectVars.GetLocal(effectActor, "FireDamage").AsNumber() - 1) < 1e-9,
+    "learning a stat node adds one point to my <Stat>");
+SkillTree.Learn(effectVars, effectBuffs, effects, effectActor, "Pyromancy");
+SkillTree.Learn(effectVars, effectBuffs, effects, effectActor, "Pyromancy");
+Check(Math.Abs(effectVars.GetLocal(effectActor, "FireDamage").AsNumber() - 3) < 1e-9,
+    "three levels add +3 (one add per point)");
+Check(effects.Applied.Count == 3, "each level is recorded separately");
+
+// Same level twice is a no-op, not a double stack.
+SkillData.TryGet(null, "Pyromancy", out SkillStats pyromancyStats);
+Check(effects.Apply(effectVars, effectBuffs, effectActor, pyromancyStats, 3) == null &&
+      Math.Abs(effectVars.GetLocal(effectActor, "FireDamage").AsNumber() - 3) < 1e-9,
+    "re-applying the same (actor, skill, level) never double-stacks");
+
+// A buff node applies a permanent buff that survives a long tick.
+SkillTree.AwardPoints(effectVars, effectActor, 1);
+Check(SkillTree.Learn(effectVars, effectBuffs, effects, effectActor, "Ember") == SkillSpendResult.Success &&
+      effectBuffs.IsActive(effectActor, "burn"),
+    "a buff node applies its named buff on learn");
+effectBuffs.Tick(effectVars, 1000);
+Check(effectBuffs.IsActive(effectActor, "burn") &&
+      double.IsPositiveInfinity(effectBuffs.TimeLeft(effectActor, "burn")),
+    "a skill buff is permanent: a long tick does not end it");
+Check(Math.Abs(effectVars.GetLocal(effectActor, "FireDamage").AsNumber() - 4) < 1e-9,
+    "Ember's stat add lands beside its buff");
+
+// Reset takes back exactly what was recorded, no drift.
+Check(effects.RemoveAll(effectVars, effectBuffs, effectActor),
+    "reset removes the actor's recorded effects");
+Check(Math.Abs(effectVars.GetLocal(effectActor, "FireDamage").AsNumber()) < 1e-9 &&
+      !effectBuffs.IsActive(effectActor, "burn") &&
+      effects.Applied.Count == 0,
+    "reset subtracts exactly +4 and ends the buff");
+Check(!effects.RemoveAll(effectVars, effectBuffs, effectActor),
+    "a second reset has nothing left to take back");
+
+// A skill never learned contributes nothing.
+var untouchedEffects = new SkillEffects();
+Check(!untouchedEffects.RemoveAll(effectVars, effectBuffs, effectActor),
+    "a skill never learned contributes nothing to reset");
+
+// Spell unlock: cast is refused until the node that names the spell is learned.
+var spellParser2 = new EventParser();
+SpellData.LoadData(spellParser2.Parse(@"when game starts
+  set FireballMana to 10
+  set FireballCooldown to 1.2
+  set FireballDamage to 20
+  set FireballBullet to ""Fireball""
+
+  set HealMana to 15
+  set HealCooldown to 2
+  set HealBullet to """"
+"));
+var spellVars = new EventVariables();
+object spellActor = new object();
+spellVars.SetLocal(spellActor, "Mana", ValueBox.OfNumber(100));
+Check(!SkillTree.IsSpellUnlocked(spellVars, spellActor, "Fireball"),
+    "a spell named by a skill is locked before that skill is learned");
+var lockedCast = SpellCasting.Decide(spellVars, new Cooldowns(), spellActor, "Fireball");
+Check(lockedCast.Outcome == CastOutcome.Locked && !lockedCast.Cast,
+    "cast refuses a locked spell before spending mana");
+Check(Math.Abs(spellVars.GetLocal(spellActor, "Mana").AsNumber() - 100) < 1e-9,
+    "a locked cast spends no mana");
+
+var spellEffects = new SkillEffects();
+SkillTree.AwardPoints(spellVars, spellActor, 1);
+Check(SkillTree.Learn(spellVars, new Buffs(), spellEffects, spellActor, "Fireball") == SkillSpendResult.Success &&
+      SkillTree.IsSpellUnlocked(spellVars, spellActor, "Fireball"),
+    "learning the node unlocks its spell");
+var unlockedCast = SpellCasting.Decide(spellVars, new Cooldowns(), spellActor, "Fireball");
+Check(unlockedCast.Outcome == CastOutcome.Cast,
+    "the unlocked spell casts normally");
+Check(SkillTree.IsSpellUnlocked(spellVars, spellActor, "Heal"),
+    "a spell no skill names stays unlocked, so a project without skill trees is unchanged");
+
+// No skill table at all: every spell stays castable (backward compatibility).
+SkillData.LoadData(null);
+Check(SkillTree.IsSpellUnlocked(spellVars, spellActor, "Fireball"),
+    "with no SkillData loaded, no spell is gated");
+
+SpellData.LoadData(null);
 
     }
 }

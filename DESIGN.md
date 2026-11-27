@@ -2158,7 +2158,19 @@ window around a broken runtime.
   point under the threshold, and `G` trains it so the step is visible. Two boundaries: precision
   comes from Dexterity, so a sheet that also rolls a raw `CritChance` affix has it overwritten by
   the next Dexterity change; and Vitality raises the ceiling, not the current pool, so `my Health`
-  stays where it was when a ring is equipped.
+  stays where it was when a ring is equipped. An `if` gates every line under it in the same block,
+  so the Strength step is the last statement of both the block that paints it and its watcher:
+  in the middle of `me appears` it would swallow the arm, the level, the weapon label, the camera
+  follow and the potions for any hero at or under the threshold.
+
+- **XP and levels (Task 37 E6):** the hero sheet gains XP per enemy kill (`add 25 to my XP` under
+  `when EnemyKills changes`) and levels up through a threshold block (`if my XP is higher than
+  my MaxXP → set my Level to my Level + 1, set my XP to 0, set my MaxXP to my MaxXP + 50`). The
+  language has `>` but not `>=`, so `MaxXP` starts at 99: exactly 100 XP (a full room of kills)
+  crosses the threshold once, XP resets to zero, and the threshold never re-fires on the same
+  pool. A `bind LevelLabel to my Level and my XP and my MaxXP` paints the HUD and `print`
+  announces the level-up. Entirely events-only — no new C# word, no `XP-threshold helper`. Enemy
+  sheets add `1 to EnemyKills` on death, and `EnemyKills` starts at 0 in `Game_rpg.events`.
 
 ## 10. The one-paragraph pitch
 

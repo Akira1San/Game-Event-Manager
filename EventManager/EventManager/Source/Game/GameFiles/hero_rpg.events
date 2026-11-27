@@ -135,15 +135,13 @@ when me appears
   set my MaxMana to 20 + my Energy * 10
   set my Mana to my MaxMana
   set my MeleeDamage to 12
-  if my Strength is higher than 15
-  set my MeleeDamage to 18
   set my SwingWanted to 0
   set my Level to 1
   set my XP to 0
-  set my MaxXP to 100
+  set my MaxXP to 99
   set weapon to "Sword"
   set text of WeaponLabel to "Weapon: Sword"
-  set text of LevelLabel to "Level: 1   XP: 0/100"
+  set text of LevelLabel to "Level: 1   XP: 0/99"
   set CameraFollowDamping to 6
   camera follows me
   print "Camera follow active"
@@ -152,6 +150,11 @@ when me appears
   add ManaPotion to my bag
   add ManaPotion to my bag
   print "Hero ready — LMB walk (click an enemy to swing), Shift+LMB attack in place, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon."
+  # E5 threshold last: `if` gates every line under it in the same block, so this step has to be
+  # the block's last statement — placed beside the other stats it would swallow the arm, the
+  # level, the weapon label, the camera follow and the potions whenever Strength is 15 or less.
+  if my Strength is higher than 15
+  set my MeleeDamage to 18
 
 # One point of mana a second while the pool is below its cap, so a spent bar refills on its own.
 when every 1 seconds
