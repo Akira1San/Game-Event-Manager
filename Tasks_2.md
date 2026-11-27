@@ -3782,7 +3782,7 @@ is today, which is the only semantic risk a `partial` split actually carries.
 
 ---
 
-## Task 54 — Skill Trees `[ ]`
+## Task 54 — Skill Trees `[x]`
 
 Goal: let a character spend earned skill points on named nodes — passives that grant buffs or
 stats, and activations that unlock spells — entirely data-driven so modders author new trees
@@ -3862,7 +3862,7 @@ applies the node's effect. `reset skills` refunds every spent point and removes 
 - [x] **Part D — Reset skills.** `reset skills` refunds all points into `my skill points`, removes
   every learned skill's effects (exactly the recorded amounts), clears every `my "<skill>" level`,
   and fires `when skills reset` once. A skill never learned contributes nothing.
-- [ ] **Part E — Example + tests.** `GameFiles/SkillTree.events` is a shipped tree (fire / ice /
+- [x] **Part E — Example + tests.** `GameFiles/SkillTree.events` is a shipped tree (fire / ice /
   lightning branches with cross prereqs), played headlessly: spend → level → stat change → prereq
   gate → maxed block → reset refund → relearn. `WordRegistry` + `keywords.html` rows for all eight
   words, and a `DESIGN.md` §9 entry.

@@ -2473,5 +2473,137 @@ Check(TriggerClassifier.Classify(resetParser.Parse("when my skills reset\n  prin
     "`when my skills reset` reads the same");
 SkillData.LoadData(null);
 
+// ------------------------------------------------------------------
+// Task 54 Part E: the shipped SkillTree.events, played end to end.
+// ------------------------------------------------------------------
+
+var treeParser = new EventParser();
+var skillTreeEvents = treeParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events"));
+Check(skillTreeEvents.Events.Count == 1, "SkillTree.events parses (one `when game starts` block)");
+SkillData.LoadData(skillTreeEvents);
+Check(SkillData.KnownSkills(null).Count == 6, "the shipped tree defines six nodes over three branches");
+Check(SkillData.TryGet(null, "Lightning Mastery", out SkillStats lightningNode) &&
+      lightningNode.Prereq == "Ice Mastery" && lightningNode.PrereqLevel == 2,
+    "the lightning core is gated on the ice branch");
+Check(SkillData.TryGet(null, "Storm Bolt", out SkillStats stormNode) &&
+      stormNode.Prereq == "Fire Mastery" && stormNode.PrereqLevel == 2 &&
+      stormNode.Spell == "StormBolt",
+    "the lightning finisher cross-links back to fire and names its spell");
+
+var treeRuntime = new EventRuntime();
+var treeHero = new object();
+var treeContext = new EventContext
+{
+    Variables = treeRuntime.Variables,
+    World = treeRuntime.World,
+    Me = treeHero,
+    Runtime = treeRuntime,
+};
+SkillTree.AwardPoints(treeRuntime.Variables, treeHero, 10);
+
+// spend -> level -> stat and buff
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery") ==
+      SkillSpendResult.Success &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fire Mastery") == 1 &&
+      Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "FireDamage").AsNumber() - 1) < 1e-9 &&
+      treeRuntime.Buffs.IsActive(treeHero, "burn"),
+    "one point buys level 1, its stat point and its buff");
+
+// prerequisite gate: the activation waits for level 3, and a refusal costs nothing
+int treePoints = SkillTree.ReadPoints(treeRuntime.Variables, treeHero);
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fireball") ==
+      SkillSpendResult.MissingPrerequisite &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fireball") == 0 &&
+      SkillTree.ReadPoints(treeRuntime.Variables, treeHero) == treePoints,
+    "Fireball waits for Fire Mastery 3 and a refusal spends nothing");
+
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery");
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery");
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fireball") ==
+      SkillSpendResult.Success &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fireball") == 1 &&
+      SkillTree.IsSpellUnlocked(treeRuntime.Variables, treeHero, "Fireball"),
+    "level 3 opens Fireball, level 1 and castable");
+
+// cross gate: the lightning branch needs ice, which also brings its own buff
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Lightning Mastery") ==
+      SkillSpendResult.MissingPrerequisite,
+    "the lightning branch waits for the ice branch");
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Ice Mastery");
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Ice Mastery");
+Check(treeRuntime.Buffs.IsActive(treeHero, "chill"), "Ice Mastery starts its chill buff");
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Lightning Mastery") ==
+      SkillSpendResult.Success &&
+      SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Storm Bolt") ==
+      SkillSpendResult.Success,
+    "ice 2 opens lightning, and fire 3 satisfies the finisher's fire prerequisite");
+Check(SkillTree.IsSpellUnlocked(treeRuntime.Variables, treeHero, "StormBolt"),
+    "the finisher unlocks the spell it names");
+
+// maxed block: the level cap is the same state `is maxed` reads
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery");
+SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery");
+Check(SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fire Mastery") == 5 &&
+      SkillTree.ReadPoints(treeRuntime.Variables, treeHero) == 0,
+    "ten points buy the whole tree: Fire Mastery to its cap and every other node once");
+// A point in hand, so the cap is the answer rather than the empty pool.
+SkillTree.AwardPoints(treeRuntime.Variables, treeHero, 1);
+int atCap = SkillTree.ReadPoints(treeRuntime.Variables, treeHero);
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery") ==
+      SkillSpendResult.AtMaxLevel &&
+      SkillTree.ReadPoints(treeRuntime.Variables, treeHero) == atCap &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fire Mastery") == 5,
+    "at the cap the spend is refused and keeps the point");
+
+// the two condition words read the same state spend gates on
+var learnedProg = new EventParser().Parse("when me appears\n  my \"Fire Mastery\" is learned\n");
+var learnedNode = Conditions.Parse(learnedProg.Events[0].Body[0].Words);
+Check(learnedNode.Kind == ConditionKind.SkillLearned && Conditions.Evaluate(learnedNode, treeContext),
+    "`my \"<skill>\" is learned` is true for a node that was bought");
+var maxedProg = new EventParser().Parse("when me appears\n  my \"Fire Mastery\" is maxed\n");
+var maxedNode = Conditions.Parse(maxedProg.Events[0].Body[0].Words);
+Check(maxedNode.Kind == ConditionKind.SkillMaxed && Conditions.Evaluate(maxedNode, treeContext),
+    "`my \"<skill>\" is maxed` is true at the cap");
+var notLearnedProg = new EventParser().Parse("when me appears\n  my \"Ice Armor\" is not learned\n");
+var notLearnedNode = Conditions.Parse(notLearnedProg.Events[0].Body[0].Words);
+Check(notLearnedNode.Kind == ConditionKind.SkillLearned && notLearnedNode.Negated &&
+      Conditions.Evaluate(notLearnedNode, treeContext),
+    "`is not learned` inverts it, and a node never bought is not learned");
+var unmaxedProg = new EventParser().Parse("when me appears\n  my \"Ice Armor\" is maxed\n");
+var unmaxedNode = Conditions.Parse(unmaxedProg.Events[0].Body[0].Words);
+Check(unmaxedNode.Kind == ConditionKind.SkillMaxed && !Conditions.Evaluate(unmaxedNode, treeContext),
+    "a node below its cap is not maxed (and one never bought is not either)");
+
+// reset refund: every point back, every level, stat and buff gone
+Check(SkillTree.Reset(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero) == 10,
+    "reset refunds one point per level over the whole tree");
+Check(SkillTree.ReadPoints(treeRuntime.Variables, treeHero) == 11 &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fire Mastery") == 0 &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fireball") == 0 &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Ice Mastery") == 0 &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Lightning Mastery") == 0 &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Storm Bolt") == 0,
+    "every bought point is back (plus the one the cap refused) and every branch is unlearned");
+Check(Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "FireDamage").AsNumber()) < 1e-9 &&
+      Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "IceDamage").AsNumber()) < 1e-9 &&
+      Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "LightningDamage").AsNumber()) < 1e-9 &&
+      !treeRuntime.Buffs.IsActive(treeHero, "burn") &&
+      !treeRuntime.Buffs.IsActive(treeHero, "chill"),
+    "the reset takes back every stat point and ends both branch buffs");
+Check(!SkillTree.IsSpellUnlocked(treeRuntime.Variables, treeHero, "Fireball") &&
+      !SkillTree.IsSpellUnlocked(treeRuntime.Variables, treeHero, "StormBolt"),
+    "both unlocked spells lock again with the levels");
+Check(!Conditions.Evaluate(learnedNode, treeContext),
+    "`is learned` answers false once the reset cleared the level");
+
+// relearn: the same tree can be bought again from scratch
+Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skills, treeHero, "Fire Mastery") ==
+      SkillSpendResult.Success &&
+      SkillTree.ReadLevel(treeRuntime.Variables, treeHero, "Fire Mastery") == 1 &&
+      SkillTree.ReadPoints(treeRuntime.Variables, treeHero) == 10 &&
+      Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "FireDamage").AsNumber() - 1) < 1e-9,
+    "a reset tree is bought again from level 0 with the refunded points");
+SkillData.LoadData(null);
+
     }
 }

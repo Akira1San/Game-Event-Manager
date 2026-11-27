@@ -2187,7 +2187,14 @@ window around a broken runtime.
   levels are gone. Two boundaries: a level a sheet sets by hand is refunded like a bought one
   (the refund counts levels) but reverts no stat, because only a learn leaves a record; and the
   one-point-per-level rule is the game's, so a dearer node raises `Cost` (a requirement) without
-  changing what each level costs.
+  changing what each level costs. `GameFiles/SkillTree.events` is the shipped worked tree — fire
+  (stat + `burn`, then Fireball at mastery 3), ice (stat + `chill`, then Ice Armor at 2) and
+  lightning, whose core is gated on ice 2 while its finisher is gated back on the fire core — so
+  the three branches are one graph, not three ladders, and a test plays it through spend, level,
+  prerequisite gate, cap, reset and relearn. Sheets get two conditions for the same state the
+  spend gates on: `my "<skill>" is learned` (level at least 1) and `my "<skill>" is maxed` (the
+  `MaxLevel` the refused spend reads), each inverting with `is not`, so a skill button greys out
+  instead of firing a silent refusal.
 
 ## 10. The one-paragraph pitch
 

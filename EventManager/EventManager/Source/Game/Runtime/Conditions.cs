@@ -98,6 +98,12 @@ namespace Game
         /// <summary><c>save slot exists "&lt;slot&gt;"</c> — the slot has a file on disk
         /// (Task 30 Part E).</summary>
         SaveSlotExists,
+        /// <summary><c>my "&lt;skill&gt;" is learned</c> — the skill's level is at least 1
+        /// (Task 54 Part E).</summary>
+        SkillLearned,
+        /// <summary><c>my "&lt;skill&gt;" is maxed</c> — the skill is at its <c>MaxLevel</c>
+        /// (Task 54 Part E).</summary>
+        SkillMaxed,
     }
 
     public class ConditionNode
@@ -651,6 +657,27 @@ namespace Game
                 return node;
             }
 
+            // ---- skill tree reads (Task 54 Part E) ----
+            // `my "Fire Mastery" is learned` / `my "Fireball" is maxed`, each with `is not` as
+            // the inverse. They sit before the cooldown and generic `is <value>` shapes so the
+            // quoted skill name is never read as a variable.
+            if (texts.Length >= 4 && texts[0] == "my" && tokens[1].Type == TokenType.Str &&
+                texts[2] == "is" && (texts[3] == "learned" || texts[3] == "maxed"))
+            {
+                node.Kind = texts[3] == "learned" ? ConditionKind.SkillLearned : ConditionKind.SkillMaxed;
+                node.Name = tokens[1].Text;
+                return node;
+            }
+            if (texts.Length >= 5 && texts[0] == "my" && tokens[1].Type == TokenType.Str &&
+                texts[2] == "is" && texts[3] == "not" &&
+                (texts[4] == "learned" || texts[4] == "maxed"))
+            {
+                node.Kind = texts[4] == "learned" ? ConditionKind.SkillLearned : ConditionKind.SkillMaxed;
+                node.Name = tokens[1].Text;
+                node.Negated = true;
+                return node;
+            }
+
             // ---- shared cooldowns (Task 27 Part E) ----
             // `my "stim" is ready` gates an ability on its named timer; `is not ready` inverts it.
             if (texts.Length >= 4 && texts[0] == "my" && tokens[1].Type == TokenType.Str &&
@@ -1121,6 +1148,22 @@ namespace Game
                         return false;
                     TargetingSession session = aimContext.Runtime.Targeting.SessionOf(aimContext.Me);
                     return session != null && session.HasPick && session.PickIsUnit;
+                }
+                // `my "Fire Mastery" is learned` / `... is maxed` (Task 54 Part E): the level the
+                // spend word wrote decides, so both read the same state `spend` gates on.
+                case ConditionKind.SkillLearned:
+                {
+                    if (context.Runtime == null || context.Me == null)
+                        return false;
+                    bool learned = SkillTree.ReadLevel(context.Runtime.Variables, context.Me, node.Name) > 0;
+                    return node.Negated ? !learned : learned;
+                }
+                case ConditionKind.SkillMaxed:
+                {
+                    if (context.Runtime == null || context.Me == null)
+                        return false;
+                    bool maxed = SkillTree.IsMaxed(context.Runtime.Variables, context.Me, node.Name);
+                    return node.Negated ? !maxed : maxed;
                 }
                 // `my "stim" is ready` (Task 27 Part E): the shared timer has run out.
                 case ConditionKind.CooldownReady:

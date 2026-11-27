@@ -162,6 +162,18 @@ namespace Game
             return refunded;
         }
 
+        /// <summary>
+        /// True when this actor has the skill at its <c>MaxLevel</c> — the state `spend` refuses
+        /// (Task 54 Part E). False for a skill no row defines, so `my "Banana" is maxed` never reads
+        /// true.
+        /// </summary>
+        public static bool IsMaxed(EventVariables variables, object actor, string skillName)
+        {
+            if (!SkillData.TryGet(variables, skillName, out SkillStats stats) || stats.MaxLevel <= 0)
+                return false;
+            return ReadLevel(variables, actor, stats.Name) >= (int)stats.MaxLevel;
+        }
+
         /// <summary>This actor's current level in the named skill (0 when unknown or unlearned).</summary>
         public static int ReadLevel(EventVariables variables, object actor, string skillName)
         {
