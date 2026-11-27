@@ -1030,6 +1030,14 @@ namespace Game
                     index += 3;
                     return new VariableValue { Line = t.Line, Owner = "my", Name = Cooldowns.VariableName(timerName) };
                 }
+                // `my "Fire Mastery" level` — this actor's level in a skill tree node (Task 54 Part B).
+                if (index + 2 < words.Count && words[index + 1].Type == TokenType.Str &&
+                    words[index + 2].Text == "level")
+                {
+                    string skillName = words[index + 1].Text;
+                    index += 3;
+                    return new VariableValue { Line = t.Line, Owner = "my", Name = "skill level " + skillName };
+                }
                 // `my game file` — the active scene-wide global sheet name (Task 23). It is one
                 // project-wide setting, so the read answers the global the bridge keeps in sync.
                 if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
@@ -1085,6 +1093,12 @@ namespace Game
                     {
                         index += 3;
                         return new VariableValue { Line = t.Line, Owner = "my", Name = pair };
+                    }
+                    // `my skill points` — this actor's unspent skill points (Task 54 Part B).
+                    if (pair == "skill points")
+                    {
+                        index += 3;
+                        return new VariableValue { Line = t.Line, Owner = "my", Name = "SkillPoints" };
                     }
                     // `my bag items` — the carried instances by their display names (Task 37 F11).
                     if (pair == "bag items")

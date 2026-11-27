@@ -55,6 +55,10 @@ namespace Game
         RollLoot,
         /// <summary><c>cast "&lt;spell&gt;"</c> / <c>cast "&lt;spell&gt;" at &lt;thing&gt;</c> (Task 9 E3).</summary>
         Cast,
+        /// <summary><c>spend skill point on "&lt;skill&gt;"</c> — buy one level of a skill tree node
+        /// (Task 54 Part B), gated on <c>my skill points</c>, the skill's cost, level cap and
+        /// prerequisite.</summary>
+        SpendSkillPoint,
         PlaySound,
         StopSound,
         /// <summary><c>play music "&lt;name&gt;"</c> (Task 31).</summary>
@@ -480,6 +484,14 @@ namespace Game
                     return Finish(spec, ActionVerb.DeleteSave, words, 3);
                 }
                 return Unknown(spec, words, "\u201Cdelete save\u201D needs the slot name in quotes, like \u201Cdelete save \"slot1\"\u201D", warn);
+            }
+            // `spend skill point on "<skill>"` (Task 54 Part B): buy one level of a skill node,
+            // the skill name quoted so two-word skill names stay one name.
+            if (verb == "spend" && words.Count >= 5 && words[1].Text == "skill" &&
+                words[2].Text == "point" && words[3].Text == "on" && words[4].Type == TokenType.Str)
+            {
+                spec.Thing = words[4].Text;
+                return Finish(spec, ActionVerb.SpendSkillPoint, words, 5);
             }
             switch (verb)
             {

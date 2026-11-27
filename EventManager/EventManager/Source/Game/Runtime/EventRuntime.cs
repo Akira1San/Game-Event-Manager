@@ -189,6 +189,15 @@ namespace Game
                 if (canonical != null)
                     return ValueBox.OfNumber(Runtime.Cooldowns.Remaining(Me, canonical));
             }
+            // `my "Fire Mastery" level` (Task 54 Part B): this actor's level in a skill tree node,
+            // stored as <Skill>Level on the actor. The name arrives as `skill level <skill>`.
+            if (name.StartsWith("skill level ", StringComparison.OrdinalIgnoreCase))
+            {
+                string skillName = name.Substring("skill level ".Length).Trim();
+                string canonical = SkillData.CanonicalFor(Variables, skillName);
+                if (canonical != null)
+                    return ValueBox.OfNumber(Variables.GetLocal(Me, canonical + "Level").AsNumber());
+            }
             return Variables.GetLocal(Me, name);
         }
 
@@ -2324,6 +2333,10 @@ namespace Game
             if (descriptor.Kind == TriggerKind.CastFailed)
                 return string.Equals(signal.Name, descriptor.RequireName, StringComparison.OrdinalIgnoreCase) &&
                        ExtraConditionsMatch(descriptor, sheet, signal.Other);
+            // `when skill learned "Fire Mastery"` (Task 54 Part B): the skill name matches however
+            // the sheet cases it.
+            if (descriptor.Kind == TriggerKind.SkillLearned)
+                return string.Equals(signal.Name, descriptor.RequireName, StringComparison.OrdinalIgnoreCase);
             if (descriptor.RequireName.Length == 0)
                 return true;
             // `when me is selected` / `when me is deselected`: the signal is broadcast, so

@@ -1476,6 +1476,9 @@ namespace Game
                 case ActionVerb.Cast:
                     CastSpell(context, spec);
                     break;
+                case ActionVerb.SpendSkillPoint:
+                    SpendSkillPoint(context, spec);
+                    break;
                 case ActionVerb.PlaceBuilding:
                     Place(context, spec);
                     break;
@@ -3796,6 +3799,42 @@ namespace Game
                     ValueBox.OfText(context.Runtime != null ? context.Runtime.NameOfActor(me) : ""));
             }
             EventsManager.Instance?.AttachSpawnedActor(clone);
+        }
+
+        /// <summary>
+        /// <c>spend skill point on "Fire Mastery"</c> (Task 54 Part B): buy one level of a skill
+        /// tree node, gated on the actor's unspent points, the node's cost, level cap and
+        /// prerequisite. A successful spend deducts one point, increments the level and raises
+        /// `when skill learned "<skill>"` once on the actor's sheet.
+        /// </summary>
+        private static void SpendSkillPoint(EventContext context, ActionSpec spec)
+        {
+            var me = context.Me as Actor;
+            if (me == null)
+            {
+                WarnOnce("\u201Cspend skill point\u201D needs to run on an actor's sheet — the global Game sheet has no point pool.");
+                return;
+            }
+            EventVariables variables = context.Runtime != null ? context.Runtime.Variables : null;
+            SkillSpendResult outcome = SkillTree.Spend(variables, me, spec.Thing);
+            if (outcome == SkillSpendResult.UnknownSkill)
+            {
+                string known = SkillData.KnownNames(variables);
+                WarnOnce(string.IsNullOrEmpty(known)
+                    ? $"I don't know the skill \u201C{spec.Thing}\u201D — no SkillData.events defines any skills yet."
+                    : $"I don't know the skill \u201C{spec.Thing}\u201D. This project has: {known}.");
+                return;
+            }
+            // A refusal (no points, at cap, missing prerequisite) is normal play — say nothing,
+            // the sheet can gate with `my skill points` / `my "<skill>" level` before spending.
+            if (outcome != SkillSpendResult.Success)
+                return;
+            string skill = SkillData.CanonicalFor(variables, spec.Thing);
+            context.Runtime?.RaisePush(me, new PushSignal
+            {
+                Kind = TriggerKind.SkillLearned,
+                Name = string.IsNullOrEmpty(skill) ? spec.Thing : skill,
+            });
         }
 
         /// <summary>

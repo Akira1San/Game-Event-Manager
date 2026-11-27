@@ -43,6 +43,9 @@ namespace Game
         /// hears every <c>cast</c> the engine refused (cooldown live or purse short), so a HUD can
         /// flash the slot instead of leaving the press silent.</summary>
         CastFailed,
+        /// <summary><c>when skill learned "&lt;skill&gt;"</c> (Task 54 Part B) — fires once per level
+        /// gained, on the actor that just spent the point.</summary>
+        SkillLearned,
         Equipped,
         Unequipped,
         Dropped,
@@ -243,6 +246,24 @@ namespace Game
                 {
                     Kind = TriggerKind.CooldownReady,
                     RequireName = trigger[words.Length - 3].Text,
+                };
+            // `when skill learned "Fire Mastery"` (Task 54 Part B) — fires once per level gained,
+            // on the actor that just spent the point.
+            if (words.Length >= 3 && words[0] == "skill" && words[1] == "learned" &&
+                trigger[2].Type == TokenType.Str)
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.SkillLearned,
+                    RequireName = trigger[2].Text,
+                };
+            // `when skill learned "Fire Mastery"` (Task 54 Part B) — fires once per level gained,
+            // on the actor that just spent the point.
+            if (words.Length >= 3 && words[0] == "skill" && words[1] == "learned" &&
+                trigger[2].Type == TokenType.Str)
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.SkillLearned,
+                    RequireName = trigger[2].Text,
                 };
             // `when cast fails "Fireball"` / `when my cast fails "Fireball"` (Task 37 F7) — the
             // caster's own sheet hears a `cast` the engine refused. Sits before the generic shapes

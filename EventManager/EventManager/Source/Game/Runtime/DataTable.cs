@@ -127,8 +127,12 @@ namespace Game
         {
             if (string.IsNullOrEmpty(row))
                 return null;
+            // Match case-insensitively and ignore spaces, so `spend skill point on "Fire Mastery"`
+            // finds the `FireMastery` row authored as `FireMasteryCost`. Single-word rows (every
+            // other data table) are unaffected.
+            string compact = row.Replace(" ", "");
             foreach (var pair in rows)
-                if (string.Equals(pair.Key, row, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(pair.Key.Replace(" ", ""), compact, StringComparison.OrdinalIgnoreCase))
                     return pair.Key;
             return null;
         }

@@ -2187,5 +2187,74 @@ Check(skillFileIceMastery != null && skillFileIceMastery.Buff == "chill",
     "Ice Mastery grants the chill buff");
 SkillData.LoadData(null);
 
+// ------------------------------------------------------------------
+// Task 54 Part B: spend skill point + point pool.
+// ------------------------------------------------------------------
+
+var skillVars = new EventVariables();
+object skillActor = new object();
+var spendParser = new EventParser();
+var skillDataFile = spendParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillData.events"));
+SkillData.LoadData(skillDataFile);
+SkillTree.AwardPoints(skillVars, skillActor, 5);
+Check(SkillTree.ReadPoints(skillVars, skillActor) == 5, "awarded skill points read back");
+
+// Spend once: Fire Mastery costs 1, max 5, no prerequisite.
+Check(SkillTree.Spend(skillVars, skillActor, "fire mastery") == SkillSpendResult.Success,
+    "spending a point on a known affordable skill succeeds");
+Check(SkillTree.ReadPoints(skillVars, skillActor) == 4, "one point deducted");
+Check(SkillTree.ReadLevel(skillVars, skillActor, "Fire Mastery") == 1, "level incremented to 1");
+
+// Spending again raises it to 2; case and spacing do not matter.
+Check(SkillTree.Spend(skillVars, skillActor, "FIRE MASTERY") == SkillSpendResult.Success &&
+      SkillTree.ReadLevel(skillVars, skillActor, "FireMastery") == 2,
+    "the level stacks and the lookup is case-insensitive");
+
+// Fireball costs 1 but needs Fire Mastery at level 3 — blocked until the prereq is met.
+Check(SkillTree.Spend(skillVars, skillActor, "Fireball") == SkillSpendResult.MissingPrerequisite &&
+      SkillTree.ReadLevel(skillVars, skillActor, "Fireball") == 0,
+    "a skill whose prerequisite is below the required level cannot be learned");
+
+// Burn points up to the cap, then the cap gates.
+while (SkillTree.ReadLevel(skillVars, skillActor, "Fire Mastery") < 5)
+    SkillTree.Spend(skillVars, skillActor, "Fire Mastery");
+Check(SkillTree.ReadLevel(skillVars, skillActor, "Fire Mastery") == 5, "reached the level cap");
+SkillTree.AwardPoints(skillVars, skillActor, 1);
+int pointsBeforeRefusal = SkillTree.ReadPoints(skillVars, skillActor);
+Check(SkillTree.Spend(skillVars, skillActor, "Fire Mastery") == SkillSpendResult.AtMaxLevel,
+    "at max level the spend is refused");
+Check(SkillTree.ReadPoints(skillVars, skillActor) == pointsBeforeRefusal,
+    "no points are spent on a refused spend");
+
+// Unknown skill is refused without inventing anything.
+Check(SkillTree.Spend(skillVars, skillActor, "Banana") == SkillSpendResult.UnknownSkill,
+    "an unknown skill cannot be learned");
+
+// No points → refused.
+var broke = new EventVariables();
+Check(SkillTree.Spend(broke, skillActor, "Fire Mastery") == SkillSpendResult.NoPoints,
+    "with zero skill points the spend is refused");
+Check(SkillTree.ReadLevel(broke, skillActor, "Fire Mastery") == 0, "nothing changed on a refusal");
+
+// Fireball is now learnable: Fire Mastery is at 5 (meets prereq level 3) and we award a point.
+SkillTree.AwardPoints(skillVars, skillActor, 1);
+Check(SkillTree.Spend(skillVars, skillActor, "Fireball") == SkillSpendResult.Success &&
+      SkillTree.ReadLevel(skillVars, skillActor, "Fireball") == 1,
+    "once the prerequisite is met and a point is available, Fireball can be learned");
+
+// Value reads.
+Check(spendParser.Parse("when game starts\n  set X to my skill points\n").Events.Count == 1,
+    "`my skill points` parses as a value");
+Check(spendParser.Parse("when game starts\n  set X to my \"Fire Mastery\" level\n").Events.Count == 1,
+    "`my \"<skill>\" level` parses as a value");
+
+// Trigger parse: when skill learned "<skill>".
+var skillTrigger = TriggerClassifier.Classify(spendParser.Parse(
+    "when skill learned \"Fire Mastery\"\n  print \"audit\"\n").Events[0]);
+Check(skillTrigger.Kind == TriggerKind.SkillLearned &&
+      skillTrigger.RequireName == "Fire Mastery",
+    "`when skill learned \"<skill>\"` classifies to SkillLearned with the skill name");
+SkillData.LoadData(null);
+
     }
 }
