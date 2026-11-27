@@ -1692,6 +1692,27 @@ window around a broken runtime.
   watch, restarted by a 6 s timer — the same timer is what resumes roaming after a chase, a search
   or the walk home, because all three end in `stop moving`, which clears the wander.
 
+- **A dead enemy leaves the map, and an `if` does not end at its next line (RPG_Temp wizard):**
+  two separate traps put an enemy back on the hero after a kill. First, a false condition skips
+  every later line of its block, so the drop block's three `if my DropRoll is ...` lines meant a
+  roll of 1 or 2 skipped the `hide me` and the print that followed — the guard stayed visible and
+  kept chasing at 0 health two times out of three. The repair is the one `Enemy.events` already
+  uses: `if my Health is lower than 1` re-opens the gate before the next test, and `destroy me` at
+  the end closes the block for every roll. Second, `hide me` is not death: it only makes the actor
+  inactive, while `EventRuntime.Tick` keeps every attached sheet running, so a hidden guard still
+  walked, chased and swung. Enemy sheets now `destroy me` on death (`Enemy.events`, `Zombie.events`
+  and the arcade lane already did), and `hide` stays what it is for — scenery.
+
+- **A plain `spawn` stamps no projectile stats (RPG_Temp wizard fireball):** only a weapon's
+  `spawn Bullet` and `cast "<Spell>"` write `my BulletSpeed` / `my TimeLeft` / `my damage` onto the
+  clone. A boss that just says `spawn Fireball at Wizard_hitbox` gets a copy with neither, so the
+  projectile sheet's `my BulletSpeed is higher than 0` flight gate never passes and the ball hangs
+  at the caster's hand forever (the lifetime block is gated on the same stat, so it never even
+  expires). `Fireball.events` now defaults both on `me appears`, gated on `my spawnedFrom is
+  "Fireball"` — a template gets its sheet attached and its `me appears` runs at scene start, so an
+  ungated default would launch the hidden template and its own lifetime block would then destroy
+  it, leaving nothing for the wizard to clone.
+
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
   use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it

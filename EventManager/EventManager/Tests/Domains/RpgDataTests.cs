@@ -1226,6 +1226,15 @@ foreach (string dropSheet in new[] { "enemy_rpg", "orc_rpg", "skeleton_rpg" })
           deathDropActions.Any(line => line.Verb == ActionVerb.Show && line.Thing == "Gold") &&
           File.ReadAllText(dropSheetPath).Contains("set my DropRoll to random 1 to 3", StringComparison.Ordinal),
         $"`{dropSheet}.events` rolls (`random 1 to 3` in `my DropRoll`) and shows exactly one prop through its `if` lines");
+    // A dead enemy must leave the map. `hide me` only makes the actor inactive while the runtime keeps
+    // ticking its sheet, so a hidden guard kept chasing the hero at 0 health.
+    Check(deathDropActions.Any(line => line.Verb == ActionVerb.Destroy && line.Thing == "me") &&
+          !deathDropActions.Any(line => line.Verb == ActionVerb.Hide && line.Thing == "me"),
+        $"`{dropSheet}.events` destroys the body on death instead of hiding it");
+    // A false `if` skips the rest of its block, so three rolls tested in a row left the cleanup and
+    // the body behind for two of the three outcomes. Each test re-opens the gate first.
+    Check(File.ReadAllText(dropSheetPath).Split("if my Health is lower than 1").Length - 1 >= 3,
+        $"`{dropSheet}.events` re-opens the gate before each drop roll, so one roll's false `if` cannot skip the death");
 }
 
 // ...and the sheets the scene actually attaches are the ones holding the rule: a drop that only
@@ -1256,6 +1265,16 @@ foreach (string dropAttached in dropEnemySheets)
 }
 Check(everySceneEnemyDrops,
     "every enemy sheet RPG_Temp attaches carries the `Drop_items` death drop: " + string.Join(", ", dropEnemySheets));
+
+// The wizard's fireball flies because its sheet gives it the stats a plain `spawn` never stamps:
+// only a weapon's `spawn Bullet` and `cast "<Spell>"` write `my BulletSpeed` / `my TimeLeft` on the
+// clone, so `Fireball.events` has to default them itself or the ball hangs at the wizard's hand.
+string fireballText = File.ReadAllText("Source/Game/GameFiles/Fireball.events");
+Check(fireballText.Contains("when me appears", StringComparison.Ordinal) &&
+      fireballText.Contains("set my BulletSpeed to", StringComparison.Ordinal) &&
+      fireballText.Contains("set my TimeLeft to", StringComparison.Ordinal) &&
+      fireballText.Contains("my spawnedFrom is \"Fireball\"", StringComparison.Ordinal),
+    "`Fireball.events` defaults `my BulletSpeed` and `my TimeLeft` on `me appears` for spawned copies only, so a plain `spawn Fireball` flies while the hidden template stays put");
 
 // The shared item sheet: one file for the three props, `my name` for the hover read, and a click
 // in reach that takes the item into the bag and hides it again.

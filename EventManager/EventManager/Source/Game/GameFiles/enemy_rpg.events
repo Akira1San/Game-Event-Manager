@@ -19,8 +19,9 @@ when me appears
   print "Enemy ready — FireResist 50, AllResist 10."
 
 # A slow steel poke back, so the hero's `LifeLeech` has health to win back between swings.
-# The gate is what stops a dead enemy: `every 3 seconds` keeps ticking while the sheet lives,
-# so the poke has to be told the pool is empty (the actor is merely hidden, not destroyed).
+# The gate is what stops a dead enemy: `every 3 seconds` keeps ticking while the sheet lives, so
+# the poke asks the pool first. The death block below also destroys the body, so this is the belt to
+# that braces — a sheet whose cleanup was skipped used to keep poking from an invisible corpse.
 when every 3 seconds
   my Health is higher than 0
   damage Player by 6 steel
@@ -35,8 +36,13 @@ when every 3 seconds
 # there is no drop table to keep in step here.
 #
 # Order matters: `show Drop_items` before the per-prop `hide`s (a hidden parent hides its children
-# whatever they say), and `hide me` last so the corpse's name is still resolvable while the group is
-# placed. The item's own sheet does the hover name and the pickup — see `DropItem.events`.
+# whatever they say), and the body is removed last, once the group's placement has resolved its
+# name. The item's own sheet does the hover name and the pickup — see `DropItem.events`.
+#
+# A FALSE TEST SKIPS THE REST OF ITS BLOCK: with the three rolls tested in a row, a roll of 1 or 2
+# skipped everything after the next false `if`, `hide me` included, so the enemy stayed in the map
+# at 0 health and kept poking. `if my Health is lower than 1` re-opens the gate for each next test
+# (the same repair `Enemy.events` uses), and `destroy me` really deletes the body.
 when my Health becomes 0
   add 1 to EnemyKills
   tween Drop_items position to me in 0
@@ -47,9 +53,12 @@ when my Health becomes 0
   set my DropRoll to random 1 to 3
   if my DropRoll is 1
   show Sword
+  if my Health is lower than 1
   if my DropRoll is 2
   show Axe
+  if my Health is lower than 1
   if my DropRoll is 3
   show Gold
-  hide me
+  if my Health is lower than 1
+  destroy me
   print "Enemy died."

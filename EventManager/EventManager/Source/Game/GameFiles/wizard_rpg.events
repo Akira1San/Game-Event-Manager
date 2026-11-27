@@ -1,0 +1,87 @@
+# ---------------- wizard_rpg.events (wizard boss: fireballs, guards, death drop) ----------------
+# Arcade wizard boss with HP-triggered phases:
+#   · HP above 50%: single fireball every 1.0 s
+#   · HP crosses 50%: spawns 3 random enemies at SpawnPoint empties to guard the wizard
+#   · HP crosses 35%: switches to burst mode (3 fireballs in quick succession)
+#   · Death: drops a random item (Sword / Axe / Gold)
+#
+# Fireballs spawn from Wizard_hitbox (no offset) and fly forward along the wizard's facing.
+#
+# SETUP (editor):
+#   1. Wizard: StaticModel named "Wizard", EventSheet → wizard_rpg, BoxCollider trigger.
+#   2. Wizard_hitbox: EmptyActor named "Wizard_hitbox" parented to Wizard, in front at chest height.
+#   3. Fireball template: hidden actor named "Fireball" with trigger collider,
+#      my BulletSpeed and my TimeLeft authored on it, plus Fireball.events sheet.
+#   4. Spawn points: 2+ EmptyActors ALL named exactly "SpawnPoint" around the arena.
+#   5. EnemyHealthLabel UIControl (shared with orc/skeleton).
+
+bind EnemyHealthLabel to my Health and my MaxHealth format "Wizard: {0}/{1}"
+
+when me appears
+  set my MaxHealth to 100
+  set my Health to 100
+  set text of EnemyHealthLabel to "Wizard: 100/100"
+  set my mode to "single"
+  set my BurstCount to 0
+  print "Wizard awake."
+
+# ---- HP above 50%: single fireball, wait, repeat -----------------------------------
+when every 1.0 seconds
+  my mode is "single"
+  face player
+  spawn Fireball at Wizard_hitbox
+  play sound "fireball"
+
+# ---- HP crosses 50% → spawn 3 random guards ----------------------------------------
+when my Health is lower than 50
+  spawn Orc at random SpawnPoint
+  spawn Skeleton at random SpawnPoint
+  spawn Orc at random SpawnPoint
+  print "Wizard: guards summoned."
+
+# ---- HP crosses 35% → burst fire ----------------------------------------------------
+when my Health is lower than 35
+  set my mode to "burst"
+  print "Wizard: burst fire."
+
+# ---- Burst mode: 3 fireballs rapidly, then reset ------------------------------------
+when every 0.2 seconds
+  my mode is "burst"
+  my BurstCount is lower than 3
+  face player
+  spawn Fireball at Wizard_hitbox
+  add 1 to my BurstCount
+  play sound "fireball"
+
+when every 1.0 seconds
+  my mode is "burst"
+  set my BurstCount to 0
+
+# ---- Death: drop random item -------------------------------------------------------
+# The drop uses the scene's own `Drop_items` group, exactly like the guards: it is placed on the
+# wizard, shown, and two of its three props hidden before the frame is drawn.
+#
+# A FALSE TEST SKIPS THE REST OF ITS BLOCK. The three rolls used to be tested in a row, so a roll of
+# 1 or 2 skipped every line after the next false `if` — the other props, `hide me` and the print —
+# and the wizard stayed in the map casting. `if my Health is lower than 1` re-opens the gate for
+# the next test (always true inside this trigger; the same repair `Enemy.events` uses), and the
+# body is destroyed rather than hidden: the runtime keeps ticking an inactive actor's sheet.
+when my Health becomes 0
+  add 1 to EnemyKills
+  tween Drop_items position to me in 0
+  show Drop_items
+  hide Sword
+  hide Axe
+  hide Gold
+  set my DropRoll to random 1 to 3
+  if my DropRoll is 1
+  show Sword
+  if my Health is lower than 1
+  if my DropRoll is 2
+  show Axe
+  if my Health is lower than 1
+  if my DropRoll is 3
+  show Gold
+  if my Health is lower than 1
+  destroy me
+  print "Wizard died."

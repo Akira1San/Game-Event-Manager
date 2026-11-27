@@ -151,6 +151,12 @@ when every 0.8 seconds
 # still resolvable while the group is placed. The item's own sheet does the hover name and the
 # pickup — see `DropItem.events`. Every enemy sheet carries its own copy: a sheet cannot include
 # another, and a rule that lives only in a sheet no scene actor runs drops nothing at all.
+#
+# A FALSE TEST SKIPS THE REST OF ITS BLOCK: with the three rolls tested in a row, a roll of 1 or 2
+# skipped everything after the next false `if`, `hide me` included, so the guard stayed in the map
+# at 0 health and kept chasing. `if my Health is lower than 1` re-opens the gate for each next test
+# (the same repair `Enemy.events` uses), and `destroy me` really deletes the body — `hide me` only
+# made it inactive while its sheet kept running.
 when my Health becomes 0
   add 1 to EnemyKills
   tween Drop_items position to me in 0
@@ -161,9 +167,12 @@ when my Health becomes 0
   set my DropRoll to random 1 to 3
   if my DropRoll is 1
   show Sword
+  if my Health is lower than 1
   if my DropRoll is 2
   show Axe
+  if my Health is lower than 1
   if my DropRoll is 3
   show Gold
-  hide me
+  if my Health is lower than 1
+  destroy me
   print "Skeleton died."
