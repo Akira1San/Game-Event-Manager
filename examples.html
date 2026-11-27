@@ -870,7 +870,7 @@
         &nbsp;&nbsp;<span class="kw">me is near Orc by 70</span><br>
         &nbsp;&nbsp;<span class="kw">stop moving</span><br>
         &nbsp;&nbsp;<span class="kw">look at nearest Orc</span><br>
-        &nbsp;&nbsp;<span class="kw">damage nearest Orc by 12 steel</span><br>
+        &nbsp;&nbsp;<span class="kw">damage nearest Orc by my MeleeDamage steel</span><br>
         &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
         &nbsp;&nbsp;<span class="kw">show weapon_hitbox</span><br>
         &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
@@ -916,6 +916,63 @@
       flies to the clicked ground point, so a cast at empty floor spends the mana and burns nobody. The zero-length tween
       first snaps the sphere back onto the hand, so a second cast never starts from the last landing spot. A cast the pool
       cannot pay for gets its own block that prints <code>"Not enough mana."</code> rather than looking broken.</p>
+    </div>
+
+    <div class="card">
+      <h3>An <code>if</code> gates everything below it — keep the step last, or give it its own event</h3>
+      <p>An <code>if</code> line is a <i>condition</i>, not a one-line branch: there is no <code>end if</code>. It sets the
+      gate for every statement below it in that same block, and the gate holds until the next condition line or the end of
+      the block. Conditions written one under another are a single gate that must pass as a whole (they <code>and</code>
+      together), and <code>otherwise</code> opens the false branch of the condition directly above it. So a conditional step
+      written in the middle of a block does not condition one line — while it is false it silently skips every statement
+      below it, up to the next condition line or the end of the block.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># WRONG shape — at Strength 14 everything below the `if` is skipped</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">set weapon to "Sword"</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">camera follows me</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">add ManaPotion to my bag</span> &nbsp;<span class="alt"># never runs at 14</span>
+      </div>
+
+      <p>That was a real bug in <code>hero_rpg.events</code>: the E5 Strength step sat between the stat sets and the rest of
+      <code>when me appears</code>. The hero starts at Strength 14, so the step was false and the arm, the level, the weapon
+      label, the camera follow and both potions were skipped — while the HP and mana lines still looked correct, because
+      those paints come before the gate. Nothing in the play log says a line was skipped, which is what makes it expensive
+      to spot.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events — the shipped shape: the step is the block's last statement</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Strength to 14</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Vitality to 6</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 90 + my Vitality * 5</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="alt"># … the arm, the level, the weapon, the camera and the potions …</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># …and the same rule in the watcher: the `if` step ends the block too</span><br>
+        <span class="kw">when my Strength changes</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+      </div>
+
+      <p class="alt">When the conditional work cannot be last, move it into its own event instead of leaving it mid-block.
+      The Shift stand attack in the same sheet does this: the box, the sound and the <code>wait</code>/<code>hide</code> must
+      run even on a swing that lands nothing, so the reach test is not in that block at all — the touch on
+      <code>weapon_hitbox</code> is its own <code>when Left Mouse is pressed</code> block, and the box itself is the reach.
+      Two habits cover every case: a conditional step goes last in its block, or it gets a <code>when</code> of its own. A
+      false gate skips statements, not condition lines — a later <code>if</code> starts a fresh gate for the lines under it —
+      but a reader then has to work out which line re-opened it, so a two-way step reads better as <code>if</code> …
+      <code>otherwise</code>.</p>
     </div>
 
     <div class="card">
