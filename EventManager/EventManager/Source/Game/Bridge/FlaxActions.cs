@@ -3802,10 +3802,11 @@ namespace Game
         }
 
         /// <summary>
-        /// <c>spend skill point on "Fire Mastery"</c> (Task 54 Part B): buy one level of a skill
-        /// tree node, gated on the actor's unspent points, the node's cost, level cap and
-        /// prerequisite. A successful spend deducts one point, increments the level and raises
-        /// `when skill learned "<skill>"` once on the actor's sheet.
+        /// <c>spend skill point on "Fire Mastery"</c> (Task 54 Parts B and C): buy one level of a
+        /// skill tree node, gated on the actor's unspent points, the node's cost, level cap and
+        /// prerequisite. A successful spend deducts one point, increments the level, applies and
+        /// records the node's stat/buff/spell effect, then raises `when skill learned "&lt;skill&gt;"`
+        /// once on the actor's sheet.
         /// </summary>
         private static void SpendSkillPoint(EventContext context, ActionSpec spec)
         {
@@ -3816,7 +3817,9 @@ namespace Game
                 return;
             }
             EventVariables variables = context.Runtime != null ? context.Runtime.Variables : null;
-            SkillSpendResult outcome = SkillTree.Spend(variables, me, spec.Thing);
+            SkillSpendResult outcome = SkillTree.Learn(
+                variables, context.Runtime?.Buffs, context.Runtime?.Skills, me, spec.Thing,
+                out SkillEffect effect);
             if (outcome == SkillSpendResult.UnknownSkill)
             {
                 string known = SkillData.KnownNames(variables);
@@ -3829,6 +3832,17 @@ namespace Game
             // the sheet can gate with `my skill points` / `my "<skill>" level` before spending.
             if (outcome != SkillSpendResult.Success)
                 return;
+            // The node's passive buff is a normal buff, so its start edge reaches the sheet
+            // exactly like `add buff "<name>"` would (Task 54 Part C).
+            if (effect != null && effect.BuffStarted && !string.IsNullOrEmpty(effect.Buff))
+            {
+                context.Runtime?.RaisePush(me, new PushSignal
+                {
+                    Kind = TriggerKind.BuffStarts,
+                    Name = effect.Buff,
+                    Other = me,
+                });
+            }
             string skill = SkillData.CanonicalFor(variables, spec.Thing);
             context.Runtime?.RaisePush(me, new PushSignal
             {

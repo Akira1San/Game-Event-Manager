@@ -17,8 +17,8 @@ namespace Game
     }
 
     /// <summary>
-    /// Spending skill points on the skill tree (Task 54 Part B). Pure engine-free logic, so the
-    /// tests drive it directly and the bridge only calls <see cref="Spend"/> before raising
+    /// Spending skill points on the skill tree (Task 54 Parts B and C). Pure engine-free logic, so
+    /// the tests drive it directly and the bridge only calls <c>Learn</c> before raising
     /// <c>when skill learned "&lt;skill&gt;"</c>.
     ///
     /// A skill's level lives on the acting actor as <c>&lt;Skill&gt;Level</c> (e.g.
@@ -32,6 +32,67 @@ namespace Game
         const string PointsVariable = "SkillPoints";
 
         static string LevelVariable(string skill) => skill + "Level";
+
+        /// <summary>
+        /// Tries to buy one level of <paramref name="skillName"/> and applies that level's effect
+        /// through <paramref name="effects"/> (Task 54 Part C). On
+        /// <see cref="SkillSpendResult.Success"/> the point is already spent, the level already
+        /// raised and the node's stat/buff/spell already recorded. A refusal changes nothing.
+        /// </summary>
+        public static SkillSpendResult Learn(EventVariables variables, Buffs buffs,
+            SkillEffects effects, object actor, string skillName)
+        {
+            return Learn(variables, buffs, effects, actor, skillName, out _);
+        }
+
+        /// <summary>
+        /// As <see cref="Learn(EventVariables, Buffs, SkillEffects, object, string)"/>, also
+        /// handing back the applied record so the bridge can raise `when buff ... starts` for a
+        /// fresh buff copy.
+        /// </summary>
+        public static SkillSpendResult Learn(EventVariables variables, Buffs buffs,
+            SkillEffects effects, object actor, string skillName, out SkillEffect effect)
+        {
+            effect = null;
+            SkillSpendResult outcome = Spend(variables, actor, skillName);
+            if (outcome != SkillSpendResult.Success || effects == null)
+                return outcome;
+
+            string canonical = SkillData.CanonicalFor(variables, skillName);
+            if (canonical == null || !SkillData.TryGet(variables, canonical, out SkillStats stats))
+                return outcome;
+            effect = effects.Apply(variables, buffs, actor, stats, ReadLevel(variables, actor, canonical));
+            return outcome;
+        }
+
+        /// <summary>
+        /// True when <paramref name="spellName"/> may be cast by this actor. A spell that no skill
+        /// names stays unlocked (a project without skill trees is unchanged); a spell named by a
+        /// node's <c>Spell</c> field is locked until that node reaches level 1.
+        /// </summary>
+        public static bool IsSpellUnlocked(EventVariables variables, object actor, string spellName)
+        {
+            if (string.IsNullOrEmpty(spellName))
+                return true;
+
+            bool gated = false;
+            foreach (string skill in SkillData.KnownSkills(variables))
+            {
+                if (!SkillData.TryGet(variables, skill, out SkillStats stats) ||
+                    !SameName(stats.Spell, spellName))
+                    continue;
+                gated = true;
+                if (ReadLevel(variables, actor, stats.Name) > 0)
+                    return true;
+            }
+            return !gated;
+        }
+
+        private static bool SameName(string a, string b)
+        {
+            return string.Equals((a ?? "").Replace(" ", ""), (b ?? "").Replace(" ", ""),
+                StringComparison.OrdinalIgnoreCase);
+        }
 
         /// <summary>
         /// Tries to buy one level of <paramref name="skillName"/> for <paramref name="actor"/>.

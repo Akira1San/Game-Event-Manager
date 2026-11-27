@@ -32,6 +32,11 @@ namespace Game
         public string Name = "";
         public double Duration;
         public double Remaining;
+        /// <summary>
+        /// A buff with no timer — a skill tree passive (Task 54 Part C). It never ticks down and
+        /// only <c>remove buff</c> or <c>reset skills</c> ends it.
+        /// </summary>
+        public bool Permanent;
         public BuffRule Rule = BuffRule.Refresh;
         /// <summary>The actor that applied it, handed to `when buff ... starts` as `other`.</summary>
         public object Source;
@@ -44,6 +49,7 @@ namespace Game
                 Name = Name,
                 Duration = Duration,
                 Remaining = Remaining,
+                Permanent = Permanent,
                 Rule = Rule,
                 Source = Source,
             };
@@ -204,10 +210,18 @@ namespace Game
             started = false;
             if (variables == null || actor == null || buff == null || string.IsNullOrEmpty(buff.Name))
                 return false;
-            if (buff.Duration <= 0)
-                buff.Duration = DefaultDuration;
-            if (buff.Remaining <= 0)
-                buff.Remaining = buff.Duration;
+            if (buff.Permanent)
+            {
+                buff.Duration = double.PositiveInfinity;
+                buff.Remaining = double.PositiveInfinity;
+            }
+            else
+            {
+                if (buff.Duration <= 0)
+                    buff.Duration = DefaultDuration;
+                if (buff.Remaining <= 0)
+                    buff.Remaining = buff.Duration;
+            }
 
             if (!_active.TryGetValue(actor, out var list))
             {
@@ -232,6 +246,7 @@ namespace Game
                     BuffInstance current = existing[0];
                     current.Duration = buff.Duration;
                     current.Remaining = buff.Duration;
+                    current.Permanent = buff.Permanent;
                     current.Source = buff.Source;
                     current.Modifiers = buff.Copy().Modifiers;
                     foreach (BuffModifier modifier in current.Modifiers)
@@ -281,6 +296,9 @@ namespace Game
                 for (int i = list.Count - 1; i >= 0; i--)
                 {
                     BuffInstance buff = list[i];
+                    // A skill passive has no clock: it stays until it is removed.
+                    if (buff.Permanent)
+                        continue;
                     buff.Remaining -= dt;
                     if (buff.Remaining > 0)
                         continue;

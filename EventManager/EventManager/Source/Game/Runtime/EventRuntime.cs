@@ -397,6 +397,8 @@ namespace Game
         public FogOfWarManager Fog = new FogOfWarManager();
         /// <summary>Timed stat changes with a stack rule (Task 27 Part C).</summary>
         public Buffs Buffs = new Buffs();
+        /// <summary>What learned skill levels added, so `reset skills` can take it back (Task 54 Part C).</summary>
+        public SkillEffects Skills = new SkillEffects();
         private double lastBuffTick;
         /// <summary>Shared named ability timers (Task 27 Part E).</summary>
         public Cooldowns Cooldowns = new Cooldowns();
@@ -715,6 +717,7 @@ namespace Game
             Typing.Clear();
             Choices.Clear();
             Dialogue.Clear();
+            Skills.Clear();
             spawnSources.Clear();
             spawnKinds.Clear();
             // Cursor modes belong to the scene that set them (Task 48 Part E): a new scene starts
@@ -738,6 +741,7 @@ namespace Game
             Typing.ClearActor(actor);
             Choices.ClearActor(actor);
             Dialogue.Forget(actor);
+            Skills.Forget(actor);
             ForgetSpawned(actor);
             Fog.RemoveActor(actor);
         }

@@ -19,6 +19,8 @@ namespace Game
         public string Buff = "";
         /// <summary>Buff magnitude per level.</summary>
         public double BuffAmount = 1;
+        /// <summary>Permanent stat raised by one per level (empty = none), e.g. <c>FireDamage</c>.</summary>
+        public string Stat = "";
         /// <summary>Spell unlocked when the node is learned (empty = none).</summary>
         public string Spell = "";
         // Any extra field a sheet wants to read off this skill is simply ignored here;
@@ -42,7 +44,7 @@ namespace Game
         /// <summary>Every field a skill has, longest first so no field masks a longer one.</summary>
         public static readonly string[] FieldNames =
         {
-            "Cost", "MaxLevel", "Prereq", "PrereqLevel", "Buff", "BuffAmount", "Spell",
+            "Cost", "MaxLevel", "Prereq", "PrereqLevel", "Buff", "BuffAmount", "Stat", "Spell",
         };
 
         /// <summary>
@@ -64,7 +66,36 @@ namespace Game
         /// <summary>The skill names the project defines right now, sorted, for help messages.</summary>
         public static string KnownNames(EventVariables variables)
         {
-            return Table.KnownNames();
+            return string.Join(", ", KnownSkills(variables));
+        }
+
+        /// <summary>
+        /// Every skill the project defines right now: the loaded rows plus any skill that exists
+        /// only as live <c>&lt;Skill&gt;&lt;Field&gt;</c> globals (the same rule
+        /// <see cref="CanonicalFor"/> uses), sorted and without duplicates.
+        /// </summary>
+        public static List<string> KnownSkills(EventVariables variables)
+        {
+            var names = Table.SortedRowNames();
+            if (variables != null)
+            {
+                foreach (string global in variables.GlobalNames)
+                {
+                    if (!Table.TrySplit(global, out string row, out _))
+                        continue;
+                    bool exists = false;
+                    foreach (string known in names)
+                        if (string.Equals(known, row, StringComparison.OrdinalIgnoreCase))
+                        {
+                            exists = true;
+                            break;
+                        }
+                    if (!exists)
+                        names.Add(row);
+                }
+                names.Sort(StringComparer.OrdinalIgnoreCase);
+            }
+            return names;
         }
 
         /// <summary>
@@ -110,6 +141,7 @@ namespace Game
                 case "PrereqLevel": stats.PrereqLevel = value.AsNumber(); break;
                 case "Buff": stats.Buff = value.AsText(); break;
                 case "BuffAmount": stats.BuffAmount = value.AsNumber(); break;
+                case "Stat": stats.Stat = value.AsText(); break;
                 case "Spell": stats.Spell = value.AsText(); break;
             }
         }

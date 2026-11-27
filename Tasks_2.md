@@ -1813,11 +1813,11 @@ shipped data file) → **1476/1476 green**; module build 0 errors.
       Dexterity, so a raw `CritChance` affix is overwritten by the next Dexterity change; Vitality
       raises the ceiling, not the current pool.
 
-**E6 — XP and levels (events-only)**
-- [ ] `add <n> to XP` on kill; threshold blocks (`when XP becomes 100 → set my Level to 2`), or the
+**E6 — XP and levels (events-only)** `[x]`
+- [x] `add <n> to XP` on kill; threshold blocks (`when XP becomes 100 → set my Level to 2`), or the
       parked `XP-threshold helper` word once the block count gets silly.
-- [ ] HUD bind plus a level-up message.
-- [ ] Done-when: clearing a room levels the player once and thresholds never re-fire.
+- [x] HUD bind plus a level-up message.
+- [x] Done-when: clearing a room levels the player once and thresholds never re-fire.
 
 **E7 — Item rarity and affixes (C#, generator)** `[x]`
 - [x] Generator that composes an item's stats from a base plus N random affixes, driven by
@@ -2386,7 +2386,7 @@ beside them.
 ### Edge cases / parks
 
 - Skill trees, synergies, runewords, set items, crafting, vendors and gamblers stay parked
-  (E out-of-scope in §The phase plan).
+  (E out-of-scope in §The phase plan). Skill trees are picked up as **Task 54**.
 - Buffs on buildings, research speed modifiers and stacking rules beyond refresh/stack/ignore are
   later decisions. (Task 27 Part C shipped refresh/stack/ignore and no building path, so this is
   unchanged.)
@@ -3782,6 +3782,209 @@ is today, which is the only semantic risk a `partial` split actually carries.
 
 ---
 
+## Task 54 — Skill Trees `[ ]`
+
+Goal: let a character spend earned skill points on named nodes — passives that grant buffs or
+stats, and activations that unlock spells — entirely data-driven so modders author new trees
+without touching C#. One genre (RPG) needs it, so the *content* is `.events` data and the *logic*
+is a small engine-free manager over it, exactly like `WeaponData`/`SpellData`/`ItemData`.
+
+Depends on Tasks 1–3, 27 (buffs/cooldowns), 29 (expressions), 37 (RPG kit). **Mixed (P2)**.
+
+### Why a table, not one word per skill
+
+An RPG has dozens of skills. Hard-coding `if my Skill is "Fire Mastery"` per skill in C# is
+the copied-block problem this file exists to kill. Instead `Runtime/SkillData.cs` wraps
+`DataTable` (Task 9 F10) and reads one `SkillData.events` file — every skill a row, every
+attribute a field. Per-actor state (which nodes are learned, how many points spent) lives in
+ordinary per-actor variables, so it saves with Task 30 for free.
+
+### `SkillData.events` — one row per skill
+
+```text
+set FireMasteryCost to 1
+set FireMasteryMaxLevel to 5
+set FireMasteryPrereq to ""
+set FireMasteryPrereqLevel to 0
+set FireMasteryBuff to "burn"
+set FireMasteryBuffAmount to 3
+
+set FireballCost to 1
+set FireballMaxLevel to 1
+set FireballPrereq to "Fire Mastery"
+set FireballPrereqLevel to 3
+set FireballSpell to "Fireball"
+
+set IceMasteryCost to 1
+set IceMasteryMaxLevel to 5
+set IceMasteryPrereq to ""
+set IceMasteryPrereqLevel to 0
+set IceMasteryBuff to "chill"
+set IceMasteryBuffAmount to 3
+```
+
+Field names live in `SkillData.FieldNames`, matched longest-first like every other table. A skill
+that exists only as `<Skill><Field>` globals is a valid skill; built-ins can carry defaults the same
+way `WeaponData` does.
+
+### Proposed words
+
+| Kind | Word | Example |
+|------|------|---------|
+| value | `my skill points` | `set text of PointsLabel to my skill points` |
+| action | `spend skill point on "<skill>"` | `spend skill point on "Fire Mastery"` |
+| condition | `my "<skill>" is learned` | `my "Fire Mastery" is learned` |
+| value | `my "<skill>" level` | `set text of LvlLabel to my "Fire Mastery" level` |
+| condition | `my "<skill>" is maxed` | `my "Fireball" is maxed` |
+| trigger | `when skill learned "<skill>"` | `when skill learned "Fire Mastery"` |
+| action | `reset skills` | `reset skills` |
+| trigger | `when skills reset` | `when skills reset` |
+
+`my skill points` is a per-actor number, awarded by `add 1 to my skill points` (or on level-up
+from Task 37 E6 when it lands). `spend skill point on "<skill>"` reads the skill's cost/max level
+/prereq from `SkillData`, checks the actor's own state, deducts a point, increments the level and
+applies the node's effect. `reset skills` refunds every spent point and removes every node effect.
+
+### Parts
+
+- [x] **Part A — SkillData table.** `Runtime/SkillData.cs` over `DataTable`: field names,
+  `LoadData(ProgramFile)`, `TryGet(variables, skillName, out SkillStats)`, `KnownNames()`,
+  canonical row matching. `SkillStats` holds `Cost`, `MaxLevel`, `Prereq`, `PrereqLevel`,
+  `Buff`, `BuffAmount`, `Spell`, plus any field the sheet wants to read. Tested pure, no Flax.
+- [x] **Part B — Spend word + point pool.** `spend skill point on "<skill>"` and `my skill points`.
+  Resolution: look up the skill, gate on `my skill points >= cost`, `my "<skill>" level < max`,
+  prerequisite met (`my "<prereq>" level >= prereq level`), deduct one point, increment the level,
+  fire `when skill learned "<skill>"` once per level gained (not per tick).
+- [x] **Part C — Effect application.** On learn: apply `add buff "<Buff>" to me for ...` (or a
+  permanent stat `add <BuffAmount> to my <Stat>`), or unlock `my "<Spell>"` for `cast`. The effect
+  is recorded per `(actor, skill, level)` so `reset skills` subtracts exactly what was added — no
+  drift, no double-stack.
+- [ ] **Part D — Reset skills.** `reset skills` refunds all points into `my skill points`, removes
+  every learned skill's effects (exactly the recorded amounts), clears every `my "<skill>" level`,
+  and fires `when skills reset` once. A skill never learned contributes nothing.
+- [ ] **Part E — Example + tests.** `GameFiles/SkillTree.events` is a shipped tree (fire / ice /
+  lightning branches with cross prereqs), played headlessly: spend → level → stat change → prereq
+  gate → maxed block → reset refund → relearn. `WordRegistry` + `keywords.html` rows for all eight
+  words, and a `DESIGN.md` §9 entry.
+
+### Done-when
+
+- Spending 3 points on "Fire Mastery" raises its level to 3 and applies `+3 fire damage` (one `add`
+  per point, recorded so reset removes exactly `+3`).
+- "Fireball" cannot be learned until "Fire Mastery" is level 3 — the spend is a silent no-op with
+  a friendly message naming the missing prereq.
+- `reset skills` refunds every point and removes every stat/buff, and `my skill points` is back to
+  what it was before any spend.
+- `when skill learned "Fire Mastery"` fires once per level gained, not every tick while known.
+- A project that never uses `spend skill point` parses and plays exactly as before.
+
+### Parked for later
+
+- Skill point award on level-up (wires into Task 37 E6 when XP lands).
+- Synergies — picked up as **Task 55**.
+- Runewords — picked up as **Task 56**.
+- Set items and charms — remain out of scope; they are itemization, not skill trees.
+
+---
+
+## Task 55 — Synergies `[ ]`
+
+Goal: let a skill's effect scale with another skill's level — e.g. Fireball hits harder when Fire Mastery is high, or Chill lasts longer when Ice Mastery is invested. Synergies are **content, not new words**: they read `my "<skill>" level` (which Task 54's `spend skill point` already tracks) and apply a scaled stat or buff.
+
+Depends on Task 54 (skill trees), Task 27 (buffs). **Events-only (P2).**
+
+### Proposed words
+
+No new words. Synergies use existing language:
+
+| Existing word | Synergy use |
+|---------------|-------------|
+| `my "<skill>" level` | read the other skill's investment |
+| `add <n> to my <stat>` | scale a stat by the other skill's level |
+| `add buff "<name>" to me for ` | scale buff duration/magnitude by level |
+| `set <var> to <expression>` (Task 29) | compute `base + level * multiplier` |
+
+### Examples
+
+```text
+# ---- Fireball damage scales with Fire Mastery ----
+when me appears
+  set my FireballBaseDamage to 20
+
+when spell learned "Fireball"
+  set my FireballDamage to my FireballBaseDamage + my "Fire Mastery" level * 5
+
+# ---- Chill duration scales with Ice Mastery ----
+when me appears
+  set my ChillSeconds to 2
+
+when spell learned "Chill"
+  set my ChillSeconds to 2 + my "Ice Mastery" level
+  add buff "chill" to other for my ChillSeconds seconds
+```
+
+### Parts
+
+- [ ] **Part A — Synergy data.** A shipped `GameFiles/Synergies.events` (or per-skill sheets) that reads `my "<other skill>" level` and applies a scaled effect. No new C#; the skill tree's per-skill level variables are the data source.
+- [ ] **Part B — Read gating.** A synergy only applies when the prerequisite skill is learned (`my "Fire Mastery" is learned`), so an uninvested skill doesn't silently grant a bonus.
+- [ ] **Part C — Tests.** Headless play: level Fire Mastery to 3, confirm Fireball damage is `20 + 3 * 5 = 35`; reset skills (Task 54 Part D) removes the synergy bonus.
+
+### Done-when
+
+- Fireball damage scales with `my "Fire Mastery" level` — one line, no new word.
+- A synergy on an unlearned skill applies nothing.
+- `reset skills` removes synergy bonuses exactly (they were applied as ordinary `add`/`add buff` calls, so Task 54's reset already reverses them).
+
+---
+
+## Task 56 — Runewords `[ ]`
+
+Goal: let socketed items grant +1 (or more) to a skill level — e.g. a "Rune of Fire" socketed into a weapon raises `my "Fireball" level` by 1. Runewords are **content, not new words**: they're rolled items (Task 37 E7) whose affix is a skill level, applied through the same `EquipItem`/`UnequipItem` path that handles affixes.
+
+Depends on Task 54 (skill trees), Task 37 E7 (item rarity/affixes), F9 (equip slots), F11 (item identity). **Events-only + data (P2).**
+
+### Proposed words
+
+No new words. Runewords use existing language:
+
+| Existing word | Runeword use |
+|---------------|--------------|
+| `spawn <thing> ... rarity "<name>" level <n>` | roll a runeword item with a skill affix |
+| `equip <thing>` / `unequip <thing>` | add/remove the skill level via affix stats |
+| `my "<skill>" level` | read the runeword-boosted level |
+| `my bag items` / `equip <thing> <n>` | choose which runeword instance to equip |
+
+### Examples
+
+```text
+# ---- a runeword item grants +1 Fireball ----
+# RuneOfFire is a rolled item with affix: +1 "Fireball" level
+when me picks up RuneOfFire
+  add RuneOfFire to my bag
+
+when 1 is pressed
+  equip RuneOfFire
+  set text of SkillLabel to my "Fireball" level   # now 2 instead of 1
+
+when 2 is pressed
+  unequip RuneOfFire
+  set text of SkillLabel to my "Fireball" level   # back to 1
+```
+
+### Parts
+
+- [ ] **Part A — Runeword data.** `AffixData.events` gains affix rows like `RuneOfFire` with `Stat = FireballLevel`, `Min = 1`, `Max = 1`, `ItemLevel = 1`, `Word = "+1 Fireball"`, restricted to weapon/ring/amulet bases via `<Affix>Bases`.
+- [ ] **Part B — Equip applies the skill level.** `ItemAffixes` already applies affix stats as `my <Stat>` variables on equip and subtracts them on unequip (Task 37 E7 / F1). A skill-level affix writes `my "Fireball" level`, so equipping the runeword boosts the skill and unequipping reverses it — no new C#.
+- [ ] **Part C — Tests.** Headless play: spawn a Rare ring, confirm it rolls `RuneOfFire` (+1 Fireball), equip it, confirm `my "Fireball" level` increases by 1, unequip, confirm it returns.
+
+### Done-when
+
+- A dropped rare ring can roll a runeword affix (`+1 "<skill>" level`).
+- Equipping the runeword raises `my "<skill>" level`; unequipping lowers it back.
+- No new word was added — `equip`, `unequip`, `spawn item from`, and `my "<skill>" level` already exist.
+
+---
+
 ## Suggested execution order
 
 Do not run these by number. The dependency-friendly order is:
@@ -3804,6 +4007,11 @@ Do not run these by number. The dependency-friendly order is:
     with an editor play-check, so each one done before this task adds another line a human has to
     hold in their head; after it, a part is finished when a case says so. If only two things ship
     this quarter, pick this and Task 28.
+14. **Task 54** (skill trees) — after Task 37's combat core ships; data-only table plus a small
+    runtime manager, no new C# primitives beyond `SkillData` over `DataTable`.
+15. **Task 55** (synergies) — after Task 54; events-only, reads `my "<skill>" level`, no new words.
+16. **Task 56** (runewords) — after Task 54 and Task 37 E7; rolled items whose affix is a skill
+    level, applied through the existing equip/unequip affix path, no new words.
 
 **Task 53** is maintenance, not a mechanic: do it whenever the next feature would otherwise edit
 `Bridge/FlaxActions.cs`, so the split and the feature share one build/verify cycle.

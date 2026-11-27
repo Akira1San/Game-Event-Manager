@@ -6,6 +6,7 @@
 # `<Skill>PrereqLevel` that prerequisite skill's required level
 # `<Skill>Buff`        buff applied when the node is learned (empty = none)
 # `<Skill>BuffAmount`  buff magnitude per level
+# `<Skill>Stat`        permanent stat raised by one per level (empty = none)
 # `<Skill>Spell`       spell unlocked when the node is learned (empty = none)
 #
 # HOW IT LOADS: the file is read when the game loads events (and on hot reload), by name —
