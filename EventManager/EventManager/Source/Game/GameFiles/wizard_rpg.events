@@ -5,7 +5,11 @@
 #   · HP crosses 35%: switches to burst mode (3 fireballs 0.4 s apart)
 #   · Death: drops a random item (Sword / Axe / Gold)
 #
-# Fireballs spawn from Wizard_hitbox and fly forward along the wizard's facing. The spawn carries
+# Fireballs spawn from Wizard_hitbox and fly at the hero. `face player` is a per-tick tracker applied
+# in the movement step, so it has not turned the body yet on the tick a ball is spawned; the extra
+# `look at player` snaps the yaw right now, which is what aims both the spawn offset and the clone's
+# inherited orientation (Fireball.events also re-aims itself, so the ball flies at the hero even if
+# the muzzle empty carries a rotation of its own). The spawn carries
 # `offset 120` on purpose: the ball's own sphere is 61 cm in radius, so a ball spawned at the hitbox
 # itself overlaps the hitbox's collider, and the first transform step is blocked by it (StepBlocked
 # probes from the ball's centre) — it hung at the wizard's hand and never expired, because a ball
@@ -37,6 +41,7 @@ when every 2.5 seconds
   my mode is "single"
   me is near player by 1200
   face player
+  look at player
   spawn Fireball at Wizard_hitbox offset 120
   play sound "fireball"
 
@@ -58,6 +63,7 @@ when every 0.4 seconds
   me is near player by 1200
   my BurstCount is lower than 3
   face player
+  look at player
   spawn Fireball at Wizard_hitbox offset 120
   add 1 to my BurstCount
   play sound "fireball"

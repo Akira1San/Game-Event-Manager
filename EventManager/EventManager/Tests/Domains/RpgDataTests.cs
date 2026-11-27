@@ -1287,6 +1287,16 @@ Check(wizardText.Contains("when every 2.5 seconds", StringComparison.Ordinal) &&
       fireballText.Contains("set my BulletSpeed to 200", StringComparison.Ordinal),
     "`wizard_rpg.events` casts only at a hero inside 1200 cm, 2.5 s apart, and spawns each ball 120 cm past the hitbox at 200 cm/s");
 
+// The ball aims at the hero, not along the muzzle. `move forward` follows the clone's inherited
+// orientation, which is `Wizard_hitbox`'s — an empty whose rotation is authored in the scene, not
+// set by `face player`. So the ball snaps its own yaw onto the player when it appears, and the
+// wizard snaps his (one-shot `look at`, since `face` only turns in the movement step and would aim
+// this tick's ball with last tick's facing). `face player` stays for the continuous tracking.
+Check(fireballText.Split("look at player").Length - 1 == 1 &&
+      wizardText.Split("look at player").Length - 1 >= 2 &&
+      wizardText.Split("face player").Length - 1 >= 2,
+    "the fireball snaps its yaw onto the player on `me appears`, and the wizard does it once before each spawn (keeping `face player` for tracking)");
+
 // The shared item sheet: one file for the three props, `my name` for the hover read, and a click
 // in reach that takes the item into the bag and hides it again.
 string dropItemText = File.ReadAllText("Source/Game/GameFiles/DropItem.events");

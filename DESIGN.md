@@ -1728,6 +1728,20 @@ window around a broken runtime.
   diagnostics (clamped step, arrival snap) and the per-click `Click: <name>` readout were removed
   with this pass; they had done their job and were filling the play log.
 
+- **A projectile inherits the muzzle's rotation, not the caster's facing (RPG_Temp wizard
+  fireball, final pass):** `move forward` follows the clone's own orientation, and `spawn` copies
+  the orientation of the spot it is spawned on — `Wizard_hitbox`, an empty whose rotation is
+  authored in the scene. Turning the wizard with `face player` therefore does not turn the ball:
+  the ball left along the empty's rotation and crossed the arena instead of flying at the hero.
+  Two rules now hold the aim, one certain and one cosmetic: the ball itself does a one-shot
+  `look at player` on `me appears` (a spawned clone is a root actor, so its local and world
+  rotation agree, and the yaw snap makes the flight independent of the caster), and the wizard
+  does the same `look at player` immediately before each `spawn`, because `face` is a per-tick
+  tracker applied in the movement step — on the tick of the cast it has not turned the body yet,
+  so the spawn offset and the inherited orientation would use last tick's facing. The tracker
+  stays on the sheet for the continuous turn, and the ball's snap is one-shot on purpose: `face`
+  on a projectile is a homing missile.
+
 - **There is no separate idle state (RPG_Temp follow-up):** an enemy that stands, watches and waits
   is a plain `my` variable — `set my mode to "idle"` / `my mode is "idle"`, which the guard sheets
   use and every sheet can add without new words. Formalizing `idle` is not just unnecessary, it

@@ -1,5 +1,5 @@
 # ---------------- Fireball.events (wizard projectile) ----------------
-# Flies forward from the wizard's facing, deals fire damage on touch, dies after
+# Flies at the hero, deals fire damage on touch, dies after
 # its lifetime or on a wall.
 #
 # THE FLIGHT STATS ARE DEFAULTED HERE. The wizard calls `spawn Fireball at Wizard_hitbox offset 120`,
@@ -10,6 +10,10 @@
 # that does stamp them (a spell, a weapon) keeps its own numbers. 200 cm/s, not 300: one tick's
 # step is capped at `PhysicsMovement.MaxStepPerTick` (8 cm), which a 300 cm/s ball reaches below
 # 37 fps — a 30 fps editor play clamped (and logged) every single step. 200 holds down to 25 fps.
+#
+# The ball also aims itself at the hero on `me appears` (see the block below the defaults): the flight
+# direction comes from the clone's inherited orientation, which is the muzzle empty's, not the
+# caster's facing.
 #
 # The `my spawnedFrom` gate is what keeps the template: an EventSheet attaches even on an inactive
 # actor and `me appears` runs at scene start, so an ungated default would launch the hidden
@@ -25,6 +29,17 @@ when me appears
   my spawnedFrom is "Fireball"
   my TimeLeft is lower than 0.1
   set my TimeLeft to 3
+
+# AIM AT SPAWN. `move forward` follows the clone's own orientation, and a clone inherits the world
+# orientation of the spot it is spawned on — the wizard's `Wizard_hitbox` empty, whose rotation is
+# whatever the scene authored on it, not the wizard's facing. A ball left along that rotation flew
+# across the arena instead of at the hero, however the wizard was turned. A one-shot `look at
+# player` when the sheet attaches snaps the yaw onto the hero (a spawned clone is a root actor, so
+# its local and world rotation are the same), and the ball then travels straight at him. One-shot,
+# not `face`: a face tracker would turn the ball every tick, i.e. a homing projectile.
+when me appears
+  my spawnedFrom is "Fireball"
+  look at player
 
 when every 0 seconds
   my spawnedFrom is "Fireball"
