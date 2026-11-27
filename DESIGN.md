@@ -2108,6 +2108,17 @@ window around a broken runtime.
   sheet side holds the hero 70 cm off the guard as well: one fix keeps the bodies apart, the other
   stops a turn toward a coincident target from tipping a body over.
 
+- **A quoted `"idle"` is a value, not the production question (the guards never roamed):** the
+  RTS shape `Barracks is idle` / `me is idle` matched on the last two *words* of a condition, so
+  it also swallowed `my mode is "idle"` — the whole RPG guard roam block, which is gated on
+  exactly that line. The condition became `ProductionIdle`, whose answer is
+  `Production.IsIdle("my mode")`: always false for an actor that never trained a unit, so the block
+  never ran and both guards walked to their post and stood there (reported twice; the leg timing
+  was only half of it). The shape now requires the trailing `idle` to be a plain word token, so a
+  quoted one falls through to the ordinary `<variable> is <value>` comparison. Two checks hold it:
+  the parse of `my mode is "idle"` (and `Barracks is idle` still parses as production), and a
+  driven sheet that must start a `wander speed …` leg once the guard is idle at its post.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

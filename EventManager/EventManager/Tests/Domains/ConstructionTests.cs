@@ -455,6 +455,16 @@ var idleCondition = Conditions.Parse(
     parser.Parse("when every 1 seconds\n  Barracks is idle").Events[0].Body[0].Words);
 Check(idleCondition.Kind == ConditionKind.ProductionIdle && idleCondition.Thing == "Barracks",
       "`Barracks is idle` parses to ProductionIdle");
+// A QUOTED "idle" is a value, not the production question: `my mode is "idle"` is a plain
+// variable comparison. It used to take the ProductionIdle branch above, whose answer is
+// `Production.IsIdle("my mode")` — false on every actor that never trained a unit, which silently
+// switched off the RPG guards' whole roam block.
+var quotedIdleCondition = Conditions.Parse(
+    parser.Parse("when every 1 seconds\n  my mode is \"idle\"").Events[0].Body[0].Words);
+Check(quotedIdleCondition.Kind == ConditionKind.Equal && quotedIdleCondition.Owner == "my" &&
+      quotedIdleCondition.Name == "mode" && quotedIdleCondition.Right is TextValue quotedIdleValue &&
+      quotedIdleValue.Text == "idle",
+      "`my mode is \"idle\"` compares the variable to the string, it is not the `is idle` production question");
 var queueCountCondition = Conditions.Parse(
     parser.Parse("when every 1 seconds\n  queue count is 2").Events[0].Body[0].Words);
 Check(queueCountCondition.Kind == ConditionKind.QueueCount &&

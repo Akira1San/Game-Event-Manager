@@ -1045,6 +1045,30 @@ foreach (string guardSheet in new[] { "orc_rpg", "skeleton_rpg" })
     Check(timedRoam,
         $"`{guardSheet}.events` roams on timed `wander` legs, so the walk does not shrink with the frame rate");
 
+    // And the leg has to be ASKED FOR: the whole roam block is gated on `my mode is "idle"`, and
+    // the condition parser read any trailing `is idle` as the production-queue question (see
+    // ConstructionTests), which is false on a guard that never trained a unit. The block then
+    // never ran and the guard stood at its post — the play report. Drive one roam cycle and
+    // require the wander line to reach the bridge.
+    string guardPost = guardSheet == "orc_rpg" ? "GuardPost_Orc" : "GuardPost_skeleton";
+    var roamWorld = new FakeWorld();
+    var roamGuard = new FakeActor(guardSheet);
+    var roamPost = new FakeActor(guardPost);
+    var roamHero = new FakeActor("Player");
+    roamWorld.AddActor(roamGuard);
+    roamWorld.AddActor(roamPost);
+    roamWorld.AddActor(roamHero);
+    roamWorld.SetDistance(roamGuard, roamPost, 0);
+    roamWorld.SetDistance(roamGuard, roamHero, 5000);
+    var roamEngine = FreshEngine(roamWorld);
+    var roamLog = new List<string>();
+    roamEngine.OnRawAction = (context, words) => roamLog.Add(J(words));
+    roamEngine.AddSheet(roamGuard, guardProgram);
+    for (int tick = 1; tick <= 350; tick++)
+        roamEngine.Tick(tick * 0.02);
+    Check(roamLog.Exists(line => line.StartsWith("wander speed", StringComparison.Ordinal)),
+        $"`{guardSheet}.events` actually starts its roam leg once the guard is idle at its post");
+
     // Hearing (the Enemy.events lead) has to keep the leash: only an idle guard investigates, and
     // only from inside its own territory, so a shot across the map never calls it off its post.
     var heardSounds = new List<string>();

@@ -508,7 +508,14 @@ namespace Game
 
             // ---- RTS production queues & unit training (Task 18 Part D) ----
             // `Barracks is idle` / `me is idle` — nothing is currently training.
-            if (texts.Length >= 3 && texts[texts.Length - 2] == "is" && texts[texts.Length - 1] == "idle")
+            //
+            // The last word has to be the plain word `idle`; a QUOTED "idle" is a value, i.e.
+            // `my mode is "idle"` is a variable comparison. Reading the quoted form here turned it
+            // into a production question instead — `Production.IsIdle(my mode)`, which is false for
+            // any actor that never trained a unit, so the RPG guards' whole roam block (gated on
+            // `my mode is "idle"`) silently never ran and they stood at their posts forever.
+            if (texts.Length >= 3 && texts[texts.Length - 2] == "is" && texts[texts.Length - 1] == "idle" &&
+                tokens[tokens.Count - 1].Type == TokenType.Word)
             {
                 node.Kind = ConditionKind.ProductionIdle;
                 node.Thing = JoinTexts(texts, 0, texts.Length - 2);
