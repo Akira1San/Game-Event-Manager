@@ -59,6 +59,7 @@
   <a href="#cursors">Cursors</a>
   <a href="#animation">Animation</a>
   <a href="#enemies">Enemy types</a>
+  <a href="#states">States</a>
   <a href="#rpg">RPG slice</a>
   <a href="#levels">Levels &amp; stats</a>
   <a href="#multiplayer">Two-player</a>
@@ -345,7 +346,7 @@
             <span class="kw">when scene starts</span><br>
             &nbsp;&nbsp;<span class="kw">loop music "level1"</span><br>
             <br>
-            <span class="kw">when state becomes "boss"</span><br>
+            <span class="kw">when state is boss</span><br>
             &nbsp;&nbsp;<span class="kw">duck music by 0.6 for 4</span><br>
             &nbsp;&nbsp;<span class="kw">play sound "roar" at Boss</span><br>
             <br>
@@ -355,7 +356,7 @@
           </div>
         </div>
       </div>
-      <p class="alt">Volumes are the globals <code>MusicVolume</code>, <code>SoundVolume</code> and <code>MasterVolume</code> (0–1), so a pause menu or settings screen writes them with the same <code>set</code> words and can <code>bind</code> a label to them. <code>play sound "roar" at Boss</code> parents a positional one-shot to that actor; Flax only attenuates a clip imported as a 3D sound.</p>
+      <p class="alt">Volumes are the globals <code>MusicVolume</code>, <code>SoundVolume</code> and <code>MasterVolume</code> (0–1), so a pause menu or settings screen writes them with the same <code>set</code> words and can <code>bind</code> a label to them. <code>play sound "roar" at Boss</code> parents a positional one-shot to that actor; Flax only attenuates a clip imported as a 3D sound. The <code>when state is boss</code> line is the state machine's entry edge (see <a href="#states">States</a>): the boss sheet gets there with <code>set state boss</code>. Note it is <b>not</b> <code>when state becomes "boss"</code> — that shape watches a variable named <code>state</code>, not the sheet's state, and never fires here.</p>
     </div>
   </section>
 
@@ -700,6 +701,116 @@
       (Flax allows several actors with the same name; a spawned copy like <code>Pistolboy 2</code> still matches). A name that is not a
       type warns once and lists the real ones. Types, weapons and every number: <code>EnemyTypes.events</code> and
       <code>WeaponData.events</code>.</p>
+    </div>
+  </section>
+
+  <section id="states">
+    <div class="card">
+      <h3>States: one sheet, one small state machine (patrol → chase → attack)</h3>
+      <p>Every actor owns a state name: <code>"default"</code> until something writes another. <code>set state patrol</code> switches
+      it, <code>when state is patrol</code> fires <b>once when the actor enters</b> that state, and <code>my state</code> reads the
+      current one as text. There is no enum and no inspector field, and two actors running the same sheet have separate states — an
+      Orc mid-chase does not put the skeleton into chase. The guard sheet shipped with the project is the whole pattern:</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Guard.events — patrol hunts waypoints, chase follows, attack strikes, then back to chase</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span><br>
+        <br>
+        <span class="kw">when state is patrol</span> &nbsp;<span class="alt"># entry edge: runs once, not every tick</span><br>
+        &nbsp;&nbsp;<span class="kw">goto random Waypoint speed 5 facing forward</span><br>
+        <br>
+        <span class="kw">when me sees Player by 8</span><br>
+        &nbsp;&nbsp;<span class="kw">set state chase</span><br>
+        <br>
+        <span class="kw">when state is chase</span><br>
+        &nbsp;&nbsp;<span class="kw">goto Player speed 8 facing forward</span><br>
+        <br>
+        <span class="kw">when every 0.2 seconds state chase</span> &nbsp;<span class="alt"># keep steering, only while chasing</span><br>
+        &nbsp;&nbsp;<span class="kw">goto Player speed 8 facing forward</span><br>
+        <br>
+        <span class="kw">when me is near Player by 1.5 state chase</span><br>
+        &nbsp;&nbsp;<span class="kw">set state attack</span><br>
+        <br>
+        <span class="kw">when state is attack</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">send message "hurt" to Player</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">set state chase</span> &nbsp;<span class="alt"># leaving attack re-runs the chase entry block</span><br>
+        <br>
+        <span class="kw">when me stops seeing Player by 8</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span>
+      </div>
+
+      <p class="alt">A state name is a bare word (<code>set state patrol</code>, <code>when state is chase</code>), never a quoted
+      string — but <code>my state</code> reads as text, so <code>my state is "chase"</code> compares fine. Re-entering a state is a
+      fresh entry: patrol → chase → patrol runs the patrol block a second time. A state that has to keep <i>doing</i> something needs
+      a repeating trigger (<code>when every 0.2 seconds state chase</code>), because the entry edge only fires once. States are saved
+      with the game, so a load puts an actor back in the state it was in without re-running that state's entry block.</p>
+    </div>
+
+    <div class="card">
+      <h3>Gating with <code>state &lt;name&gt;</code> — and pausing the whole game with it</h3>
+      <p>Appending <code>state &lt;name&gt;</code> to any <code>when</code> line makes that event run only while the sheet is in that
+      state. That is how one sheet answers the same key differently in two states — the real pause/resume pair from
+      <code>Game.events</code>:</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Game.events — the global sheet keeps the game's own state</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set state menu</span><br>
+        <br>
+        <span class="kw">when P is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless state is paused</span><br>
+        &nbsp;&nbsp;<span class="kw">set state paused</span><br>
+        <br>
+        <span class="kw">when P is pressed state paused</span> &nbsp;<span class="alt"># same key, the other state</span><br>
+        &nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        <br>
+        <span class="kw">when state is paused</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 0</span><br>
+        <br>
+        <span class="kw">when state is playing</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 1</span>
+      </div>
+
+      <p class="alt">There are two ways to test the state and they behave differently. The <b>modifier</b> (<code>state paused</code>
+      on the <code>when</code> line) skips the event entirely, so nothing in the block starts — what a pause needs. A <b>condition</b>
+      line inside the block (<code>my state is "paused"</code>) stops the lines below it, but the block already started, which matters
+      around a <code>wait</code>: a block that resumes after one re-checks its conditions. The knockdown in
+      <code>Arcade_Enemy.events</code> uses both — <code>my state is not "down"</code> before <code>set state down</code>, so a burst of
+      hits cannot restart the stand-up timer, and <code>when every … state walk</code>, so a downed enemy neither walks nor swings.</p>
+    </div>
+
+    <div class="card">
+      <h3><code>my mode</code>, and the three different “idle”s</h3>
+      <p>The enemy sheets do not use <code>set state</code> at all: <code>Enemy.events</code>, <code>Zombie.events</code> and
+      <code>TK_Gunner.events</code> write a string into an ordinary per-actor variable — <code>set my mode to "patrol"</code> — and read
+      it back as a condition (<code>my mode is "chase"</code>). That is the <code>my</code>-variable pattern from the
+      <a href="#variables">Variables</a> section, not an engine state: nothing fires when it changes, and <code>state &lt;name&gt;</code>
+      does not gate it. Keep it for a mode you also want to print, bind to a label, or hold beside a second axis (a guard can be
+      chasing <i>and</i> crouching; one sheet state cannot say both). Reach for <code>set state</code> when you want the entry edge,
+      the gate, or the save behaviour.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Enemy_Walls.events — a mode is just a variable with agreed values</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "patrol"</span><br>
+        <br>
+        <span class="kw">when me sees player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "patrol"</span> &nbsp;<span class="alt"># don't hijack a hunt or chase</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span>
+      </div>
+
+      <p><code>idle</code> is a third thing again, and none of these makes a state machine run:</p>
+      <p class="alt"><b><code>Barracks is idle</code></b> — the RTS production/research queue is empty (nothing is being trained).<br>
+      <b><code>my current order is idle</code></b> — the unit's order queue: <code>idle</code>, <code>stop</code> or <code>hold</code>,
+      read live from the queue, not from a variable you set; <code>my train time</code> is <code>0</code> while a building is idle.<br>
+      <b><code>set state idle</code></b> — nothing special; it just names a state <code>idle</code>. If “stopped” should have an entry
+      edge or gate other events, set that state in your own stop handling — the engine will not do it for you.</p>
+      <p class="alt">One last trap: <code>state</code> is not a global variable. <code>when state is boss</code> is the trigger;
+      <code>when state becomes "boss"</code> builds a <i>variable</i> watcher on a variable called <code>state</code>, which no sheet
+      state ever writes, so it never fires.</p>
     </div>
   </section>
 
