@@ -29,6 +29,15 @@ namespace Game
 
             public bool ShowsSight => SightRadius > 0;
             public bool ShowsPost => Post != null && PostRadius > 0;
+
+            /// <summary>
+            /// Whether the sight ray is drawn to something <paramref name="distance"/> away: only
+            /// while it is inside the ring. A hero across the level would otherwise get a line
+            /// running over the whole map, which reads as noise rather than as "this enemy can see
+            /// you". The edge counts, matching the <c>distance &lt;= range</c> the sight trigger
+            /// itself uses.
+            /// </summary>
+            public bool ShowsRayTo(double distance) => ShowsSight && distance <= SightRadius;
         }
 
         private readonly Dictionary<object, Overlay> actors = new Dictionary<object, Overlay>();

@@ -232,6 +232,10 @@ Check(sightDebug.TryGet(debuggedEnemy, out SightDebug.Overlay debugOverlay) &&
       debugOverlay.PostRadius == 220 && ReferenceEquals(debugOverlay.Post, debuggedPost),
     "an overlay remembers the sight radius and the post its leash ring is centred on");
 Check(sightDebug.ActiveActors().Count == 1, "only actors with an overlay are drawn");
+var ringOnlyOverlay = new SightDebug.Overlay { SightRadius = 260 };
+Check(ringOnlyOverlay.ShowsRayTo(0) && ringOnlyOverlay.ShowsRayTo(260) &&
+      !ringOnlyOverlay.ShowsRayTo(261) && !new SightDebug.Overlay().ShowsRayTo(0),
+    "the sight ray is drawn only while the player is inside the sight ring (edge included)");
 sightDebug.Clear(debuggedEnemy);
 Check(!sightDebug.IsShowing(debuggedEnemy), "`debug off` drops the overlay");
 sightDebug.Set(debuggedEnemy, 0, null, 0);

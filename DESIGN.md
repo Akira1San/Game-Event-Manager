@@ -2127,8 +2127,11 @@ window around a broken runtime.
   The state lives in `SightDebug` on the runtime, so it is testable and reads nothing from it in
   gameplay; the drawing is one pass in `FlaxActions.Step` behind `#if FLAX_EDITOR`, because Flax's
   `DebugDraw` only renders in editor/debug builds and this way a shipped game has none of it. A
-  destroyed actor drops out of the pass. `debug` was already the alias for `print`, so only the
-  overlay shapes are claimed here — `debug "anything"` still prints.
+  destroyed actor drops out of the pass. The ray exists only while the player is inside the ring
+  (`Overlay.ShowsRayTo`, the same `distance <= range` the sight trigger uses), because a hero across
+  the level otherwise got a line running over the whole map that read as noise; the ring alone says
+  where the range ends. `debug` was already the alias for `print`, so only the overlay shapes are
+  claimed here — `debug "anything"` still prints.
 
 ## 10. The one-paragraph pitch
 

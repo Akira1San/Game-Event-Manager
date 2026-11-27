@@ -2236,9 +2236,10 @@ namespace Game
         /// The editor-play sight overlay behind the <c>debug</c> words, drawn from what the sheets
         /// asked for (<see cref="SightDebug"/>):
         ///   · a cyan ground ring at the actor's sight radius;
-        ///   · a ray to the nearest player, green while the line of sight is clear (the moment
-        ///     <c>me sees player</c> can fire) and red while something blocks it — that pair is the
-        ///     whole question "does the enemy see me?" in one picture;
+        ///   · a ray to the nearest player while that player is inside the ring, green while the
+        ///     line of sight is clear (the moment <c>me sees player</c> can fire) and red while
+        ///     something blocks it — that pair is the whole question "does the enemy see me?" in
+        ///     one picture, and nothing is drawn when the player is out of range;
         ///   · an amber ring around the guard post at its leash radius.
         /// Only the editor compiles this (<c>FLAX_EDITOR</c>) and Flax's <c>DebugDraw</c> only renders
         /// while playing, so nothing here reaches a shipped game. It draws after the tick, on this
@@ -2263,11 +2264,16 @@ namespace Game
                 {
                     DrawGroundRing(actor.Position, (float)overlay.SightRadius, new Color(0.25f, 0.85f, 1f));
                     var player = runtime.NearestPlayer(actor) as Actor;
-                    if (player != null && player.Scene != null)
+                    // Distance is measured the way the sight trigger measures it (`World.Distance`),
+                    // and the ray only exists while the hero is inside the ring: a player across the
+                    // level would draw a line over the whole map, which is noise rather than a
+                    // sighting. The ring still shows where the range ends.
+                    if (player != null && player.Scene != null && runtime.World != null &&
+                        overlay.ShowsRayTo(runtime.World.Distance(actor, player)))
                     {
                         Vector3 eye = actor.Position + new Vector3(0f, SightRayEyeHeight, 0f);
                         Vector3 target = player.Position + new Vector3(0f, SightRayEyeHeight, 0f);
-                        bool clear = runtime.World != null && runtime.World.HasLineOfSight(actor, player);
+                        bool clear = runtime.World.HasLineOfSight(actor, player);
                         DebugDraw.DrawLine(eye, target,
                             clear ? new Color(0.2f, 1f, 0.3f) : new Color(1f, 0.25f, 0.2f));
                     }
