@@ -2173,7 +2173,7 @@ window around a broken runtime.
   sheets add `1 to EnemyKills` on death, and `EnemyKills` starts at 0 in `Game_rpg.events`.
 
 - **A skill tree is data, and every learned level leaves a receipt (Task 54 Parts B–D):** the
-  tree is rows in `SkillData.events` (`Cost`, `MaxLevel`, `Prereq`/`PrereqLevel`, `Buff`,
+  tree is rows in `SkillTree.events` (`Cost`, `MaxLevel`, `Prereq`/`PrereqLevel`, `Buff`,
   `BuffAmount`, `Stat`, `Spell`), so a game adds a branch by adding rows and never writes C#.
   `spend skill point on "<skill>"` gates on `my skill points`, the node's `Cost` as a threshold,
   its level cap and its prerequisite, deducts one point, raises `my "<skill>" level` and applies
@@ -2194,7 +2194,13 @@ window around a broken runtime.
   prerequisite gate, cap, reset and relearn. Sheets get two conditions for the same state the
   spend gates on: `my "<skill>" is learned` (level at least 1) and `my "<skill>" is maxed` (the
   `MaxLevel` the refused spend reads), each inverting with `is not`, so a skill button greys out
-  instead of firing a silent refusal.
+  instead of firing a silent refusal. `RPG_Temp` wires the tree into play with content only: the
+  hero's table is that same file — `SkillData.FileName` names `SkillTree`, so the tree is authored
+  once and loaded by name like every other table — `me appears` grants
+  two points, `F` buys Fire Mastery behind `my skill points` and `is maxed`, `T` resets, and the
+  existing `LevelLabel` bind stretches to `... Fire {3} dmg {4}` with `my "Fire Mastery" level` and
+  `my FireDamage`, so the level, the stat and the refund show without a new HUD actor; `StormBolt`
+  gains its `SpellData.events` row so the finisher the tree unlocks is actually castable.
 
 ## 10. The one-paragraph pitch
 

@@ -32,14 +32,18 @@ namespace Game
     /// <see cref="SpellData"/>.
     ///
     /// A skill is a row of fields authored as <c>&lt;Skill&gt;&lt;Field&gt;</c> globals in
-    /// <c>SkillData.events</c> — for example <c>FireMasteryCost</c>. Every field the file doesn't
+    /// <c>SkillTree.events</c> — for example <c>FireMasteryCost</c>. Every field the file doesn't
     /// set keeps the built-in default above, so a sheet can author just the fields it cares about.
     /// A skill that exists only as such live globals is a valid skill too.
     /// </summary>
     public static class SkillData
     {
-        /// <summary>The data file's name, like <c>SpellData.events</c>.</summary>
-        public const string FileName = "SkillData";
+        /// <summary>
+        /// The data file's name. It is <c>SkillTree</c> rather than <c>SkillData</c> (Task 54
+        /// follow-up) because the shipped tree in <c>SkillTree.events</c> is the only copy: a
+        /// second table file would drift from the worked example it was copied from.
+        /// </summary>
+        public const string FileName = "SkillTree";
 
         /// <summary>Every field a skill has, longest first so no field masks a longer one.</summary>
         public static readonly string[] FieldNames =
@@ -48,7 +52,7 @@ namespace Game
         };
 
         /// <summary>
-        /// Stats authored in <c>SkillData.events</c>, keyed by skill then field. Read at load time
+        /// Stats authored in <c>SkillTree.events</c>, keyed by skill then field. Read at load time
         /// so a skill is complete before any actor's `when me appears` runs.
         /// </summary>
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);

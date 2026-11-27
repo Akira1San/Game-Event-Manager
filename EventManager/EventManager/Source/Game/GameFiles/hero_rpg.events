@@ -115,7 +115,10 @@ bind ManaLabel to my Mana and my MaxMana format "Mana: {0}/{1}"
 # line would stay blank until the enemy's first poke — a HUD that only appears once you are hurt.
 bind PlayerHealthLabel to my Health and my MaxHealth format "HP: {0}/{1}"
 bind WeaponLabel to my Weapon format "Weapon: {0}"
-bind LevelLabel to my Level and my XP and my MaxXP format "Level: {0}   XP: {1}/{2}"
+# Task 54: the same line carries the skill tree — the Fire Mastery level the F key buys and the
+# `FireDamage` that level adds. Both change on a spend and on a reset, so the bind repaints the
+# whole line and the label is the tree's readout without a second HUD actor.
+bind LevelLabel to my Level and my XP and my MaxXP and my "Fire Mastery" level and my FireDamage format "Level: {0}   XP: {1}/{2}   Fire {3} dmg {4}"
 
 when me appears
   # E5: the four attributes an affix can roll. The two pools and the crit chance below are
@@ -139,9 +142,11 @@ when me appears
   set my Level to 1
   set my XP to 0
   set my MaxXP to 99
+  # Task 54: a couple of points to spend, so F does something on the first press.
+  add 2 to my skill points
   set weapon to "Sword"
   set text of WeaponLabel to "Weapon: Sword"
-  set text of LevelLabel to "Level: 1   XP: 0/99"
+  set text of LevelLabel to "Level: 1   XP: 0/99   Fire 0 dmg 0"
   set CameraFollowDamping to 6
   camera follows me
   print "Camera follow active"
@@ -149,7 +154,7 @@ when me appears
   hide weapon_spell
   add ManaPotion to my bag
   add ManaPotion to my bag
-  print "Hero ready — LMB walk (click an enemy to swing), Shift+LMB attack in place, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon."
+  print "Hero ready — LMB walk (click an enemy to swing), Shift+LMB attack in place, RMB spell (20 mana), Q potion, E steel, 1/2/3 weapon, F train Fire Mastery, T reset skills."
   # E5 threshold last: `if` gates every line under it in the same block, so this step has to be
   # the block's last statement — placed beside the other stats it would swallow the arm, the
   # level, the weapon label, the camera follow and the potions whenever Strength is 15 or less.
@@ -189,6 +194,28 @@ when my Strength changes
 when G is pressed
   add 3 to my Strength
   print "Strength {my Strength} — melee now {my MeleeDamage}."
+
+# ---- Task 54: the shipped skill tree on the hero (F trains, T resets) ----
+# `SkillTree.events` carries the fire / ice / lightning tree, so these two keys are all the game
+# wiring it needs. F buys one Fire Mastery level at a time: the level raises `FireDamage` by one
+# (Part C), and the `LevelLabel` bind above shows both. The guards make a press at zero points or
+# at the level cap say nothing instead of pretending a level landed.
+when F is pressed
+  my skill points is higher than 0
+  unless my "Fire Mastery" is maxed
+  spend skill point on "Fire Mastery"
+  print "Fire Mastery trained — FireDamage {my FireDamage}, {my skill points} points left."
+
+# T clears the tree: every spent point comes back, `FireDamage` returns to 0 and the bind
+# repaints. The edge block below is what the reset sounds and says on screen.
+when T is pressed
+  reset skills
+
+# `when skills reset` fires once after the levels are gone (Part D), so this is the readout a
+# player sees: the refunded pool and the stat back at zero, with Fireball relocked behind the
+# cleared Fire Mastery.
+when skills reset
+  print "Skills reset — {my skill points} points back, FireDamage {my FireDamage}."
 
 # ---- walk toward the click: `there` is the last point a click hit in the scene ----
 # Walking is all a left click does by itself — unless Shift is held, which is the stand attack

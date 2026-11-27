@@ -1,14 +1,16 @@
 # ---------------- SkillTree.events (Task 54 Part E: a shipped skill tree) ----------------
-# A worked example of the table `SkillData.events` describes: six nodes over three branches,
-# with cross-branch prerequisites so the tree is not three disjoint ladders.
+# The game's skill table (`SkillData.FileName` is `SkillTree`): six nodes over three branches,
+# with cross-branch prerequisites so the tree is not three disjoint ladders. This is the only
+# copy — a second table file would drift from it.
 #
 #   Fire Mastery ──(3)── Fireball            fire core   +1 FireDamage a level, `burn` buff
 #   Ice Mastery  ──(2)── Ice Armor           ice core    +1 IceDamage a level, `chill` buff
 #        └───────(2)── Lightning Mastery     ice opens the lightning branch
 #   Fire Mastery ──(2)── Storm Bolt          the lightning finisher needs fire again
 #
-# HOW IT IS USED: this file is data, not gameplay. Point the skill table at it (or copy the rows
-# into `SkillData.events`) and let a sheet spend:
+# HOW IT IS USED: this file is data, not gameplay. The engine loads it by name, like
+# `SpellData.events`, before any actor's `when me appears` runs, so every node is complete on the
+# first tick and a hot reload picks up an edit. A sheet then spends:
 #
 #   when me appears
 #     add 5 to my skill points
@@ -17,10 +19,9 @@
 #   when skills reset
 #     print "build cleared"
 #
-# `Storm Bolt` names the spell `StormBolt`, so a project that wants to cast it adds a
-# `StormBolt…` row to `SpellData.events` — until then the node still costs a point and grants
-# nothing castable. A spell a node names is locked until that node is learned (Part C), and a
-# reset locks it again because the unlock is read from the level.
+# `Storm Bolt` names the spell `StormBolt`, and the shipped `SpellData.events` carries its row,
+# so learning the node makes it castable. A spell a node names is locked until that node is
+# learned (Part C), and a reset locks it again because the unlock is read from the level.
 
 when game starts
   # --- Fire branch: the damage core, then the activation it unlocks at level 3 ---

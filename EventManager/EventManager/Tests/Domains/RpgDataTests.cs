@@ -2198,15 +2198,17 @@ Check(SkillData.TryGet(liveOnly, "MysticBlade", out SkillStats mystic) &&
 Check(!SkillData.TryGet(liveOnly, "MysticBlade2", out _),
     "a live-global row needs at least one matching field");
 
-// The shipped data file defines all three skills the task names.
-var skillDataEvents = skillParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillData.events"));
-Check(skillDataEvents.Events.Count == 1, "SkillData.events parses (one `when game starts` block)");
+// The shipped data file is the tree (SkillData.FileName names it), and it carries the three
+// nodes the task names.
+Check(SkillData.FileName == "SkillTree", "the skill table loads `SkillTree.events`, the one copy");
+var skillDataEvents = skillParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events"));
+Check(skillDataEvents.Events.Count == 1, "SkillTree.events parses (one `when game starts` block)");
 SkillData.LoadData(skillDataEvents);
 SkillData.TryGet(null, "FireMastery", out SkillStats skillFileFireMastery);
 SkillData.TryGet(null, "Fireball", out SkillStats skillFileFireball);
 SkillData.TryGet(null, "IceMastery", out SkillStats skillFileIceMastery);
 Check(skillFileFireMastery != null && skillFileFireMastery.Buff == "burn" && skillFileFireMastery.BuffAmount == 3,
-    "the shipped SkillData.events defines Fire Mastery's burn buff");
+    "the shipped SkillTree.events defines Fire Mastery's burn buff");
 Check(skillFileFireball != null && skillFileFireball.Spell == "Fireball" && skillFileFireball.PrereqLevel == 3,
     "Fireball unlocks the Fireball spell behind Fire Mastery level 3");
 Check(skillFileIceMastery != null && skillFileIceMastery.Buff == "chill",
@@ -2220,7 +2222,7 @@ SkillData.LoadData(null);
 var skillVars = new EventVariables();
 object skillActor = new object();
 var spendParser = new EventParser();
-var skillDataFile = spendParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillData.events"));
+var skillDataFile = spendParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events"));
 SkillData.LoadData(skillDataFile);
 SkillTree.AwardPoints(skillVars, skillActor, 5);
 Check(SkillTree.ReadPoints(skillVars, skillActor) == 5, "awarded skill points read back");
@@ -2604,6 +2606,40 @@ Check(SkillTree.Learn(treeRuntime.Variables, treeRuntime.Buffs, treeRuntime.Skil
       Math.Abs(treeRuntime.Variables.GetLocal(treeHero, "FireDamage").AsNumber() - 1) < 1e-9,
     "a reset tree is bought again from level 0 with the refunded points");
 SkillData.LoadData(null);
+
+// ------------------------------------------------------------------
+// Task 54 wiring: RPG_Temp's hero spends the shipped tree.
+// ------------------------------------------------------------------
+
+// The live table is the shipped tree — same six nodes, same cross prerequisites.
+var wiredSkills = new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events"));
+SkillData.LoadData(wiredSkills);
+Check(SkillData.KnownSkills(null).Count == 6 &&
+      SkillData.TryGet(null, "Storm Bolt", out SkillStats wiredStorm) &&
+      wiredStorm.Spell == "StormBolt" &&
+      SkillData.TryGet(null, "Ice Armor", out SkillStats wiredArmor) &&
+      wiredArmor.Stat == "Armor",
+    "the game's skill table is the shipped fire / ice / lightning tree");
+SkillData.LoadData(null);
+
+// The spell the lightning finisher unlocks exists, so learning the node makes it castable.
+string wiringSpells = File.ReadAllText("Source/Game/GameFiles/SpellData.events");
+Check(wiringSpells.Contains("set StormBoltMana") && wiringSpells.Contains("set StormBoltBullet") &&
+      wiringSpells.Contains("set StormBoltElement to \"lightning\""),
+    "SpellData.events carries the StormBolt row the tree's finisher names");
+
+// The hero sheet is the wiring a player touches: points, F, T and the two-register label.
+string heroWiring = File.ReadAllText("Source/Game/GameFiles/hero_rpg.events");
+Check(heroWiring.Contains("add 2 to my skill points"),
+    "the hero starts with two points, so the first press of the key does something");
+Check(heroWiring.Contains("when F is pressed") &&
+      heroWiring.Contains("spend skill point on \"Fire Mastery\""),
+    "F spends a point on the fire branch");
+Check(heroWiring.Contains("when T is pressed") && heroWiring.Contains("reset skills") &&
+      heroWiring.Contains("when skills reset"),
+    "T resets the tree, and the sheet reacts on the reset edge");
+Check(heroWiring.Contains("my \"Fire Mastery\" level and my FireDamage"),
+    "the level line carries the skill level and the stat that level raises");
 
     }
 }

@@ -3827,7 +3827,7 @@ namespace Game
             {
                 string known = SkillData.KnownNames(variables);
                 WarnOnce(string.IsNullOrEmpty(known)
-                    ? $"I don't know the skill \u201C{spec.Thing}\u201D — no SkillData.events defines any skills yet."
+                    ? $"I don't know the skill \u201C{spec.Thing}\u201D — no SkillTree.events defines any skills yet."
                     : $"I don't know the skill \u201C{spec.Thing}\u201D. This project has: {known}.");
                 return;
             }

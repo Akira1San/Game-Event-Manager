@@ -3795,11 +3795,11 @@ Depends on Tasks 1–3, 27 (buffs/cooldowns), 29 (expressions), 37 (RPG kit). **
 
 An RPG has dozens of skills. Hard-coding `if my Skill is "Fire Mastery"` per skill in C# is
 the copied-block problem this file exists to kill. Instead `Runtime/SkillData.cs` wraps
-`DataTable` (Task 9 F10) and reads one `SkillData.events` file — every skill a row, every
+`DataTable` (Task 9 F10) and reads one `SkillTree.events` file — every skill a row, every
 attribute a field. Per-actor state (which nodes are learned, how many points spent) lives in
 ordinary per-actor variables, so it saves with Task 30 for free.
 
-### `SkillData.events` — one row per skill
+### `SkillTree.events` — one row per skill
 
 ```text
 set FireMasteryCost to 1
