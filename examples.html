@@ -431,6 +431,51 @@
       </div>
       <p class="alt">Reading anyone's variable: <code>other's damage</code>, <code>Player's gold</code>. Writing: only your own <code>my …</code>.</p>
     </div>
+
+    <div class="card">
+      <h3>Where <code>my X</code> comes from: the first <code>set</code> creates it</h3>
+      <p>There is no declaration list, no inspector field and no C# behind a <code>my</code> variable. The runtime keeps
+      one small name/value bag per actor, and <b>writing <code>my Whatever</code> is what creates <code>Whatever</code></b>. So a
+      sheet can invent a variable on any line, and a second actor running the same sheet gets a separate bag with its own
+      copy (that is why <code>my Health</code> on two enemies is two health pools, not one shared number).</p>
+      <p>Skipping a <code>set</code> is the usual bug: nothing declares it for you. A <code>my</code> name nobody has written
+      reads as an empty/zero value and logs one warning, so the line that gives it a starting value belongs in
+      <code>when me appears</code> — that <code>set</code> is the closest thing this language has to a declaration.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Player.events &mdash; the first `set` is the declaration; every later line just uses it</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 0</span> &nbsp;<span class="alt"># created here, per actor</span><br>
+        <br>
+        <span class="kw">when DoorButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 1</span> &nbsp;<span class="alt"># a later frame reads this</span><br>
+        <br>
+        <span class="kw">when every 0.5 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my HitWanted is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "open"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 0</span> &nbsp;<span class="alt"># spend it, so one click is one action</span>
+      </div>
+
+      <h4>The latch pattern: remembering a click for a later block</h4>
+      <p>A click hands you <code>other</code> and <code>there</code> only while that click's block is running. When the block
+      that acts on it runs on a timer a frame or two later, the click is gone — so the click writes a flag into
+      <code>my</code>, and the later block reads it and clears it. That flag is a latch: set by the intent, spent by the action,
+      so the action happens exactly once.</p>
+      <p><code>hero_rpg.events</code> is the worked version: any left click clears <code>my SwingWanted</code> (so a walk to empty
+      floor never swings), a click that lands on a guard sets it to <code>1</code> together with <code>my TargetGuard</code>, the
+      0.1 s in-reach block reads it to swing, and the same block sets it back to <code>0</code>. Nothing in the engine knows about
+      <code>SwingWanted</code> — it is purely that sheet's memory.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Two naming rules that follow from "the name is the variable"</span><br>
+        <span class="kw">my SwingWanted</span> and <span class="kw">my swingwanted</span> are two different variables &mdash; names are exact.<br>
+        <span class="kw">my SwingWanted</span> is one word, but <span class="kw">my Swing Wanted</span> is not a name at all &mdash; a space splits it.<br>
+        <br>
+        <span class="alt"># `my` and a global never share a value: Score is one number, my Score is one per actor</span><br>
+        <span class="kw">set Score to 0</span> &nbsp;<span class="alt"># shared by every sheet</span><br>
+        <span class="kw">set my Score to 0</span> &nbsp;<span class="alt"># this actor only</span>
+      </div>
+    </div>
   </section>
 
   <section id="items">
