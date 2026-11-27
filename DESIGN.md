@@ -2133,6 +2133,16 @@ window around a broken runtime.
   where the range ends. `debug` was already the alias for `print`, so only the overlay shapes are
   claimed here — `debug "anything"` still prints.
 
+  Play showed nothing at first, and both causes were in the drawing rather than the state (the play
+  log showed the guards running their sheets, so `SightDebug` was populated): the ground rings were
+  drawn exactly on the floor plane, coplanar with the slab, so a depth-tested line lost to the floor
+  and the only remaining shape — the ray — is now gated on range; and Flax's Game view has its own
+  `Show Debug Draw` toggle, off in a fresh layout, which hides every `DebugDraw` shape from Play even
+  when they are submitted. The overlay therefore draws with `depthTest: false` at a 2 cm lift (a
+  debug range line must not be hidden by the ground it lies on, and the ray's colour already carries
+  the occlusion answer) and `debug sight` logs one line naming the Game view toggle, since the word
+  itself cannot reach the editor's view settings.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

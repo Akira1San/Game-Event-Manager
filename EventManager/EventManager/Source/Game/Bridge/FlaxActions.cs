@@ -1032,6 +1032,10 @@ namespace Game
                         WarnOnce($"I couldn't find \u201C{spec.Thing}\u201D for the debug post ring.");
                     context.Runtime.Sight.Set(me, spec.HasSightRadius ? spec.Number : 0, post,
                         spec.HasPostRadius ? spec.PostRadius : 0);
+                    // Flax keeps DebugDraw shapes out of the Game view until that view's own
+                    // "Show Debug Draw" is ticked, and a silent overlay reads as "the word did
+                    // nothing". One line here is the only place the game can say so.
+                    WarnOnce("Sight overlay on \u2014 if nothing appears in the Game view, right-click it and tick \u201CShow Debug Draw\u201D (Flax hides DebugDraw shapes there by default).");
                     break;
                 }
                 case ActionVerb.DebugOff:
@@ -2232,6 +2236,11 @@ namespace Game
         /// <summary>Segments in a drawn ground ring; 48 is smooth at a 1200 cm sight range.</summary>
         private const int SightRingSegments = 48;
 
+        /// <summary>How far a ground ring is lifted off the floor. The floor slab's top face sits
+        /// at the same height a guard's origin does, so a ring drawn exactly on it is coplanar with
+        /// the ground and disappears; 2 cm is invisible at play range and always clears the slab.</summary>
+        private const float SightRingLift = 2f;
+
         /// <summary>
         /// The editor-play sight overlay behind the <c>debug</c> words, drawn from what the sheets
         /// asked for (<see cref="SightDebug"/>):
@@ -2243,7 +2252,11 @@ namespace Game
         ///   · an amber ring around the guard post at its leash radius.
         /// Only the editor compiles this (<c>FLAX_EDITOR</c>) and Flax's <c>DebugDraw</c> only renders
         /// while playing, so nothing here reaches a shipped game. It draws after the tick, on this
-        /// frame's positions, and forgets actors that left the scene.
+        /// frame's positions, and forgets actors that left the scene. Everything is drawn without
+        /// depth testing: the ground rings are coplanar with the floor slab and lost that fight, so
+        /// Play showed an empty screen even though the shapes were submitted. The Game view also
+        /// needs its own <c>Show Debug Draw</c> ticked (Flax hides DebugDraw there by default), which
+        /// the <c>debug sight</c> action says once in the log.
         /// </summary>
         private static void DrawSightDebug(EventRuntime runtime)
         {
@@ -2274,8 +2287,10 @@ namespace Game
                         Vector3 eye = actor.Position + new Vector3(0f, SightRayEyeHeight, 0f);
                         Vector3 target = player.Position + new Vector3(0f, SightRayEyeHeight, 0f);
                         bool clear = runtime.World.HasLineOfSight(actor, player);
+                        // depthTest: false — a debug shape that the wall it is measuring can hide
+                        // is not much use; the ray's colour already carries the physics answer.
                         DebugDraw.DrawLine(eye, target,
-                            clear ? new Color(0.2f, 1f, 0.3f) : new Color(1f, 0.25f, 0.2f));
+                            clear ? new Color(0.2f, 1f, 0.3f) : new Color(1f, 0.25f, 0.2f), 0f, false);
                     }
                 }
                 if (overlay.ShowsPost && overlay.Post is Actor post && post.Scene != null)
@@ -2289,13 +2304,14 @@ namespace Game
         {
             if (radius <= 0f)
                 return;
+            centre += new Vector3(0f, SightRingLift, 0f);
             Vector3 previous = centre + new Vector3(radius, 0f, 0f);
             for (int i = 1; i <= SightRingSegments; i++)
             {
                 double angle = i / (double)SightRingSegments * Math.PI * 2.0;
                 Vector3 point = centre + new Vector3((float)(Math.Cos(angle) * radius), 0f,
                     (float)(Math.Sin(angle) * radius));
-                DebugDraw.DrawLine(previous, point, color);
+                DebugDraw.DrawLine(previous, point, color, 0f, false);
                 previous = point;
             }
         }
