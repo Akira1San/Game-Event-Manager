@@ -1447,11 +1447,16 @@ Check(hoverBoxAt >= 0 &&
 // matches no actor here, so every line under that word silently did nothing and only the bare
 // `goto there` walk ran — which is what walked the hero onto the guard's own pivot.
 string[] heroGuardNames = { "Orc", "Sleleton" };
+// Task 37 E5: the swing spends `my MeleeDamage` (derived from Strength) instead of a literal, so
+// a rolled attribute changes real damage. The amount is a `my` value node, not `spec.Number`.
+bool SpendsMeleeDamage(ActionSpec line) =>
+    line.AmountNode is VariableValue meleeAmount && meleeAmount.Owner == "my" &&
+    meleeAmount.Name == "MeleeDamage";
 ActionSpec boxHit = heroPropLines.FirstOrDefault(line => line.Verb == ActionVerb.Damage &&
-    heroGuardNames.Any(name => line.Thing == "nearest " + name) && Math.Abs(line.Number - 12) < 1e-9);
+    heroGuardNames.Any(name => line.Thing == "nearest " + name) && SpendsMeleeDamage(line));
 Check(HeroHas(ActionVerb.Show, "weapon_hitbox") && HeroHas(ActionVerb.Hide, "weapon_hitbox") &&
       boxHit != null && boxHit.Type == "steel",
-    "the box is unhidden, lands 12 steel on a guard the scene really names and is hidden again after the `wait`");
+    "the box is unhidden, lands `my MeleeDamage` steel on a guard the scene really names and is hidden again after the `wait`");
 // The hit and the swing sit in one block under the same two conditions: a plain move
 // click leaves nothing armed, and an armed click that stops short neither hits nor shows the
 // box. `ConditionsBefore` is the gate a line actually sits under — the condition lines above it
@@ -1495,7 +1500,7 @@ foreach (string guardName in heroGuardNames)
         heroEvent.Body.Any(heroLine => heroLine.IsCondition &&
             LineText(heroLine) == $"me is near {guardName} by 70"));
     List<string> hitGates = guardHoldBlock == null ? null : ConditionsBefore(guardHoldBlock,
-        line => line.Verb == ActionVerb.Damage && line.Thing == walkThing && Math.Abs(line.Number - 12) < 1e-9);
+        line => line.Verb == ActionVerb.Damage && line.Thing == walkThing && SpendsMeleeDamage(line));
     List<string> swingGates = guardHoldBlock == null ? null : ConditionsBefore(guardHoldBlock,
         line => line.Verb == ActionVerb.Show && line.Thing == "weapon_hitbox");
     Func<List<string>, bool> armedAndInReach = gates => gates != null &&
@@ -1503,7 +1508,7 @@ foreach (string guardName in heroGuardNames)
         gates.Any(gate => gate.Contains("TargetGuard", StringComparison.Ordinal)) &&
         gates.Any(gate => gate.Contains("near " + guardName + " by 70", StringComparison.Ordinal));
     Check(armedAndInReach(hitGates),
-        $"the 12 steel on `{walkThing}` is gated by the armed click, the remembered guard and reach at once");
+        $"the `my MeleeDamage` steel on `{walkThing}` is gated by the armed click, the remembered guard and reach at once");
     Check(armedAndInReach(swingGates),
         $"the swing's box shares the `{guardName}` hit gate, so walking to empty floor never flashes it");
 
@@ -2001,6 +2006,62 @@ capEngine.Tick(1.5);
 Check(capEngine.Variables.GetGlobal("Over").AsNumber() == 0 &&
       capEngine.Variables.GetGlobal("Under").AsNumber() == 1,
     "a comparison's right-hand `my <variable>` reads the actor's own value, not a global");
+
+// ------------------------------------------------------------------
+// Task 37 E5: the four attributes an affix rolls actually feed the hero
+// ------------------------------------------------------------------
+// `ItemStats.Names` has accepted Strength / Dexterity / Vitality / Energy since F12, and
+// `equip` writes a rolled one as an ordinary `my` value — so the only thing missing was a
+// consumer. The hero sheet is that consumer, and its four `when my <attribute> changes` blocks
+// are pure runtime lines: the suite runs them as written, with no copied arithmetic and no
+// formula in C#. That is also the gear path, because a ring's affix arrives as a `my` write.
+var attributeSheet = new ProgramFile();
+foreach (EventNode attributeEvent in rpgHeroProgram.Events)
+{
+    if (attributeEvent.Trigger.Count >= 3 && attributeEvent.Trigger[0].Text == "my" &&
+        attributeEvent.Trigger[2].Text == "changes" &&
+        (attributeEvent.Trigger[1].Text == "Strength" || attributeEvent.Trigger[1].Text == "Dexterity" ||
+         attributeEvent.Trigger[1].Text == "Vitality" || attributeEvent.Trigger[1].Text == "Energy"))
+        attributeSheet.Events.Add(attributeEvent);
+}
+Check(attributeSheet.Events.Count == 4,
+    "the hero sheet derives health, mana, crit and melee damage from all four attributes (E5)");
+Check(heroSheetText.Contains("set my MaxHealth to 90 + my Vitality * 5", StringComparison.Ordinal) &&
+      heroSheetText.Contains("set my MaxMana to 20 + my Energy * 10", StringComparison.Ordinal) &&
+      heroSheetText.Contains("set my CritChance to 40 + my Dexterity", StringComparison.Ordinal) &&
+      heroSheetText.Contains("set my Strength to 14", StringComparison.Ordinal),
+    "`me appears` paints the same derived stats from the four attributes, so the first frame is not blank");
+
+var attributeRuntime = FreshEngine(new FakeWorld());
+var attributeHero = new FakeActor("Player");
+attributeRuntime.AddSheet(attributeHero, attributeSheet);
+attributeRuntime.SessionStarted();
+attributeRuntime.Tick(0); // the change watchers take their baseline here
+attributeRuntime.Variables.SetLocal(attributeHero, "Vitality", ValueBox.OfNumber(6));
+attributeRuntime.Variables.SetLocal(attributeHero, "Energy", ValueBox.OfNumber(8));
+attributeRuntime.Variables.SetLocal(attributeHero, "Dexterity", ValueBox.OfNumber(10));
+attributeRuntime.Variables.SetLocal(attributeHero, "Strength", ValueBox.OfNumber(14));
+attributeRuntime.Tick(1);
+Check(Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MeleeDamage").AsNumber() - 12) < 1e-9,
+    "Strength 14 is under the threshold, so `my MeleeDamage` stays 12 steel");
+Check(Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MaxHealth").AsNumber() - 120) < 1e-9 &&
+      Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MaxMana").AsNumber() - 100) < 1e-9 &&
+      Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "CritChance").AsNumber() - 50) < 1e-9,
+    "Vitality 6 / Energy 8 / Dexterity 10 become 120 MaxHealth, 100 MaxMana and 50% CritChance");
+
+attributeRuntime.Variables.SetLocal(attributeHero, "Strength", ValueBox.OfNumber(17));
+attributeRuntime.Tick(2);
+Check(Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MeleeDamage").AsNumber() - 18) < 1e-9,
+    "Strength 17 is above the threshold, so `my MeleeDamage` steps to 18 steel — the E5 done-when");
+
+attributeRuntime.Variables.SetLocal(attributeHero, "Vitality", ValueBox.OfNumber(10));
+attributeRuntime.Variables.SetLocal(attributeHero, "Energy", ValueBox.OfNumber(12));
+attributeRuntime.Variables.SetLocal(attributeHero, "Dexterity", ValueBox.OfNumber(12));
+attributeRuntime.Tick(3);
+Check(Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MaxHealth").AsNumber() - 140) < 1e-9 &&
+      Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MaxMana").AsNumber() - 140) < 1e-9 &&
+      Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "CritChance").AsNumber() - 52) < 1e-9,
+    "a later change (the shape a rolled ring makes) re-derives all three stats on the spot");
 
 EnemyTypes.LoadData(null);
     }

@@ -77,6 +77,24 @@
 # `Melee.events` keeps its own small literals for the headless test; the numbers here are the
 # ones a click in this scene has to satisfy.
 #
+# THE E5 ATTRIBUTES are granted here rather than by a rolled item so the sheet shows what gear
+# can feed. Every affix in AffixData can roll `Strength`, `Dexterity`, `Vitality` or `Energy`
+# (ItemStats.Names accepts all four), and equipping that ring writes the stat as an ordinary
+# `my` value — so the four formulas below are the only thing that turns a roll into a number a
+# player feels. They are events-only, one operation per line, and copyable into any RPG sheet:
+#   Vitality  -> MaxHealth      `set my MaxHealth to 90 + my Vitality * 5`
+#   Energy    -> MaxMana        `set my MaxMana to 20 + my Energy * 10`
+#   Dexterity -> CritChance     `set my CritChance to 40 + my Dexterity`
+#   Strength  -> MeleeDamage    `set my MeleeDamage to 12`, and 18 once `my Strength` is above 15
+# Each has a `when my <attribute> changes` block beside it, because that is the moment a rolled
+# item (or a buff) moves the number: the appear block does the first paint, the watcher does
+# every change after it. `my MeleeDamage` is what the swings spend, so Strength above the
+# threshold is a visible 12 -> 18 steel hit, not a number nobody reads. The hero starts at
+# Strength 14 — one point under the threshold — and G trains it to show the step in play.
+# ONE BOUNDARY: precision comes from Dexterity here, so a sheet that also rolls a raw
+# `CritChance` affix would have it overwritten by the next Dexterity change — roll Dexterity
+# for precision and let this formula do the rest.
+#
 # THE F13 STATS are granted here rather than by a rolled item so one key press shows each rule:
 #   CritChance 50   half the swings crit; a crit doubles the number and the doubled number is
 #                   what the victim's resistance then meets
@@ -100,15 +118,25 @@ bind WeaponLabel to my Weapon format "Weapon: {0}"
 bind LevelLabel to my Level and my XP and my MaxXP format "Level: {0}   XP: {1}/{2}"
 
 when me appears
-  set my MaxHealth to 120
-  set my Health to 120
+  # E5: the four attributes an affix can roll. The two pools and the crit chance below are
+  # derived from them, so a ring that grants Vitality raises the HP line and a ring that grants
+  # Strength walks the swing toward the threshold (see the watchers under this block).
+  set my Strength to 14
+  set my Dexterity to 10
+  set my Vitality to 6
+  set my Energy to 8
+  set my MaxHealth to 90 + my Vitality * 5
+  set my Health to my MaxHealth
   set text of PlayerHealthLabel to "HP: 120/120"
   set my Armor to 2
-  set my CritChance to 50
+  set my CritChance to 40 + my Dexterity
   set my LifeLeech to 30
   set my FirePierce to 25
-  set my MaxMana to 100
-  set my Mana to 100
+  set my MaxMana to 20 + my Energy * 10
+  set my Mana to my MaxMana
+  set my MeleeDamage to 12
+  if my Strength is higher than 15
+  set my MeleeDamage to 18
   set my SwingWanted to 0
   set my Level to 1
   set my XP to 0
@@ -129,6 +157,35 @@ when me appears
 when every 1 seconds
   my Mana is lower than my MaxMana
   add 1 to my Mana
+
+# ---- E5: the four attributes feed the stats, on every change after `me appears` ----
+# These are the blocks a rolled item trips: `equip` writes the affix stat as a `my` value, and
+# these watchers fold it into the pool or the swing. The same formulas run in `me appears` for
+# the first frame, because a `changes` watcher starts from a baseline and would otherwise stay
+# silent until the first item moved the number.
+when my Vitality changes
+  set my MaxHealth to 90 + my Vitality * 5
+
+when my Energy changes
+  set my MaxMana to 20 + my Energy * 10
+
+when my Dexterity changes
+  set my CritChance to 40 + my Dexterity
+
+# The threshold: 12 steel below Strength 15, 18 at or above it. One point of Strength is worth
+# nothing on its own — the step is what reads as training paying off, and the swing lines below
+# spend `my MeleeDamage` instead of a literal, so the step is real damage.
+when my Strength changes
+  set my MeleeDamage to 12
+  if my Strength is higher than 15
+  set my MeleeDamage to 18
+
+# Training key for the play-test: the hero starts one point under the threshold, so one press
+# shows the swing step from 12 to 18 steel. A rolled `Strong` ring does the same through the
+# watcher above without a key.
+when G is pressed
+  add 3 to my Strength
+  print "Strength {my Strength} — melee now {my MeleeDamage}."
 
 # ---- walk toward the click: `there` is the last point a click hit in the scene ----
 # Walking is all a left click does by itself — unless Shift is held, which is the stand attack
@@ -195,7 +252,7 @@ when every 0.1 seconds
   me is near Orc by 70
   stop moving
   look at nearest Orc
-  damage nearest Orc by 12 steel
+  damage nearest Orc by my MeleeDamage steel
   set my SwingWanted to 0
   print "Swing at Orc."
   show weapon_hitbox
@@ -209,7 +266,7 @@ when every 0.1 seconds
   me is near Sleleton by 70
   stop moving
   look at nearest Sleleton
-  damage nearest Sleleton by 12 steel
+  damage nearest Sleleton by my MeleeDamage steel
   set my SwingWanted to 0
   print "Swing at Skeleton."
   show weapon_hitbox
@@ -243,7 +300,7 @@ when Left Mouse is pressed
 # swing at empty air hits nobody.
 when Left Mouse is pressed
   Left Shift is held
-  damage area around weapon_hitbox by 12 steel for radius 40
+  damage area around weapon_hitbox by my MeleeDamage steel for radius 40
 
 # ---- the sphere is the spell: it leaves the hand and flies where the mouse pointed ----
 # `there` is the click that pressed the button (the same rule as `goto there`), so aiming at the

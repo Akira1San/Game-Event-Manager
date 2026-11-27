@@ -2143,6 +2143,23 @@ window around a broken runtime.
   the occlusion answer) and `debug sight` logs one line naming the Game view toggle, since the word
   itself cannot reach the editor's view settings.
 
+
+- **Attributes feed the stats that spend them (Task 37 E5):** the affix pool has rolled `Strength`,
+  `Dexterity`, `Vitality` and `Energy` since F12 and nothing consumed them, so a rare ring's four
+  points were a number on a label. They stay events-only, because the language already has the
+  arithmetic and the RPG is the only genre that wants them: a sheet derives `MaxHealth` from
+  Vitality, `MaxMana` from Energy, `CritChance` from Dexterity and `MeleeDamage` from Strength,
+  one operation per line. Each stat has a `when my <attribute> changes` block, so an `equip` (or a
+  buff) re-derives on the change, and `me appears` paints the same formulas for the first frame —
+  a `changes` watcher starts from a baseline, so without that first paint the hero would swing
+  the un-derived number until gear moved. Strength is a step, not a slope: `12` steel below 15 and
+  `18` at or above it, because one point per Strength is invisible in play. The hero sheet in
+  `RPG_Temp` is the shipped example — it spends `my MeleeDamage` on all three swings, starts one
+  point under the threshold, and `G` trains it so the step is visible. Two boundaries: precision
+  comes from Dexterity, so a sheet that also rolls a raw `CritChance` affix has it overwritten by
+  the next Dexterity change; and Vitality raises the ceiling, not the current pool, so `my Health`
+  stays where it was when a ring is equipped.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

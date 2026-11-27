@@ -1791,10 +1791,27 @@ shipped data file) → **1476/1476 green**; module build 0 errors.
       *Landed 2026-11-24 as F9:* the slot string is data (`<Base>Slot` in `ItemData.events`) and
       `equip` **auto-swaps** — the old item comes off with exactly the stats it added and goes back
       to the bag — so two rings cannot both be worn. The attributes half below is still open.
-- [ ] Attributes `my Strength/Dexterity/Vitality/Energy` feeding health/mana/damage with one-op
+- [x] Attributes `my Strength/Dexterity/Vitality/Energy` feeding health/mana/damage with one-op
       formulas.
-- [ ] Done-when: two rings cannot both occupy the ring slot; strength above a threshold raises
-      melee damage. **Half met:** the ring half ships with F9; the strength threshold does not.
+- [x] Done-when: two rings cannot both occupy the ring slot; strength above a threshold raises
+      melee damage.
+      *Landed 2026-11-27 as events content, as this phase planned.* The four stats the affix pool
+      rolls (`ItemStats.Names`) are derived in the sheets that spend them, one operation per line:
+      `my MaxHealth` from Vitality (`90 + Vitality * 5`), `my MaxMana` from Energy
+      (`20 + Energy * 10`), `my CritChance` from Dexterity (`40 + Dexterity`) and `my MeleeDamage`
+      from Strength (`12`, and `18` once Strength is above 15). Each has a
+      `when my <attribute> changes` block, so an `equip` writing a rolled stat re-derives the
+      number, and `me appears` runs the same formulas because a `changes` watcher starts from a
+      baseline. `RPG_Temp`'s hero is the shipped example: it declares Strength 14 / Dexterity 10 /
+      Vitality 6 / Energy 8, derives 120 health, 100 mana and 50% crit from them (the F13 demo is
+      unchanged), spends `my MeleeDamage` on all three swings instead of a literal 12, and `G`
+      trains Strength by 3 so the 12 -> 18 step is visible in play. The suite runs the hero's own
+      four watcher blocks as written (no copied arithmetic, no formula in C#) and checks the
+      under/over threshold values, the derived pools and a later change re-deriving all three
+      -> **2943 passed, 0 failed**; `dotnet build Source/Game.csproj -c Editor.Windows.Debug`
+      0 errors (14 pre-existing doc warnings). No new word. Design boundary: precision comes from
+      Dexterity, so a raw `CritChance` affix is overwritten by the next Dexterity change; Vitality
+      raises the ceiling, not the current pool.
 
 **E6 — XP and levels (events-only)**
 - [ ] `add <n> to XP` on kill; threshold blocks (`when XP becomes 100 → set my Level to 2`), or the
