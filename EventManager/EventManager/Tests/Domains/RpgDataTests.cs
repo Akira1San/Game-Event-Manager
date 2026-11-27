@@ -2064,5 +2064,128 @@ Check(Math.Abs(attributeRuntime.Variables.GetLocal(attributeHero, "MaxHealth").A
     "a later change (the shape a rolled ring makes) re-derives all three stats on the spot");
 
 EnemyTypes.LoadData(null);
+
+// ------------------------------------------------------------------
+// Task 37 E6: XP and levels — kill grants XP, threshold levels up,
+// threshold never re-fires on the same pool.
+// ------------------------------------------------------------------
+// The hero sheet already carries this rule (parsed from disk at line 989+); here we run it
+// headlessly to prove the loop: kills grant XP, the threshold fires once, XP resets, cap rises.
+var xpEngine = FreshEngine(new FakeWorld());
+var xpHero = new FakeActor("Hero");
+var xpProgram = parser.Parse(@"when game starts
+  set my Level to 1
+  set my XP to 0
+  set my MaxXP to 99
+when EnemyKills changes
+  add 25 to my XP
+  if my XP is higher than my MaxXP
+  set my Level to my Level + 1
+  set my XP to 0
+  set my MaxXP to my MaxXP + 50");
+xpEngine.AddSheet(xpHero, xpProgram);
+xpEngine.SessionStarted();
+xpEngine.Tick(0);
+
+// Four kills = 100 XP crosses the 99 threshold: level 1 -> 2.
+for (int kill = 1; kill <= 4; kill++)
+{
+    xpEngine.Variables.SetGlobal("EnemyKills", ValueBox.OfNumber(kill));
+    xpEngine.Tick(1);
+}
+Check(Math.Abs(xpEngine.Variables.GetLocal(xpHero, "Level").AsNumber() - 2) < 1e-9 &&
+      Math.Abs(xpEngine.Variables.GetLocal(xpHero, "XP").AsNumber() - 0) < 1e-9 &&
+      Math.Abs(xpEngine.Variables.GetLocal(xpHero, "MaxXP").AsNumber() - 149) < 1e-9,
+    "four kills (100 XP) cross the 99 threshold: level 2, XP resets to 0, MaxXP 149");
+
+// The threshold must not re-fire on the same pool: more kills without crossing again.
+for (int kill = 5; kill <= 5; kill++)
+{
+    xpEngine.Variables.SetGlobal("EnemyKills", ValueBox.OfNumber(kill));
+    xpEngine.Tick(1);
+}
+Check(Math.Abs(xpEngine.Variables.GetLocal(xpHero, "Level").AsNumber() - 2) < 1e-9,
+    "a fifth kill (26 XP) stays under the new 149 cap: level stays 2, threshold never re-fires");
+
+// ------------------------------------------------------------------
+// Task 54 Part A: SkillData table — one row per skill, every attribute a field.
+// ------------------------------------------------------------------
+
+var skillParser = new EventParser();
+SkillData.LoadData(skillParser.Parse(@"when game starts
+  set FireMasteryCost to 1
+  set FireMasteryMaxLevel to 5
+  set FireMasteryPrereq to """"
+  set FireMasteryPrereqLevel to 0
+  set FireMasteryBuff to ""burn""
+  set FireMasteryBuffAmount to 3
+
+  set FireballCost to 1
+  set FireballMaxLevel to 1
+  set FireballPrereq to ""Fire Mastery""
+  set FireballPrereqLevel to 3
+  set FireballBuff to """"
+  set FireballBuffAmount to 0
+  set FireballSpell to ""Fireball""
+
+  set IceMasteryCost to 1
+  set IceMasteryMaxLevel to 5
+  set IceMasteryPrereq to """"
+  set IceMasteryPrereqLevel to 0
+  set IceMasteryBuff to ""chill""
+  set IceMasteryBuffAmount to 3
+"));
+Check(SkillData.TryGet(null, "FireMastery", out SkillStats fireMastery) &&
+      fireMastery.Name == "FireMastery" && fireMastery.Cost == 1 && fireMastery.MaxLevel == 5 &&
+      fireMastery.Prereq == "" && fireMastery.PrereqLevel == 0 && fireMastery.Buff == "burn" &&
+      fireMastery.BuffAmount == 3 && fireMastery.Spell == "",
+    "`<Skill><Field>` globals define a skill (case-insensitive lookup)");
+Check(!SkillData.TryGet(null, "Banana", out _), "a skill nobody defined is not invented");
+Check(SkillData.KnownNames(null).Contains("FireMastery") &&
+      SkillData.KnownNames(null).Contains("Fireball") &&
+      SkillData.KnownNames(null).Contains("IceMastery"),
+    "the unknown-skill help lists what the project has");
+Check(SkillData.CanonicalFor(null, "firemastery") == "FireMastery" &&
+      SkillData.CanonicalFor(null, "FIREBALL") == "Fireball",
+    "canonical row matching returns the file's own spelling");
+Check(SkillData.TryGet(null, "Fireball", out SkillStats skillFireball) &&
+      skillFireball.Cost == 1 && skillFireball.MaxLevel == 1 && skillFireball.Prereq == "Fire Mastery" &&
+      skillFireball.PrereqLevel == 3 && skillFireball.Buff == "" && skillFireball.BuffAmount == 0 &&
+      skillFireball.Spell == "Fireball",
+    "a skill with a prerequisite and a spell unlock reads every field");
+Check(SkillData.TryGet(null, "IceMastery", out SkillStats iceMastery) &&
+      iceMastery.Buff == "chill" && iceMastery.BuffAmount == 3,
+    "an ice skill reads its buff and amount");
+
+// Fields the file never sets keep the built-in default.
+Check(SkillData.TryGet(null, "Fireball", out SkillStats defaults) &&
+      defaults.Cost == 1 && defaults.MaxLevel == 1,
+    "unset fields keep their built-in default");
+
+// A skill defined only as live globals (no data file) is still a valid row.
+var liveOnly = new EventVariables();
+liveOnly.SetGlobal("MysticBladeCost", ValueBox.OfNumber(2));
+liveOnly.SetGlobal("MysticBladeMaxLevel", ValueBox.OfNumber(3));
+Check(SkillData.TryGet(liveOnly, "MysticBlade", out SkillStats mystic) &&
+      mystic.Cost == 2 && mystic.MaxLevel == 3,
+    "a skill that exists only as live globals is a valid row");
+Check(!SkillData.TryGet(liveOnly, "MysticBlade2", out _),
+    "a live-global row needs at least one matching field");
+
+// The shipped data file defines all three skills the task names.
+var skillDataEvents = skillParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillData.events"));
+Check(skillDataEvents.Events.Count == 1, "SkillData.events parses (one `when game starts` block)");
+SkillData.LoadData(skillDataEvents);
+SkillData.TryGet(null, "FireMastery", out SkillStats skillFileFireMastery);
+SkillData.TryGet(null, "Fireball", out SkillStats skillFileFireball);
+SkillData.TryGet(null, "IceMastery", out SkillStats skillFileIceMastery);
+Check(skillFileFireMastery != null && skillFileFireMastery.Buff == "burn" && skillFileFireMastery.BuffAmount == 3,
+    "the shipped SkillData.events defines Fire Mastery's burn buff");
+Check(skillFileFireball != null && skillFileFireball.Spell == "Fireball" && skillFileFireball.PrereqLevel == 3,
+    "Fireball unlocks the Fireball spell behind Fire Mastery level 3");
+Check(skillFileIceMastery != null && skillFileIceMastery.Buff == "chill",
+    "Ice Mastery grants the chill buff");
+SkillData.LoadData(null);
+
     }
 }

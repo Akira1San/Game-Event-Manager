@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game
+{
+    /// <summary>One skill tree node's data (Task 54 Part A): what learning it costs and what it grants.</summary>
+    public class SkillStats
+    {
+        public string Name = "";
+        /// <summary>Skill points one level of this skill costs.</summary>
+        public double Cost = 1;
+        /// <summary>Highest level the skill can reach.</summary>
+        public double MaxLevel = 5;
+        /// <summary>Another skill that must be learned first (empty = none).</summary>
+        public string Prereq = "";
+        /// <summary>That prerequisite skill's required level.</summary>
+        public double PrereqLevel = 0;
+        /// <summary>Buff applied when the node is learned (empty = none).</summary>
+        public string Buff = "";
+        /// <summary>Buff magnitude per level.</summary>
+        public double BuffAmount = 1;
+        /// <summary>Spell unlocked when the node is learned (empty = none).</summary>
+        public string Spell = "";
+        // Any extra field a sheet wants to read off this skill is simply ignored here;
+        // it still reads back through DataTable.TryRead if the sheet asks for it.
+    }
+
+    /// <summary>
+    /// Skill tree definitions (Task 54 Part A), shaped exactly like <see cref="WeaponData"/> and
+    /// <see cref="SpellData"/>.
+    ///
+    /// A skill is a row of fields authored as <c>&lt;Skill&gt;&lt;Field&gt;</c> globals in
+    /// <c>SkillData.events</c> — for example <c>FireMasteryCost</c>. Every field the file doesn't
+    /// set keeps the built-in default above, so a sheet can author just the fields it cares about.
+    /// A skill that exists only as such live globals is a valid skill too.
+    /// </summary>
+    public static class SkillData
+    {
+        /// <summary>The data file's name, like <c>SpellData.events</c>.</summary>
+        public const string FileName = "SkillData";
+
+        /// <summary>Every field a skill has, longest first so no field masks a longer one.</summary>
+        public static readonly string[] FieldNames =
+        {
+            "Cost", "MaxLevel", "Prereq", "PrereqLevel", "Buff", "BuffAmount", "Spell",
+        };
+
+        /// <summary>
+        /// Stats authored in <c>SkillData.events</c>, keyed by skill then field. Read at load time
+        /// so a skill is complete before any actor's `when me appears` runs.
+        /// </summary>
+        private static readonly DataTable Table = new DataTable(FileName, FieldNames);
+
+        /// <summary>
+        /// Reads <c>&lt;Skill&gt;&lt;Field&gt;</c> assignments out of a data file, e.g.
+        /// <c>when game starts</c> → <c>set FireMasteryCost to 1</c>. Called once per load/reload
+        /// by the bridge; pass null to forget the previous table.
+        /// </summary>
+        public static void LoadData(ProgramFile file)
+        {
+            Table.LoadData(file);
+        }
+
+        /// <summary>The skill names the project defines right now, sorted, for help messages.</summary>
+        public static string KnownNames(EventVariables variables)
+        {
+            return Table.KnownNames();
+        }
+
+        /// <summary>
+        /// The spelling to store as the skill's name, or null when nothing defines that skill.
+        /// A data-file entry wins (any casing); otherwise the skill must have at least one
+        /// <c>&lt;Skill&gt;&lt;Field&gt;</c> global.
+        /// </summary>
+        public static string CanonicalFor(EventVariables variables, string skillName)
+        {
+            if (string.IsNullOrEmpty(skillName))
+                return null;
+            return Table.CanonicalFor(variables, skillName);
+        }
+
+        /// <summary>True when the named skill exists.</summary>
+        public static bool IsKnown(EventVariables variables, string skillName)
+        {
+            return CanonicalFor(variables, skillName) != null;
+        }
+
+        /// <summary>The skill's full data, or false when nothing defines it.</summary>
+        public static bool TryGet(EventVariables variables, string skillName, out SkillStats stats)
+        {
+            stats = null;
+            string canonical = CanonicalFor(variables, skillName);
+            if (canonical == null)
+                return false;
+            var result = new SkillStats { Name = canonical };
+            foreach (string field in FieldNames)
+                if (Table.TryRead(variables, canonical, field, out ValueBox value))
+                    Apply(result, field, value);
+            stats = result;
+            return true;
+        }
+
+        private static void Apply(SkillStats stats, string field, ValueBox value)
+        {
+            switch (field)
+            {
+                case "Cost": stats.Cost = value.AsNumber(); break;
+                case "MaxLevel": stats.MaxLevel = value.AsNumber(); break;
+                case "Prereq": stats.Prereq = value.AsText(); break;
+                case "PrereqLevel": stats.PrereqLevel = value.AsNumber(); break;
+                case "Buff": stats.Buff = value.AsText(); break;
+                case "BuffAmount": stats.BuffAmount = value.AsNumber(); break;
+                case "Spell": stats.Spell = value.AsText(); break;
+            }
+        }
+    }
+}

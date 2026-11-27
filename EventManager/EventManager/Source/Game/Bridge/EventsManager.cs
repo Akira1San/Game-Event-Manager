@@ -283,6 +283,10 @@ namespace Game
             SpellData.LoadData(ProgramNamed(SpellData.FileName)?.File);
             ItemData.LoadData(ProgramNamed(ItemData.FileName)?.File);
             AffixData.LoadData(ProgramNamed(AffixData.FileName)?.File);
+            // Skill tree definitions (Task 54 Part A), so `spend skill point on "..."` can read
+            // each skill's cost, level cap and prerequisites on the first tick and a data edit
+            // takes effect on the next reload.
+            SkillData.LoadData(ProgramNamed(SkillData.FileName)?.File);
             // Weighted loot tables (Task 9 F6), so `spawn item from "Loot"` has its rows on
             // the first death and a data edit takes effect on the next reload.
             Loot.LoadData(ProgramNamed(Loot.FileName)?.File);
@@ -387,6 +391,7 @@ namespace Game
             SpellData.LoadData(ProgramNamed(SpellData.FileName)?.File);
             ItemData.LoadData(ProgramNamed(ItemData.FileName)?.File);
             AffixData.LoadData(ProgramNamed(AffixData.FileName)?.File);
+            SkillData.LoadData(ProgramNamed(SkillData.FileName)?.File);
             Loot.LoadData(ProgramNamed(Loot.FileName)?.File);
             Matchups.LoadData(ProgramNamed(Matchups.FileName)?.File);
             Upgrades.LoadData(ProgramNamed(Upgrades.FileName)?.File);
