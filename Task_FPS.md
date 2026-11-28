@@ -21,7 +21,7 @@ event language; the bridge supplies the FPS-specific C# that existing words cann
   the `my Sprinting` mirror (`Runtime/Sprint.cs` + 7 checks). `jump` / `jump strength` / `jump
   again` and `me is on ground` / `me is airborne` were already shipped by Task 7 G4 phase 3, so the
   sheet now gates Space instead of adding a word.
-- [ ] Still open: the editor play-checks, and Phases 4–5 (ADS/FOV, gunplay, the acceptance scene).
+- [ ] Still open: the editor play-checks, and FPS Phases 4–5 (ADS/FOV, gunplay, the acceptance scene).
 
 ## Context / reuse (already in repo)
 - [ ] `Runtime/PhysicsMovement.cs` (Task 12): `MoveSubject`, body modes (Transform/Dynamic/Kinematic/CharacterController), `MaxStepPerTick`, `MoveStep`, ground check, fall-speed decaying — reusable for the FPS body.
@@ -82,22 +82,26 @@ These are the *new* trigger/action/condition words this task introduces. Everyth
 - [ ] `EventParser.cs` — accept the new verb shapes + `set look sensitivity` / `set look invert`.
 - [ ] `keywords.html` — add rows for new words.
 
-## Phase plan
-### Phase 1 — Camera + look (mouse look)
+## FPS phase plan
+
+The Deus Ex track further down numbers its own phases
+(`# Phase 2` … `# Phase 10`) and is a separate plan.
+
+### FPS Phase 1 — Camera + look (mouse look)
 - [x] `MouseLook.cs` pure rules + unit tests (yaw/pitch clamp, yaw wrap, sensitivity/invert, zero delta).
 - [x] Look rig in the bridge: this frame's mouse movement each tick (relative channel while captured), yaw on player Y, pitch on the camera child; `lock cursor` / `unlock cursor` / `toggle cursor lock` (`Screen.CursorLock`, with the toggle for a single key that flips capture), with the drawn cursor suppressed while captured and the pointer always restored on stop.
 - [x] `when <axis> is moved` — **deliberately not shipped**: look is continuous state, and a pushed trigger per mouse tick would be noise; the rig polls the delta each tick, which is the project's model.
 - [x] `FPS_Player.events`: `when game starts → lock cursor` (plus WASD, a Shift run gate, Space jump and Escape → `toggle cursor lock`, so the pointer is handed back and recaptured on alternate presses).
 - [ ] Editor check: look around with the mouse, cursor locked, pitch clamped. (Needs a camera parented under the player with `First Person` ticked.)
 
-### Phase 2 — Camera-relative movement + stance
+### FPS Phase 2 — Camera-relative movement + stance
 - [x] `MoveRelativeToCamera` opt-in flag on `SheetInstance` (like `UsePhysicsMovement`), ticked by a new `EventSheet` box; no new word.
 - [x] Move direction resolves from the camera forward/right when the flag is set; strafing never touches the actor's rotation.
 - [x] `crouch` / `stand` / `toggle crouch` actions + `my Stance` (text) condition; capsule height shrink, actor sink and 0.5× speed clamp.
 - [x] `FPS_Player.events`: W/A/S/D → `move ... speed my Pace`; `Left Ctrl` held → `crouch` / `stand`; `Left Shift` → sprint.
 - [ ] Editor check: WASD moves relative to where you're looking; crouch lowers the camera/collider. (Run `Content/scenes/FPS_Temp.scene`: it now has the camera parented under the player at eye height, a `CharacterController` on the player, and `First Person` / `Use Physics Movement` / `Move Relative To Camera` ticked.)
 
-### Phase 3 — Sprint/stamina + jump
+### FPS Phase 3 — Sprint/stamina + jump
 - [x] `sprint` / `walk` actions; stamina drain/regenerate loop; `my Stamina` gate blocks sprint at 0.
   The drain is per second and only while moving, and the bridge forces `walk` at 0 rather than
   leaving a sprint the sheet believes is still on.
@@ -109,13 +113,13 @@ These are the *new* trigger/action/condition words this task introduces. Everyth
   to a missing label would warn on every load.
 - [ ] Editor check: sprint drains stamina, jump only when grounded, no double jump.
 
-### Phase 4 — Aim down sights + gunplay
+### FPS Phase 4 — Aim down sights + gunplay
 - [ ] `aim down sights` / `stop aiming` + `my Aiming` condition; FOV zoom + spread reduction.
 - [ ] `FPS_Player.events`: Right Mouse held → ADS; Left Mouse → spawn bullet from camera center + `play sound "shot"`.
 - [ ] Reuse `TK_Bullet.events` damage-on-contact; `send message "hit"` to nearest enemy.
 - [ ] Editor check: ADS zooms, hip vs aimed spread feel different, shooting damages enemy.
 
-### Phase 5 — Acceptance scene
+### FPS Phase 5 — Acceptance scene
 - [ ] `FPS_Test.scene`: floor, cover crates, one `Enemy` (reuse `Enemy.events` hurt-on-contact), `SpawnPoint`, `EventsManager` on root.
 - [ ] Play: move, look, crouch, sprint, jump, shoot, kill enemy, see feedback.
 - [ ] File any vocabulary friction to `DESIGN.md §9`.
@@ -224,42 +228,67 @@ Depends on Phase 1 + Phase 2 (cloak reduces sight radius).
 
 # Phase 4 — Dialogue & Branching Conversations
 
-Goal: NPC talk with dialogue lines, choices, stat/aug gates, portraits, VO, disposition tracking,
-and conversation-node jumping. Composed from existing UI words (`show`/`hide`/`set text of`/`bind`)
-plus a small set of new dialogue words. Reuses Task 6 (menus/UI) and Task 15 (binds/progress).
+Goal: Deus Ex's talk layer — and the proof that Task 50's dialogue is already enough for it.
+Everything this phase was going to add as words exists elsewhere: Task 35 shipped the presentation,
+Task 50 owns the `.dialog` format, the runner, `talk to` / `when dialogue ends` **and the two tags an
+immersive-sim conversation needs** (`@if` for gates, `@voice` for lines). This phase therefore adds no
+dialogue vocabulary at all. It authors the conversation, wires it into a scene, and files anything that
+turns out to be missing back into Tasks 35 / 50 rather than into a second set of words here.
 
-Depends on Phase 1 + Phase 2 (aug gates for dialogue).
+Depends on Phase 1 + Phase 2 (aug levels as `my` values), Task 35 (dialogue nodes), Task 50 (`.dialog`).
 
-### New words
-- [ ] `when <npc> is talked to` — dialogue start trigger (replaces `when me is clicked` for talk).
-- [ ] `show dialogue "<line>"` / `show dialogue of <npc>` — centre-screen subtitle.
-- [ ] `show choice "<text>" goto <label>` / `hide choice "<text>"` — dialogue options.
-- [ ] `set dialogue branch to "<label>"` / `goto dialogue "<label>"` — jump to conversation node.
-- [ ] `when choice "<text>" is picked` — choice selection trigger.
-- [ ] `if player has aug <name>` / `if my <stat> is higher than <n>` — dialogue gate conditions (reuse `if`/`unless`).
-- [ ] `show portrait "<npc>"` / `hide portrait "<npc>"` — face display.
-- [ ] `play voice "<npc>_<line>"` — VO tied to a dialogue line.
-- [ ] `set my <npc> disposition to <n>` / `my <npc> disposition is higher than <n>` — NPC attitude.
-- [ ] `end dialogue` — close conversation UI.
+### Already shipped — do not re-specify
+
+| Need | Word / file | Shipped in |
+|---|---|---|
+| typewriter line, click to skip | `type text "<text>" into <thing> speed <n>`, `when text finishes` | Task 35A |
+| portrait and speaker | `set portrait of <thing> to "<sprite>"`, `set speaker to "<name>"` | Task 35B |
+| numbered choices, which one was picked | `show choice "<text>"`, `when choice picked`, `my picked choice` | Task 35C |
+| history | `add to backlog "<text>"` (rows from Task 34) | Task 35D |
+| close the panel | `clear dialogue` | Task 35 |
+| start a conversation, hear it end | `talk to "<name>"`, `when dialogue ends` | Task 50 |
+| the conversation body | `*.dialog`: `== node ==`, text lines, `> text -> target`, `-> target`, `@label` / `@speed` / `@speaker` / `@portrait` / `@flag` | Task 50 |
+| gate a line or a choice | `@if <condition>`, `> <text> if <condition> -> <target>` | Task 50 |
+| voice-over per line | `@voice <name>` in `.dialog`; the shipped `play sound` in a hand-written sheet | Task 50 |
+
+### Why there is nothing left to add
+
+- **Aug gates:** Phase 2 exposes an augmentation's level as `my <aug> Level`, so a gate is
+  `@if my LegsAug Level is higher than 0` — the shipped comparison, not a new `if player has aug`.
+- **Disposition:** an NPC's attitude is an ordinary `my <npc>Disposition` value. `.events` writes it
+  with the shipped `set my ... to` / `add ... to my ...`; `.dialog` reads it in `@if`. No store class,
+  no new word.
+- **Voice:** a line's clip is `@voice` in `.dialog` (one channel: a new line, a skip or the close cuts
+  the previous clip). A line typed by hand in a sheet keeps using `play sound`.
+
+If a gate or a clip turns out to need something these cannot express, the change belongs in Task 50's
+tag set — with its audit — not in this file.
 
 ### Bridge C#
-- [ ] `Runtime/DialogueGraph.cs` (pure): node-based data (lines, choices, conditions, next-node IDs) loaded from a text/JSON asset.
-- [ ] `Bridge/FlaxActions`: choice UI buttons created from dialogue choices; picking one sets `dialogue choice = <id>` and pushes a `choice picked` event; portrait/VO playback.
-- [ ] Condition evaluation against player vars, aug levels, inventory, past flags (persistence).
-- [ ] Typewriter text effect via Task 15 Tweens (character-by-character reveal).
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+
+Nothing new. Task 50's `Runtime/DialogueRunner.cs` plus its `PlayVoiceNode` is the whole runtime path;
+this phase only feeds Phase 2's aug values and Phase 7's quest flags into gate expressions.
 
 ### Files
-- [ ] `Source/Game/GameFiles/Dialogue_Data.json` (or `.events` data) — conversation nodes for one NPC.
-- [ ] `Source/Game/GameFiles/NPC_Talk.events` — dialogue sheet.
-- [ ] `Content/scenes/Dialogue_Test.scene` — NPC actor, dialogue panel, choice buttons, portrait.
-- [ ] Unit tests: choice picked → branch jumps; aug gate hides/shows choice; disposition changes dialogue line.
+
+- [ ] `Source/Game/GameFiles/Innkeeper.dialog` — the shipped `Innkeeper.events` conversation as a
+      `.dialog` file, plus one aug-gated choice, one disposition-gated line and `@voice` on every node.
+- [ ] `Source/Game/GameFiles/NPC_Talk.events` — `talk to "Innkeeper"` on approach, `when dialogue ends`
+      to hand control back, and `add 1 to my InnkeeperDisposition` after the rent branch.
+- [ ] `Content/scenes/Dialogue_Test.scene` — NPC actor, panel with label / portrait / choice buttons.
+- [ ] Unit tests: an aug-locked choice is absent until the aug is bought; a disposition-gated line is
+      skipped below its floor; `@voice` plays once per line and is cut by a skip; and Task 50's
+      equivalence check still holds with `@if` and `@voice` in the file — `Innkeeper.dialog` compiles to
+      the nodes `Innkeeper.events` runs.
 
 ### Done-when
-- [ ] Talk to NPC → dialogue panel + choices appear.
-- [ ] Picking a choice jumps to the correct node; aug-locked choice hidden until aug unlocked.
-- [ ] Disposition changes unlock different lines; `end dialogue` closes the UI.
-- [ ] VO plays on line; portrait shows the NPC face.
+
+- [ ] Talk to the NPC → panel, portrait, typewriter line and choices appear (Task 35 words, untouched).
+- [ ] Picking a choice jumps the node and reaches a line no other choice reaches.
+- [ ] An aug-locked choice is absent until the aug is bought, and a disposition-gated line appears only
+      above its floor — both without a single new word on the sheet.
+- [ ] Each voiced line plays once and is cut by a skip or the close; the backlog lists the conversation.
+- [ ] `Innkeeper.dialog` + `talk to "Innkeeper"` and `Innkeeper.events` play the same conversation.
 
 ---
 

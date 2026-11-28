@@ -3184,6 +3184,11 @@ file of its own (`.dialog`), compiled into exactly the nodes Task 35 already run
 no event words at all, only a closed set of presentation tags, so the parser, the runtime and the
 keyword audit keep one vocabulary.
 
+This is the **only** dialogue feature set in the project. An immersive-sim conversation needs gated
+lines, gated choices and per-line voice-over, and those are tags here (`@if`, `> … if …`, `@voice`) —
+no other task document gets a second node format, a `dialogue branch` variable or a parallel word for
+the same thing.
+
 Depends on Tasks 35 (dialogue nodes) and 34 (backlog rows). **File format + runtime** (P1).
 
 ### What lives where
@@ -3214,12 +3219,26 @@ broken file keeps the old tree with one friendly error per problem.
 | `@speaker <name>` | the speaker from here on (`set speaker to`); `@speaker` alone clears it |
 | `@portrait <thing> <sprite>` | the portrait from here on (`set portrait of`); `@portrait` alone clears it |
 | `@flag <name>` | sets `my <name>` true when the node is entered |
+| `@if <condition>` | gates the lines and choices below it until the next `@if` or the node's end; a gated line is skipped, a gated choice is not drawn |
+| `@voice <name>` | voice-over for the lines below it; one channel, cut by the next line, a skip or the close |
 | `> <text> -> <target>` | a choice: a numbered button; picking it jumps to `<target>` |
+| `> <text> if <condition> -> <target>` | the same choice, drawn only when `<condition>` holds |
 | `-> <target>` | jump once the node's last line has finished; `end` closes the dialogue |
 
 `@speaker` and `@portrait` carry across nodes until changed or cleared (a conversation usually has
 one narrator), while `@label` and `@speed` are per node — scene wiring and pacing belong to the node,
 not to the rest of the file. Tags apply to the lines below them; there is no inline form.
+
+`@if <condition>` is the ordinary `if`-clause grammar, evaluated against the sheet's `my` values and
+flags, so `my RentedRoom is true`, `my LegsAug Level is higher than 0` and `my InnkeeperDisposition is
+higher than 2` all work with no new word: augmentation levels and NPC dispositions are just values a
+sheet already sets. A gated line is skipped and a gated choice is not drawn — not greyed, because an
+option the player cannot see is not one they have to read. `> <text> if <condition> -> <target>` gates
+a single choice without opening a block.
+
+`@voice <name>` starts a clip when a line begins, resolved by the same name lookup as `play sound`.
+There is one voice channel, so a new line, a click-to-skip or the close cuts whatever is playing. It
+carries across nodes like `@speaker`.
 
 Every spoken line joins the backlog as `"<speaker>: <text>"`, or the bare text when the node has no
 speaker — so a conversation written in a file is replayable for free, the same way the Part D shipper
@@ -3252,6 +3271,8 @@ the Task 35 nodes, so the presentation words keep running the conversation they 
 | `@flag <name>` (node entry) | `SetNode` — `my <name>` to true |
 | `@speaker <name>` (when it changed) | `SetSpeakerNode` |
 | `@portrait <thing> <sprite>` (when it changed) | `SetPortraitNode` |
+| `@voice <name>` (when it changed) | `PlayVoiceNode` immediately before the line's node |
+| `@if <condition>` (per line / choice) | the condition guards the compiled node: a false gate emits no `TypeTextNode` and no `ShowChoiceNode` |
 | a spoken line | `AddBacklogNode` for the history line, then `TypeTextNode` into the label at the speed |
 | `> <text> -> <target>` | one `ShowChoiceNode` per choice, shown **after** the last line finishes |
 | `-> <target>` | a runner jump |
@@ -3296,17 +3317,24 @@ Audit, enforced by the suite:
 == greet ==
 @speaker Innkeeper
 @portrait InnkeeperPortrait innkeeper
+@voice innkeeper_greet
 A warm room, three coins a night. Interested?
+@if my RentedRoom is true
+> About that room again. -> rent
 > I'll take it. -> rent
 > Just looking. -> browse
 
 == rent ==
 @flag RentedRoom
+@voice innkeeper_rent
 Third door on the left. Sleep well.
 -> end
 
 == browse ==
+@voice innkeeper_browse
 Suit yourself. The door is always open.
+@if my InnkeeperDisposition is higher than 2
+Come back when you have the coin, friend.
 -> end
 ```
 
@@ -3335,11 +3363,13 @@ when message "close dialogue" arrives
       classification plus broadcast.
 - [ ] **Part C — Choices, backlog and closing.** Choices shown only once the last line finishes,
       numbering through `ChoiceManager` so `my picked choice` / `when choice picked` are unchanged,
-      each line added to the backlog (`speaker: text`), `clear dialogue` on `-> end`, and the
-      jump-hop guard.
+      each line added to the backlog (`speaker: text`), `clear dialogue` on `-> end`, the jump-hop
+      guard, and one voice channel: `PlayVoiceNode` starts a clip, and a skip or the close cuts it.
 - [ ] **Part D — Validation, audit and docs.** Reachability and cycle warnings, the suite audit over
       `GameFiles/**/*.dialog`, the tag rows in `keywords.html`, `WordRegistry` rows for the two words,
-      and a `DESIGN.md` §9 entry recording that dialogue files carry no event words.
+      and a `DESIGN.md` §9 entry recording that dialogue files carry no event words. An `@if` whose
+      condition does not parse is an error naming the file, line and node; a gate over a `my` value no
+      shipped sheet ever sets warns, since it is usually a typo.
 - [ ] **Part E — Tests and the shipped example.** `Innkeeper.dialog` beside `Innkeeper.events`, both
       played by the same conversation checks (greeting, both branches, the flag, the backlog, the
       close, click-to-skip), the shipped-file audit, and the editor play-check note.
@@ -3354,16 +3384,18 @@ when message "close dialogue" arrives
   an unreachable node and a jump-only cycle warn without hanging.
 - A project with no `.dialog` files and no `talk to` behaves exactly as it does today, and every
   hand-written Task 35 sheet keeps working unchanged.
-- Both words and all six tags are audited in both directions, and dialogue text can be translated by
+- A gated choice is absent until its condition holds, a gated line is skipped, and a voiced line
+  plays once and is cut by a skip or the close.
+- Both words and every tag in the closed set are audited in both directions, and dialogue text can be translated by
   swapping files without touching a single word of logic.
 
 ### Parked for later
 
-- Conditions in the file (`@if my RentedRoom is true`, `> choice if …`) and `talk to "<name>" at
-  "<node>"` — until they exist, a returning-guest branch is either a second file or a choice inside
-  the tree, not an entry-point decision.
-- Voice lines per line, per-language variants (`Innkeeper.de.dialog`), importing Twine/Ink/Yarn
-  exports, and a node-graph view in the editor plugin.
+- `talk to "<name>" at "<node>"` — entering the tree at a chosen node. `@if` covers the returning-guest
+  case inside one tree (gate the greeting's lines and choices), so this is only worth it for a
+  conversation with two unrelated entry points.
+- Per-language variants (`Innkeeper.de.dialog`), importing Twine/Ink/Yarn exports, and a node-graph
+  view in the editor plugin.
 
 ---
 
