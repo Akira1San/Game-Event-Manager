@@ -119,6 +119,22 @@ bind WeaponLabel to my Weapon format "Weapon: {0}"
 # `FireDamage` that level adds. Both change on a spend and on a reset, so the bind repaints the
 # whole line and the label is the tree's readout without a second HUD actor.
 bind LevelLabel to my Level and my XP and my MaxXP and my "Fire Mastery" level and my FireDamage format "Level: {0}   XP: {1}/{2}   Fire {3} dmg {4}"
+# Stats/attributes window (Task: RPG_Temp stats overlay). One bind per stat, repainted whenever the watched `my` value changes.
+bind StatsSTRLabel to my Strength format "STR {0}"
+bind StatsDEXLabel to my Dexterity format "DEX {0}"
+bind StatsVITLabel to my Vitality format "VIT {0}"
+bind StatsNRGLabel to my Energy format "NRG {0}"
+bind StatsHPLabel to my Health and my MaxHealth format "HP {0}/{1}"
+bind StatsManaLabel to my Mana and my MaxMana format "Mana {0}/{1}"
+bind StatsLevelLabel to my Level format "Level {0}"
+bind StatsXPLabel to my XP and my MaxXP format "XP {0}/{1}"
+bind StatsMeleeLabel to my MeleeDamage format "Melee {0}"
+bind StatsCritLabel to my CritChance format "Crit {0}%"
+bind StatsLeechLabel to my LifeLeech format "Leech {0}%"
+bind StatsPierceLabel to my FirePierce format "Pierce {0}"
+bind StatsFireLabel to my FireDamage format "Fire {0} dmg"
+bind StatsSPLabel to my skill points format "SP {0}"
+bind StatsArmorLabel to my Armor format "Armor {0}"
 
 when me appears
   # E5: the four attributes an affix can roll. The two pools and the crit chance below are
@@ -147,6 +163,27 @@ when me appears
   set weapon to "Sword"
   set text of WeaponLabel to "Weapon: Sword"
   set text of LevelLabel to "Level: 1   XP: 0/99   Fire 0 dmg 0"
+  # Inventory/stats overlay state; the windows are hidden by Game_rpg at game start.
+  set my InvOpen to 0
+  set my StatsOpen to 0
+  # First paint of the stat lines (binds repaint on change from the next frame).
+  set text of StatsTitleLabel to "Stats"
+  set text of StatsSTRLabel to "STR 14"
+  set text of StatsDEXLabel to "DEX 10"
+  set text of StatsVITLabel to "VIT 6"
+  set text of StatsNRGLabel to "NRG 8"
+  set text of StatsHPLabel to "HP 120/120"
+  set text of StatsManaLabel to "Mana 100/100"
+  set text of StatsLevelLabel to "Level 1"
+  set text of StatsXPLabel to "XP 0/99"
+  set text of StatsMeleeLabel to "Melee 12"
+  set text of StatsCritLabel to "Crit 50%"
+  set text of StatsLeechLabel to "Leech 30%"
+  set text of StatsPierceLabel to "Pierce 25"
+  set text of StatsFireLabel to "Fire 0 dmg"
+  set text of StatsSPLabel to "SP 2"
+  set text of StatsArmorLabel to "Armor 2"
+  fill grid InvGrid from my bag
   set CameraFollowDamping to 6
   camera follows me
   print "Camera follow active"
@@ -373,6 +410,47 @@ when 3 is pressed
 
 when E is pressed
   damage area around weapon_hitbox by 20 steel for radius 40
+
+# ---- Inventory window: I toggles the bag overlay ----
+when I is pressed
+  if my InvOpen is 1
+  set my InvOpen to 0
+  hide group inventory
+  otherwise
+  set my InvOpen to 1
+  show group inventory
+  fill grid InvGrid from my bag
+
+# ---- Stats / attributes window: S toggles the stats overlay ----
+when S is pressed
+  if my StatsOpen is 1
+  set my StatsOpen to 0
+  hide group stats
+  otherwise
+  set my StatsOpen to 1
+  show group stats
+  # First paint so the labels show values even if the overlay loaded after the hero appeared.
+  set text of StatsTitleLabel to "Stats"
+  set text of StatsSTRLabel to "STR 14"
+  set text of StatsDEXLabel to "DEX 10"
+  set text of StatsVITLabel to "VIT 6"
+  set text of StatsNRGLabel to "NRG 8"
+  set text of StatsHPLabel to "HP 120/120"
+  set text of StatsManaLabel to "Mana 100/100"
+  set text of StatsLevelLabel to "Level 1"
+  set text of StatsXPLabel to "XP 0/99"
+  set text of StatsMeleeLabel to "Melee 12"
+  set text of StatsCritLabel to "Crit 50%"
+  set text of StatsLeechLabel to "Leech 30%"
+  set text of StatsPierceLabel to "Pierce 25"
+  set text of StatsFireLabel to "Fire 0 dmg"
+  set text of StatsSPLabel to "SP 2"
+  set text of StatsArmorLabel to "Armor 2"
+
+# Keep the inventory grid in sync while it is open (bag changes via pickups / potions).
+when every 0.5 seconds
+  my InvOpen is 1
+  fill grid InvGrid from my bag
 
 # ---- XP and level: each enemy kill grants XP; level up raises the cap ----
 when EnemyKills changes

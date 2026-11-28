@@ -33,7 +33,10 @@ namespace Game
             if (string.IsNullOrEmpty(thing))
                 return default;
 
-            Actor actor = Level.FindActor(thing);
+            // Search every loaded scene (additive overlays included), because Level.FindActor only
+            // covers the main level scene. A label living in an overlay scene would otherwise never
+            // be found by `set text of` / `bind`.
+            Actor actor = FindActorInLoadedScenes(thing);
             if (actor == null)
                 return default;
 
@@ -48,6 +51,40 @@ namespace Game
             }
 
             return ui.Control as T;
+        }
+
+        /// <summary>Recursively finds an actor named <paramref name="name"/> across all loaded scenes,
+        /// inactive actors included (a panel closed by `hide group` is still findable).</summary>
+        private static Actor FindActorInLoadedScenes(string name)
+        {
+            var scenes = Level.Scenes;
+            for (int s = 0; s < scenes.Length; s++)
+            {
+                var scene = scenes[s];
+                if (scene == null)
+                    continue;
+                var found = FindActorInScene(scene, name);
+                if (found != null)
+                    return found;
+            }
+            return null;
+        }
+
+        private static Actor FindActorInScene(Actor root, string name)
+        {
+            if (root != null && string.Equals(root.Name, name, StringComparison.Ordinal))
+                return root;
+            if (root == null)
+                return null;
+            foreach (Actor child in root.Children)
+            {
+                if (child == null)
+                    continue;
+                var found = FindActorInScene(child, name);
+                if (found != null)
+                    return found;
+            }
+            return null;
         }
 
         private static void CollectControls<T>(Actor node, List<UIControl> found) where T : FlaxEngine.GUI.Control

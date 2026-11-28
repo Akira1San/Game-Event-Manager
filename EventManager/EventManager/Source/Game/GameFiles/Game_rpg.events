@@ -18,6 +18,10 @@ when game starts
   set game file to "Game_rpg"
   set state playing
   hide text
+  # Overlay UI (inventory + stats windows), loaded once and kept hidden until toggled.
+  add scene "RPG_Temp_Inv_and_Stats"
+  hide group inventory
+  hide group stats
   set EnemyKills to 0
   set DamageNumbers to 1
   set DamageNumberLabels to "Damage1, Damage2, Damage3, Damage4"
