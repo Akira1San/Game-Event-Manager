@@ -3708,9 +3708,9 @@ Only `FlaxActions.cs` fails that test.
 
 ### The split
 
-`FlaxActions` becomes `public static partial class`, split into 20 files under
-`Source/Game/Bridge/FlaxActions/`, with `FlaxActions.cs` itself holding only `Step` and `Execute`
-until Part C:
+`FlaxActions` is a `public static partial class`, split into 22 files under
+`Source/Game/Bridge/FlaxActions/`. `FlaxActions.cs` is gone — it holds nothing, not even a doc
+comment, because the two files below carry the entry points:
 
 | File | Contents | Lines |
 |---|---|---|
@@ -3734,15 +3734,17 @@ until Part C:
 | `FlaxActions.Scenes.cs` | the Task 30 save bridge and every scene word | 456 |
 | `FlaxActions.Anim.cs` | clips, upper body, speed, root motion, anim index | 487 |
 | `FlaxActions.Camera.cs` | shake plus every camera word | 473 |
-| `FlaxActions.Step.cs` / `FlaxActions.Execute.cs` | Part C: `Step` (346 lines) and `Execute` (891 lines) move last | — |
+| `FlaxActions.Step.cs` | the per-tick driver: altitude, sprint, audio, moves, pushes, tweens, platforms, wander, sight debug, camera shake/follow, damage numbers, goto arrival | 351 |
+| `FlaxActions.Execute.cs` | the verb dispatcher: 122 `case ActionVerb.` arms, each forwarding to the topic file that owns the behaviour | 896 |
 
-`Step` and `Execute` stay in `FlaxActions.cs` (now 1,237 lines) until Part C. Three topics the
-first draft had no file for are now `Body` (stance/pace/sprint), `Motion` (tweens + platforms) and
-`Effects` (particles + lights). The sections were never contiguous — `Tweens`/`Platforms` sat
-inside the HUD run, particles inside the audio block, `Anim`'s index helpers after Camera — so a
-topic file is assembled from wherever its members are, not from a line block. Only `Movement.cs`
-passes the ~800-line bar (855); it is one topic (`MoveSubject` plus the collision and ground
-probes it needs), so splitting it further would be an aesthetic cut, not a responsibility one.
+Three topics the first draft had no file for are now `Body` (stance/pace/sprint), `Motion`
+(tweens + platforms) and `Effects` (particles + lights). The sections were never contiguous —
+`Tweens`/`Platforms` sat inside the HUD run, particles inside the audio block, `Anim`'s index
+helpers after Camera — so a topic file is assembled from wherever its members are, not from a line
+block. Two files pass the ~800-line bar: `Execute.cs` (896), which stays one unit by design (Part
+C — its 122 arms share `context`/`spec`, fall-through order and a few locals, so cutting inside it
+would be a behaviour change, not a file-size fix), and `Movement.cs` (855), which is one topic
+(`MoveSubject` plus the collision and ground probes it needs).
 
 **One rule makes this safe:** all static fields stay in `State.cs`, in their original order, and
 no other file declares a static field. Static initializer order is therefore byte-for-byte what it
@@ -3796,9 +3798,17 @@ is today, which is the only semantic risk a `partial` split actually carries.
       **Gates:** build 0 errors with the same 16 pre-existing warnings; declaration inventory
       266 → 266, no missing and no extra; non-blank line multiset 0 missing / 0 added; no static
       field outside `State.cs`; `Tests` 3,064 passed, 0 failed. Files are UTF-8 without BOM, CRLF.
-- [ ] **Part C — `Step` and `Execute`.** Move each as a whole unit. **Do not decompose `Execute`'s
+- [x] **Part C — `Step` and `Execute`.** Move each as a whole unit. **Do not decompose `Execute`'s
       118-case switch in this task** — that is behaviour risk with no size payoff; it gets its own
       review if it is ever wanted.
+      *Landed:* `FlaxActions/FlaxActions.Step.cs` (351 lines, one member) and
+      `FlaxActions/FlaxActions.Execute.cs` (896 lines, one member, all **122** `case ActionVerb.`
+      arms intact — the switch was moved, not touched). `FlaxActions.cs` is deleted, so the bridge
+      is 22 files. Gates: non-blank line multiset of the whole bridge 21 files / 8,418 lines →
+      22 files / 8,429 lines, **0 missing, 0 added**; declaration inventory 359 → 359; no static
+      field outside `State.cs`; build 0 errors with the same 16 pre-existing warnings; `Tests`
+      3,064 passed, 0 failed. Files UTF-8 without BOM, CRLF. Part D (the editor Play session) is
+      the only thing left.
 - [ ] **Part D — Verification.** See the four gates below. Report per-file line counts and the
       manual play list.
 - [ ] **Part E — Optional, only if Part D is already green.** Fold the three identical
@@ -3828,9 +3838,10 @@ is today, which is the only semantic risk a `partial` split actually carries.
 
 ### Done-when
 
-- No file in `Source/Game/Bridge/FlaxActions/` is over ~800 lines and `FlaxActions.cs` itself is
-  gone (or is a short doc comment listing the parts).
-- `dotnet build Source/Game.csproj` reports 0 warnings / 0 errors, exactly as before.
+- `FlaxActions.cs` itself is gone and the bridge is 22 files, none over ~900 lines: `Execute.cs`
+  (896) and `Movement.cs` (855) are the two largest, and `Execute.cs` is the documented exception.
+- `dotnet build Source/Game.csproj` reports 0 errors and no new warning — 16 on a full compile,
+  which is what the untouched tree reports too.
 - The member-inventory diff and the line-multiset diff are both empty.
 - `dotnet run --project Tests --no-build` from `EventManager/EventManager` still reports the same
   count as before the split — **3,064 passed, 0 failed** today, not the 2,741 this draft was
