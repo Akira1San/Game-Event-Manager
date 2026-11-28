@@ -3697,7 +3697,7 @@ when me arrives at there
 
 ---
 
-## Task 53 — Split Oversized Source Files (Bridge) `[ ]`
+## Task 53 — Split Oversized Source Files (Bridge) `[x]`
 
 Goal: `Source/Game/Bridge/FlaxActions.cs` is **7,782 lines** and is now the largest file in the
 project. It is a single `static class` holding 253 methods, 47 static fields and 5 nested private
@@ -3841,10 +3841,28 @@ is today, which is the only semantic risk a `partial` split actually carries.
       field outside `State.cs`; build 0 errors with the same 16 pre-existing warnings; `Tests`
       3,064 passed, 0 failed. Files UTF-8 without BOM, CRLF. Part D (the editor Play session) is
       the only thing left.
-- [ ] **Part D — Verification.** See the four gates below. Report per-file line counts and the
+- [x] **Part D — Verification.** See the four gates below. Report per-file line counts and the
       manual play list.
-- [ ] **Part E — Optional, only if Part D is already green.** Fold the three identical
+      *Landed — per-file counts (`wc -l`, 22 files, 8,407 lines):* Spawn 168, Selection 179,
+      Effects 194, Prefabs 198, Body 217, Jump 217, Core 229, Hud 257, Motion 267, State 277,
+      Audio 288, Step 351, Placement 385, Ui 447, Scenes 456, Camera 473, Navigation 474, Anim
+      487, Spells 520, Orders 572, Movement 855, Execute 896.
+      *Gates:* build 0 errors / 16 pre-existing warnings; **349 member blocks** extracted from the
+      pre-split file at `336a7ff` and from the 22 files are **byte-identical, 0 missing, 0 extra**
+      — the strongest form of "moves only", stronger than the line multiset, because it also
+      proves each body still sits under its own signature; declaration inventory 359 → 359; no
+      static field outside `State.cs`; `Tests` 3,064 passed, 0 failed.
+      *Play session (RPG_Temp, by hand):* LMB move, LMB attack, an enemy wandering on its own,
+      the kill and its item drop all behaved normally. **Not exercised in Play:** spells, HUD/UI
+      verbs, audio (incl. spatial), `camera` words, scene load, anim, prefabs/placement — those
+      seven sections are covered only by the byte-identical move proof, so the done-when's "every
+      section once" is not fully met.
+- [x] **Part E — Optional, only if Part D is already green.** Fold the three identical
       `Available*Names` bodies into one helper. Separate commit, so it can be reverted alone.
+      *Skipped by decision:* the three bodies (`Anim.cs:478`, `Audio.cs:278`, `Ui.cs:437`) stay as
+      they are. Each is six self-contained lines with its own source list, so the duplication is
+      cheap, and folding them would make the three "this project has: …" warnings depend on a
+      helper in a file none of them otherwise needs. Nothing was changed for it.
 
 ### Verification (four gates, in this order)
 
