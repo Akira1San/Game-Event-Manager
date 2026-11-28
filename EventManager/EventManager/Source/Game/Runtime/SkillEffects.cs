@@ -52,6 +52,21 @@ namespace Game
         /// <summary>Every applied record, oldest first, for a reset or a test to inspect.</summary>
         public List<SkillEffect> Applied => new List<SkillEffect>(applied);
 
+        /// <summary>
+        /// How many levels of this skill this actor actually bought, so `reset skills` refunds
+        /// exactly those. A level a worn runeword added, or a level a sheet wrote by hand, has no
+        /// record and refunds nothing (Task 56 follow-up).
+        /// </summary>
+        public int LevelsBought(object actor, string skill)
+        {
+            int count = 0;
+            foreach (SkillEffect record in applied)
+                if (ReferenceEquals(record.Actor, actor) &&
+                    string.Equals(record.Skill, skill ?? "", StringComparison.OrdinalIgnoreCase))
+                    count++;
+            return count;
+        }
+
         /// <summary>The record for this exact actor/skill/level, or null.</summary>
         public SkillEffect Find(object actor, string skill, int level)
         {

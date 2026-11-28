@@ -2184,8 +2184,9 @@ window around a broken runtime.
   level, so `cast` refuses the spell until the node is learned and a reset relocks it for free.
   `reset skills` refunds one point per level bought, clears every level, reverts exactly the
   recorded adds and buffs, and raises `when skills reset` once on that actor's sheet, after the
-  levels are gone. Two boundaries: a level a sheet sets by hand is refunded like a bought one
-  (the refund counts levels) but reverts no stat, because only a learn leaves a record; and the
+  levels are gone. Two boundaries: a level a sheet sets by hand — or one a worn runeword adds —
+  is cleared with the tree but refunds nothing, because the refund counts learn records rather
+  than levels (Task 56 fixed this: it used to refund the item's level too); and the
   one-point-per-level rule is the game's, so a dearer node raises `Cost` (a requirement) without
   changing what each level costs. `GameFiles/SkillTree.events` is the shipped worked tree — fire
   (stat + `burn`, then Fireball at mastery 3), ice (stat + `chill`, then Ice Armor at 2) and
@@ -2230,9 +2231,10 @@ window around a broken runtime.
   skipped with a warning), and a fixed affix (`Min` equals `Max`) no longer grows with item level,
   so the rune reads "+1" on a level-1 item and on a level-20 one. The skill level a rune adds is
   written as an ordinary `my` variable, so `when skill learned` does not fire for it — a rune is
-  gear, not a point spent. One boundary follows from that: `reset skills` clears the level
-  variable itself and refunds one point per level it sees, so a rune worn through a reset hands
-  its level back with the tree; unequip runewords before resetting a build.
+  gear, not a point spent. Reset is safe with a rune worn: `reset skills` refunds only levels
+  actually bought, so the level the item granted is cleared with the tree but pays no point back,
+  and the unequip that follows clamps a skill level at zero instead of subtracting the same level
+  twice and leaving -1. Put the rune back on and it grants its +1 again in the reset build.
 
 ## 10. The one-paragraph pitch
 

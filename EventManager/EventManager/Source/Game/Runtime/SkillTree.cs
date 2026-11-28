@@ -131,8 +131,10 @@ namespace Game
         /// <c>reset skills</c> (Task 54 Part D): gives back one point per level this actor bought,
         /// clears every learned level and takes back exactly what those levels recorded — the
         /// <c>Stat</c> adds and the permanent <c>Buff</c>. A skill never learned contributes
-        /// nothing, so a hero that has spent no points keeps the pool it was given. Returns the
-        /// number of points refunded.
+        /// nothing, so a hero that has spent no points keeps the pool it was given. The refund
+        /// counts learn records, so a level a worn runeword added (Task 56) or a sheet wrote by
+        /// hand is cleared with the tree but refunds no point. Returns the number of points
+        /// refunded.
         /// </summary>
         public static int Reset(EventVariables variables, Buffs buffs, SkillEffects effects, object actor)
         {
@@ -147,14 +149,17 @@ namespace Game
                 int level = (int)variables.GetLocal(actor, LevelVariable(stats.Name)).AsNumber();
                 if (level <= 0)
                     continue;
-                // One point bought each level, so one point comes back for each (Spend deducts
-                // the same one per level, whatever the node's Cost asked for up front).
-                refunded += level;
+                // One point bought each level, so one point comes back for each level this actor
+                // actually learned (Spend deducts the same one per level, whatever the node's
+                // Cost asked for up front). The learn records are the only proof of a purchase:
+                // a runeword's affix (Task 56) and a hand-set level raise the variable without
+                // one, so they are cleared but refunded nothing.
+                refunded += effects == null ? 0 : effects.LevelsBought(actor, stats.Name);
                 variables.RemoveLocal(actor, LevelVariable(stats.Name));
             }
 
-            // The buff/stat records are the receipt for the adds, so a hand-set level gives its
-            // point back but never invents a stat to subtract.
+            // The buff/stat records are the receipt for the adds, so a level with no record gives
+            // no point back and never invents a stat to subtract.
             effects?.RemoveAll(variables, buffs, actor);
 
             if (refunded > 0)

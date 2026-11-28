@@ -816,7 +816,13 @@ namespace Game
             foreach (ItemStat stat in record.Stats)
             {
                 double current = variables.GetLocal(record.Wearer, stat.Stat).AsNumber();
-                variables.SetLocal(record.Wearer, stat.Stat, ValueBox.OfNumber(current - stat.Value));
+                double next = current - stat.Value;
+                // A skill level never goes below zero (Task 56 follow-up): `reset skills` clears
+                // the variable a worn rune raised, so unequipping afterwards would subtract the
+                // same level a second time and leave -1.
+                if (next < 0 && ItemStats.CanonicalSkillLevel(variables, stat.Stat) != null)
+                    next = 0;
+                variables.SetLocal(record.Wearer, stat.Stat, ValueBox.OfNumber(next));
             }
         }
     }

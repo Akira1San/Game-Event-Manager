@@ -2824,6 +2824,39 @@ Check(SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 1 &&
       Math.Abs(runeContext.ReadMy("skill level Fireball").AsNumber() - 1) < 1e-9,
     "unequipping takes the runeword's level back (2 -> 1), exactly what it added");
 
+// Reset while the rune is worn: the item's level is cleared with the tree but refunds no point,
+// and unequipping it afterwards cannot take the level below zero.
+runeEngine.BagAdd(runeHero, "Ring", runeRingActor);
+Check(runeEngine.EquipFromBag(runeHero, "Ring") == "" &&
+      SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 2,
+    "the runeword goes back on for the reset case (Fireball 1 -> 2)");
+Check(SkillTree.Reset(runeEngine.Variables, runeEngine.Buffs, runeEngine.Skills, runeHero) == 4,
+    "reset refunds the four levels the hero bought, not the rune's fifth");
+Check(SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 0 &&
+      SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fire Mastery") == 0 &&
+      SkillTree.ReadPoints(runeEngine.Variables, runeHero) == 4,
+    "every level is cleared and the pool is exactly what the hero spent");
+runeEngine.UnequipItem(runeHero, "Ring");
+Check(SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 0 &&
+      Math.Abs(runeContext.ReadMy("skill level Fireball").AsNumber()) < 1e-9,
+    "unequipping after the reset leaves the level at 0, never -1");
+
+// The rune still works after a reset: the clamp is the floor, not a broken record.
+runeEngine.BagAdd(runeHero, "Ring", runeRingActor);
+Check(runeEngine.EquipFromBag(runeHero, "Ring") == "" &&
+      SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 1,
+    "the rune grants its level again in a reset build (0 -> 1)");
+runeEngine.UnequipItem(runeHero, "Ring");
+
+// A level written by hand was never bought, so a reset clears it and refunds nothing.
+var handVars = new EventVariables();
+object handActor = new object();
+handVars.SetLocal(handActor, "FireballLevel", ValueBox.OfNumber(3));
+Check(SkillTree.Reset(handVars, new Buffs(), new SkillEffects(), handActor) == 0 &&
+      SkillTree.ReadLevel(handVars, handActor, "Fireball") == 0 &&
+      SkillTree.ReadPoints(handVars, handActor) == 0,
+    "a level a sheet writes by hand is cleared but refunds no point");
+
 // A skill no SkillTree row defines is not a stat: the spelling guard still refuses typos.
 Check(ItemStats.CanonicalSkillLevel(null, "BananaLevel") == null &&
       ItemStats.Canonical("BananaLevel") == null,
