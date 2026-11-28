@@ -3708,16 +3708,41 @@ Only `FlaxActions.cs` fails that test.
 
 ### The split
 
-`FlaxActions` becomes `public static partial class`, split into 19 files under
-`Source/Game/Bridge/FlaxActions/`:
+`FlaxActions` becomes `public static partial class`, split into 20 files under
+`Source/Game/Bridge/FlaxActions/`, with `FlaxActions.cs` itself holding only `Step` and `Execute`
+until Part C:
 
-| File | Contents | ~Lines |
+| File | Contents | Lines |
 |---|---|---|
-| `FlaxActions.State.cs` | **all** 47 static fields, constants, `Cam`, and the 5 nested private types (`ScriptedJump`, `LiveTween`, `ParticleState`, `AnimState`, `UpperState`) plus top-level `OngoingMove` / `OngoingPush` / `OngoingClimb` | 207 |
-| `FlaxActions.Core.cs` | fog/warn/session helpers, `WarnOnce`, the `Resolve*` hubs | 375 |
-| `FlaxActions.Step.cs` | `Step` | 331 |
-| `FlaxActions.Execute.cs` | `Execute` | 798 |
-| 15 topic files | Selection, Navigation, Movement, Jump, Spawn, Spells, Placement, Orders, Prefabs, Hud, Audio, Ui, Scenes, Anim, Camera | 300–600 each |
+| `FlaxActions.State.cs` | **all** 48 static field/const declarations, `Cam`, the 5 nested private types (`ScriptedJump`, `LiveTween`, `ParticleState`, `AnimState`, `UpperState`) plus top-level `OngoingMove` / `OngoingPush` / `OngoingClimb` | 277 |
+| `FlaxActions.Core.cs` | fog/warn/session helpers, `WarnOnce`, `ResolveThing`/`NearestTo`/`RandomOf`, `ActorsNamed` | 229 |
+| `FlaxActions.Selection.cs` | `ExecuteSelect`/`Deselect`/`OnSelection`, `SetActive`, `SetGroupVisible`, `IsAncestorOrSelf` | 179 |
+| `FlaxActions.Navigation.cs` | `StepOntoNavMesh`, the `#if FLAX_EDITOR` sight overlay, altitude/fly, `QueryNavRoute`, path warnings, terrain, `SteerAroundWalls`/`WallAhead` | 474 |
+| `FlaxActions.Movement.cs` | move bookkeeping, wander, collider probes, `MoveSubject`, steering, ground/wall checks, push, `goto` arrival | 855 |
+| `FlaxActions.Body.cs` | stance, pace, sprint | 217 |
+| `FlaxActions.Jump.cs` | jump, wall jump, take-off, climb | 217 |
+| `FlaxActions.Spawn.cs` | `spawn`, loot, clones, `ForgetSubject` | 168 |
+| `FlaxActions.Spells.cs` | cast, skill points, item rolls, projectile, aim, damage, `ResolveNumber` | 520 |
+| `FlaxActions.Placement.cs` | place/lift/land, construction, train, research | 385 |
+| `FlaxActions.Orders.cs` | attack-move, gather, repair, rally, formation, `BeginOrderMove` | 572 |
+| `FlaxActions.Prefabs.cs` | prefab/scene spawns, spawn naming, marks | 198 |
+| `FlaxActions.Hud.cs` | HUD text, control lookup, damage numbers | 257 |
+| `FlaxActions.Motion.cs` | tweens and moving platforms | 267 |
+| `FlaxActions.Audio.cs` | sound, music, step sound, clip index | 288 |
+| `FlaxActions.Effects.cs` | particles and lights | 194 |
+| `FlaxActions.Ui.cs` | text, buttons, brushes, backlog, list, grid, progress, textures | 447 |
+| `FlaxActions.Scenes.cs` | the Task 30 save bridge and every scene word | 456 |
+| `FlaxActions.Anim.cs` | clips, upper body, speed, root motion, anim index | 487 |
+| `FlaxActions.Camera.cs` | shake plus every camera word | 473 |
+| `FlaxActions.Step.cs` / `FlaxActions.Execute.cs` | Part C: `Step` (346 lines) and `Execute` (891 lines) move last | — |
+
+`Step` and `Execute` stay in `FlaxActions.cs` (now 1,237 lines) until Part C. Three topics the
+first draft had no file for are now `Body` (stance/pace/sprint), `Motion` (tweens + platforms) and
+`Effects` (particles + lights). The sections were never contiguous — `Tweens`/`Platforms` sat
+inside the HUD run, particles inside the audio block, `Anim`'s index helpers after Camera — so a
+topic file is assembled from wherever its members are, not from a line block. Only `Movement.cs`
+passes the ~800-line bar (855); it is one topic (`MoveSubject` plus the collision and ground
+probes it needs), so splitting it further would be an aesthetic cut, not a responsibility one.
 
 **One rule makes this safe:** all static fields stay in `State.cs`, in their original order, and
 no other file declares a static field. Static initializer order is therefore byte-for-byte what it
@@ -3752,11 +3777,25 @@ is today, which is the only semantic risk a `partial` split actually carries.
       **`Source/Game.csproj` is git-ignored** (`EventManager/.gitignore:18` is `*.csproj`), so the
       two new `Compile` lines are a local change Flax regenerates from the folder; the commit holds
       `.cs` files only. The editor Play check for this part is still Part D's.
-- [ ] **Part B — Topic files, one at a time.** In dependency order: Selection, Navigation,
+- [x] **Part B — Topic files, one at a time.** In dependency order: Selection, Navigation,
       Movement, Jump, Spawn, Spells, Placement, Orders, Prefabs, Hud, Audio, Ui, Scenes, Anim,
       Camera. Each step is **cut whole methods and paste**, never reformat or reindent — the file
       is full of multi-line string literals (longest line 345 chars) and a reindent silently
       changes a user-facing message. Build + verify after **each** file.
+      *Landed:* one pass rather than file-by-file, because every topic file has to exist before
+      the last member can leave `FlaxActions.cs`; boundaries came from the member list, not from
+      the old 15-topic table. 266 members moved into the 18 topic files in the split table at the
+      top of this task, and `FlaxActions.cs` now holds exactly `Step` and `Execute` (2 members,
+      Part C's move). Each cut was a whole-member move - doc comment and trailing blank line
+      included - so no string literal, indent or long message line changed.
+      Three topics the first draft had no file for: `Body.cs` (stance/pace/sprint, which sat
+      inside the movement run), `Motion.cs` (tweens and platforms, which sat inside the HUD run)
+      and `Effects.cs` (particles inside the audio block, lights beside them, `FindParticleEffect`
+      after the camera block). The sections were never contiguous, so a topic file is assembled
+      from wherever its members are - `Anim`'s index helpers, for instance, come after Camera.
+      **Gates:** build 0 errors with the same 16 pre-existing warnings; declaration inventory
+      266 → 266, no missing and no extra; non-blank line multiset 0 missing / 0 added; no static
+      field outside `State.cs`; `Tests` 3,064 passed, 0 failed. Files are UTF-8 without BOM, CRLF.
 - [ ] **Part C — `Step` and `Execute`.** Move each as a whole unit. **Do not decompose `Execute`'s
       118-case switch in this task** — that is behaviour risk with no size payoff; it gets its own
       review if it is ever wanted.
@@ -3767,16 +3806,21 @@ is today, which is the only semantic risk a `partial` split actually carries.
 
 ### Verification (four gates, in this order)
 
-1. **Compile baseline.** `dotnet build Source/Game.csproj` before the first move: today it is
-   0 Warning(s), 0 Error(s) (~1.9 s). Every part must end with the same result. This is the main
-   gate — a missed method fails loudly and immediately.
+1. **Compile baseline.** `dotnet build Source/Game.csproj`: 0 Error(s) and **no new warning** — the
+   untouched tree reports **16** on a full compile (XML-doc warnings in `Runtime/*.cs`), which is
+   what a changed csproj item list forces; an up-to-date incremental build reports 0 and proves
+   nothing, which is how the first draft got its "0 Warning(s)". This is the main gate — a missed
+   method fails loudly and immediately.
 2. **Member inventory.** Before and after, list every method/field/property/nested type signature
    (`public`, `private`, `static`, parameters) and diff the two lists. The compile proves the
    names exist; this proves **nothing was dropped or silently changed to a different overload**.
-3. **Line multiset.** Compare the sorted multiset of lines of the original file against the union
-   of the new files. Split only moves lines, so the multiset must be identical apart from the added
-   `partial` keyword and the new file headers. This catches a truncated method body that still
-   compiles (an `if` without its `else` branch, a dropped `WarnOnce` line).
+3. **Line multiset.** Compare the non-blank multiset of the original file against the union of the
+   new files, **excluding the wrapper lines** every file repeats (`using …` ×3, `namespace Game {`,
+   the class declaration, the lone `{`/`}` at file depth, `#if`/`#endif`, and file-header comments);
+   those are exactly what the split adds, so a raw multiset can never match. The diff must be empty.
+   This catches a truncated method body that still compiles (an `if` without its `else` branch, a
+   dropped `WarnOnce` line). Keep every file UTF-8 without BOM and CRLF — anything else turns the
+   `git diff` into a whole-file rewrite and makes the gate meaningless.
 4. **Manual smoke in the editor.** The bridge has **no headless coverage**: `Tests` compiles only
    `Source/Game/Events/*.cs` and `Source/Game/Runtime/*.cs`, so the 2,741 tests never load
    `FlaxActions.cs`. Someone must Play a scene and exercise selection, movement/goto, jump, spawn,
@@ -3788,9 +3832,10 @@ is today, which is the only semantic risk a `partial` split actually carries.
   gone (or is a short doc comment listing the parts).
 - `dotnet build Source/Game.csproj` reports 0 warnings / 0 errors, exactly as before.
 - The member-inventory diff and the line-multiset diff are both empty.
-- `dotnet run --project Tests --no-build` from `EventManager/EventManager` still reports
-  **2741 passed, 0 failed** (unchanged — it does not touch the bridge, and that is exactly why it
-  cannot be the only gate).
+- `dotnet run --project Tests --no-build` from `EventManager/EventManager` still reports the same
+  count as before the split — **3,064 passed, 0 failed** today, not the 2,741 this draft was
+  written with (unchanged — it does not touch the bridge, and that is exactly why it cannot be the
+  only gate).
 - A real Play session exercises every section once, and `git diff` of the moved code shows moves
   only.
 
