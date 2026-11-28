@@ -1,0 +1,47 @@
+# ---------------- Synergies.events (Task 55: a skill that feeds another skill) ----------------
+# A synergy is content, not a new word. It reads `my "<other skill>" level` — the variable
+# `spend skill point` already writes — and applies a scaled number with an ordinary `set`:
+#
+#   set my FireballDamage to my FireballBaseDamage + my "Fire Mastery" level * 5
+#
+# Attach the library to the actor that owns the tree with one line in its own sheet:
+#
+#   include "Synergies"
+#
+# and every block below runs on that sheet, so `my` means that actor (the shipped RPG hero
+# sheet, `hero_rpg.events`, includes it). It needs the tree loaded by name — `SkillData.FileName`
+# names `SkillTree.events` — and uses that tree's node names.
+#
+#   Fire Mastery  -> my FireballDamage   base 20, plus 5 for every level
+#   Ice Mastery   -> my ChillSeconds     base 2 seconds, plus 1 second for every level
+#
+# The numbers are recomputed when a level is bought, so the bonus is always the skill's current
+# level — never a stored stack that would drift. `reset skills` (Task 54 Part D) clears every
+# level, and the `when skills reset` block below writes the base back with the same formula, so a
+# reset removes the synergy exactly.
+#
+# Each scaling block is gated with `my "<skill>" is learned` (Task 55 Part B): the effect applies
+# only once the other skill is actually invested, so an unlearned skill never grants a bonus by
+# accident — even if a level edge arrives some other way.
+#
+# A sheet that hands out Chill uses the scaled duration where it applies the buff:
+#
+#   add buff "chill" to other for my ChillSeconds seconds
+
+when me appears
+  set my FireballBaseDamage to 20
+  set my FireballDamage to my FireballBaseDamage
+  set my ChillBaseSeconds to 2
+  set my ChillSeconds to my ChillBaseSeconds
+
+when skill learned "Fire Mastery"
+  if my "Fire Mastery" is learned
+  set my FireballDamage to my FireballBaseDamage + my "Fire Mastery" level * 5
+
+when skill learned "Ice Mastery"
+  if my "Ice Mastery" is learned
+  set my ChillSeconds to my ChillBaseSeconds + my "Ice Mastery" level
+
+when skills reset
+  set my FireballDamage to my FireballBaseDamage
+  set my ChillSeconds to my ChillBaseSeconds

@@ -2194,13 +2194,30 @@ window around a broken runtime.
   prerequisite gate, cap, reset and relearn. Sheets get two conditions for the same state the
   spend gates on: `my "<skill>" is learned` (level at least 1) and `my "<skill>" is maxed` (the
   `MaxLevel` the refused spend reads), each inverting with `is not`, so a skill button greys out
-  instead of firing a silent refusal. `RPG_Temp` wires the tree into play with content only: the
+  instead of firing a silent refusal. `when skill learned "<skill>"` ignores spacing when it
+  matches, because the bridge raises the data row's `FireMastery` while a sheet writes
+  `Fire Mastery`; the two spellings name the same node, exactly like `is learned` reads it. `RPG_Temp` wires the tree into play with content only: the
   hero's table is that same file — `SkillData.FileName` names `SkillTree`, so the tree is authored
   once and loaded by name like every other table — `me appears` grants
   two points, `F` buys Fire Mastery behind `my skill points` and `is maxed`, `T` resets, and the
   existing `LevelLabel` bind stretches to `... Fire {3} dmg {4}` with `my "Fire Mastery" level` and
   `my FireDamage`, so the level, the stat and the refund show without a new HUD actor; `StormBolt`
   gains its `SpellData.events` row so the finisher the tree unlocks is actually castable.
+
+- **Synergies are a formula, not a table (Task 55):** a skill's effect scales with another
+  skill's level with no new word — `set my FireballDamage to my FireballBaseDamage + my
+  "Fire Mastery" level * 5` is the whole feature. `GameFiles/Synergies.events` is a shipped
+  library sheet that `hero_rpg.events` pulls in with `include "Synergies"`: Fire Mastery adds 5
+  damage per level to Fireball (base 20, so 35 at level 3) and Ice Mastery adds 1 second per level
+  to Chill (base 2). The recompute runs on `when skill learned`, so the bonus is always the level
+  that exists now, and `when skills reset` writes the base back — Task 54's reset therefore
+  removes the synergy exactly, because there is no stored bonus to leave behind. Each scaling
+  block is gated with `my "<skill>" is learned`, so a skill that was never invested applies
+  nothing even if a level edge arrives another way. Reading the level is the entire interface:
+  there is no `Synergy` data table and no new field on `SkillTree.events`, and a sheet that wants
+  buff magnitude instead of a stat reads the same scaled variable where it hands out the buff
+  (`add buff "chill" to other for my ChillSeconds seconds`). A project that never includes the
+  library parses and plays exactly as before.
 
 ## 10. The one-paragraph pitch
 

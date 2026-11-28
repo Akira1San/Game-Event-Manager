@@ -2337,10 +2337,12 @@ namespace Game
             if (descriptor.Kind == TriggerKind.CastFailed)
                 return string.Equals(signal.Name, descriptor.RequireName, StringComparison.OrdinalIgnoreCase) &&
                        ExtraConditionsMatch(descriptor, sheet, signal.Other);
-            // `when skill learned "Fire Mastery"` (Task 54 Part B): the skill name matches however
-            // the sheet cases it.
+            // `when skill learned "Fire Mastery"` (Task 54 Part B): the bridge raises the data
+            // row's spelling (`FireMastery`) while a sheet writes the display name, so spacing is
+            // ignored — `Fire Mastery` and `FireMastery` are the same skill, like `is learned`.
             if (descriptor.Kind == TriggerKind.SkillLearned)
-                return string.Equals(signal.Name, descriptor.RequireName, StringComparison.OrdinalIgnoreCase);
+                return string.Equals(SkillTriggerName(signal.Name), SkillTriggerName(descriptor.RequireName),
+                    StringComparison.OrdinalIgnoreCase);
             if (descriptor.RequireName.Length == 0)
                 return true;
             // `when me is selected` / `when me is deselected`: the signal is broadcast, so
@@ -2660,6 +2662,11 @@ namespace Game
                     return false;
             return true;
         }
+
+        /// <summary>A skill name with its spaces removed, so a data row's `FireMastery` matches a
+        /// sheet's `Fire Mastery` (Task 54 Part B / Task 55).</summary>
+        private static string SkillTriggerName(string name)
+            => (name ?? "").Replace(" ", "");
 
         private static bool IsClickKind(TriggerKind kind)
         {

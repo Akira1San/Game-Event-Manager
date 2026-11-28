@@ -2641,5 +2641,110 @@ Check(heroWiring.Contains("when T is pressed") && heroWiring.Contains("reset ski
 Check(heroWiring.Contains("my \"Fire Mastery\" level and my FireDamage"),
     "the level line carries the skill level and the stat that level raises");
 
+// ------------------------------------------------------------------
+// Task 55: synergies — one skill's effect scales with another skill's level.
+// ------------------------------------------------------------------
+
+var synergyParser = new EventParser();
+SkillData.LoadData(synergyParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events")));
+string synergySource = File.ReadAllText("Source/Game/GameFiles/Synergies.events");
+var synergyProgram = synergyParser.Parse(synergySource);
+Check(synergyProgram.Events.Count == 4,
+    "Synergies.events parses its four blocks (appear, Fire Mastery, Ice Mastery, reset)");
+Check(synergySource.Contains("my FireballBaseDamage + my \"Fire Mastery\" level * 5") &&
+      synergySource.Contains("my ChillBaseSeconds + my \"Ice Mastery\" level"),
+    "each synergy is one `set` line reading `my \"<other skill>\" level` — no new word");
+Check(synergySource.Contains("if my \"Fire Mastery\" is learned") &&
+      synergySource.Contains("if my \"Ice Mastery\" is learned"),
+    "each scaling block is gated on the other skill being learned (Part B)");
+Check(heroWiring.Contains("include \"Synergies\""),
+    "the hero sheet pulls the synergy library in with one include line");
+
+// Headless play: the shipped synergy sheet on an actor that spends the shipped tree.
+var synergyWorld = new FakeWorld();
+var synergyHero = new FakeActor("Hero");
+synergyWorld.AddActor(synergyHero);
+var synergyEngine = FreshEngine(synergyWorld);
+var synergySheetProgram = synergyParser.Parse(synergySource + @"
+when F is pressed
+  spend skill point on ""Fire Mastery""
+
+when G is pressed
+  spend skill point on ""Ice Mastery""
+
+when T is pressed
+  reset skills
+");
+synergyEngine.AddSheet(synergyHero, synergySheetProgram, "Hero");
+// The bridge half of `spend skill point` / `reset skills`, so the test presses a key instead of
+// calling SkillTree directly — the sheet and its triggers are what is played.
+synergyEngine.OnRawAction = (context, words) =>
+{
+    ActionSpec spec = ActionWords.Parse(words, _ => { });
+    if (spec.Verb == ActionVerb.SpendSkillPoint)
+    {
+        SkillSpendResult outcome = SkillTree.Learn(context.Variables, context.Runtime?.Buffs,
+            context.Runtime?.Skills, context.Me, spec.Thing);
+        if (outcome == SkillSpendResult.Success)
+        {
+            string learned = SkillData.CanonicalFor(context.Variables, spec.Thing);
+            context.Runtime?.RaisePush(context.Me, new PushSignal
+            {
+                Kind = TriggerKind.SkillLearned,
+                Name = string.IsNullOrEmpty(learned) ? spec.Thing : learned,
+            });
+        }
+    }
+    else if (spec.Verb == ActionVerb.ResetSkills)
+    {
+        SkillTree.Reset(context.Variables, context.Runtime?.Buffs, context.Runtime?.Skills, context.Me);
+        context.Runtime?.RaisePush(context.Me, new PushSignal { Kind = TriggerKind.SkillsReset });
+    }
+};
+
+synergyEngine.Tick(0);
+Check(Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "FireballDamage").AsNumber() - 20) < 1e-9 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "ChillSeconds").AsNumber() - 2) < 1e-9,
+    "`me appears` paints the base numbers (Fireball 20, Chill 2s) before any investment");
+
+// Part B: a level edge with no level behind it applies nothing.
+synergyEngine.RaisePush(synergyHero, new PushSignal { Kind = TriggerKind.SkillLearned, Name = "Fire Mastery" });
+synergyEngine.Tick(0.05);
+Check(SkillTree.ReadLevel(synergyEngine.Variables, synergyHero, "Fire Mastery") == 0 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "FireballDamage").AsNumber() - 20) < 1e-9,
+    "a synergy on an unlearned skill applies nothing");
+
+// Three levels of Fire Mastery: 20 + 3 * 5 = 35, recomputed on each learn edge.
+SkillTree.AwardPoints(synergyEngine.Variables, synergyHero, 3);
+for (int i = 0; i < 3; i++)
+{
+    synergyEngine.RaisePush(synergyHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "F" });
+    synergyEngine.Tick(0.1 + i * 0.1);
+}
+Check(SkillTree.ReadLevel(synergyEngine.Variables, synergyHero, "Fire Mastery") == 3 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "FireballDamage").AsNumber() - 35) < 1e-9,
+    "three levels of Fire Mastery take Fireball damage to 20 + 3 * 5 = 35");
+
+// Reset removes the bonus exactly: the level is gone and the formula puts the base back.
+synergyEngine.RaisePush(synergyHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "T" });
+synergyEngine.Tick(0.5);
+Check(SkillTree.ReadLevel(synergyEngine.Variables, synergyHero, "Fire Mastery") == 0 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "FireballDamage").AsNumber() - 20) < 1e-9 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "ChillSeconds").AsNumber() - 2) < 1e-9 &&
+      SkillTree.ReadPoints(synergyEngine.Variables, synergyHero) == 3,
+    "`reset skills` clears the level and the synergy bonus goes back to the base");
+
+// The second synergy scales the duration it is read for: Ice Mastery 2 makes Chill 4 seconds.
+for (int i = 0; i < 2; i++)
+{
+    synergyEngine.RaisePush(synergyHero, new PushSignal { Kind = TriggerKind.KeyPressed, Name = "G" });
+    synergyEngine.Tick(0.6 + i * 0.1);
+}
+Check(SkillTree.ReadLevel(synergyEngine.Variables, synergyHero, "Ice Mastery") == 2 &&
+      Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "ChillSeconds").AsNumber() - 4) < 1e-9,
+    "two levels of Ice Mastery take Chill from 2 to 2 + 2 = 4 seconds");
+
+SkillData.LoadData(null);
+
     }
 }

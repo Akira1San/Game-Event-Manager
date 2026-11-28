@@ -3887,7 +3887,7 @@ applies the node's effect. `reset skills` refunds every spent point and removes 
 
 ---
 
-## Task 55 — Synergies `[ ]`
+## Task 55 — Synergies `[x]`
 
 Goal: let a skill's effect scale with another skill's level — e.g. Fireball hits harder when Fire Mastery is high, or Chill lasts longer when Ice Mastery is invested. Synergies are **content, not new words**: they read `my "<skill>" level` (which Task 54's `spend skill point` already tracks) and apply a scaled stat or buff.
 
@@ -3925,9 +3925,9 @@ when spell learned "Chill"
 
 ### Parts
 
-- [ ] **Part A — Synergy data.** A shipped `GameFiles/Synergies.events` (or per-skill sheets) that reads `my "<other skill>" level` and applies a scaled effect. No new C#; the skill tree's per-skill level variables are the data source.
-- [ ] **Part B — Read gating.** A synergy only applies when the prerequisite skill is learned (`my "Fire Mastery" is learned`), so an uninvested skill doesn't silently grant a bonus.
-- [ ] **Part C — Tests.** Headless play: level Fire Mastery to 3, confirm Fireball damage is `20 + 3 * 5 = 35`; reset skills (Task 54 Part D) removes the synergy bonus.
+- [x] **Part A — Synergy data.** A shipped `GameFiles/Synergies.events` (or per-skill sheets) that reads `my "<other skill>" level` and applies a scaled effect. No new C#; the skill tree's per-skill level variables are the data source.
+- [x] **Part B — Read gating.** A synergy only applies when the prerequisite skill is learned (`my "Fire Mastery" is learned`), so an uninvested skill doesn't silently grant a bonus.
+- [x] **Part C — Tests.** Headless play: level Fire Mastery to 3, confirm Fireball damage is `20 + 3 * 5 = 35`; reset skills (Task 54 Part D) removes the synergy bonus.
 
 ### Done-when
 

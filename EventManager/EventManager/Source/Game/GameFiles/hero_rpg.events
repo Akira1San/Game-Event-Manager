@@ -385,3 +385,8 @@ when EnemyKills changes
 
 when my Health becomes 0
   print "Hero died — press R."
+
+# Task 55: the synergy library — `my "<other skill>" level` scaled into Fireball damage and
+# Chill duration. One include line; its blocks run on this hero's sheet, so `my` is the hero.
+# It sits last so the hero's own `me appears` paints the stats the library reads.
+include "Synergies"
