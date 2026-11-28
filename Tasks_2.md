@@ -3937,7 +3937,7 @@ when spell learned "Chill"
 
 ---
 
-## Task 56 — Runewords `[ ]`
+## Task 56 — Runewords `[x]`
 
 Goal: let socketed items grant +1 (or more) to a skill level — e.g. a "Rune of Fire" socketed into a weapon raises `my "Fireball" level` by 1. Runewords are **content, not new words**: they're rolled items (Task 37 E7) whose affix is a skill level, applied through the same `EquipItem`/`UnequipItem` path that handles affixes.
 
@@ -3973,9 +3973,9 @@ when 2 is pressed
 
 ### Parts
 
-- [ ] **Part A — Runeword data.** `AffixData.events` gains affix rows like `RuneOfFire` with `Stat = FireballLevel`, `Min = 1`, `Max = 1`, `ItemLevel = 1`, `Word = "+1 Fireball"`, restricted to weapon/ring/amulet bases via `<Affix>Bases`.
-- [ ] **Part B — Equip applies the skill level.** `ItemAffixes` already applies affix stats as `my <Stat>` variables on equip and subtracts them on unequip (Task 37 E7 / F1). A skill-level affix writes `my "Fireball" level`, so equipping the runeword boosts the skill and unequipping reverses it — no new C#.
-- [ ] **Part C — Tests.** Headless play: spawn a Rare ring, confirm it rolls `RuneOfFire` (+1 Fireball), equip it, confirm `my "Fireball" level` increases by 1, unequip, confirm it returns.
+- [x] **Part A — Runeword data.** `AffixData.events` gains affix rows like `RuneOfFire` with `Stat = FireballLevel`, `Min = 1`, `Max = 1`, `ItemLevel = 1`, `Word = "+1 Fireball"`, restricted to weapon/ring/amulet bases via `<Affix>Bases`.
+- [x] **Part B — Equip applies the skill level.** `ItemAffixes` already applies affix stats as `my <Stat>` variables on equip and subtracts them on unequip (Task 37 E7 / F1). A skill-level affix writes `my "Fireball" level`, so equipping the runeword boosts the skill and unequipping reverses it — no new word. Two C# rules let the row reach that path: the affix stat guard also accepts a `<Skill>Level` variable for a node `SkillTree.events` defines, and a fixed affix (`Min` = `Max`) no longer grows with item level.
+- [x] **Part C — Tests.** Headless play: spawn a Rare ring, confirm it rolls `RuneOfFire` (+1 Fireball), equip it, confirm `my "Fireball" level` increases by 1, unequip, confirm it returns.
 
 ### Done-when
 

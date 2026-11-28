@@ -78,6 +78,26 @@ namespace Game
                     return name;
             return null;
         }
+
+        /// <summary>
+        /// The `<Skill>Level` variable a runeword affix writes (Task 56), or null when the name is
+        /// not a skill `SkillTree.events` defines. That variable is exactly what
+        /// `my "&lt;skill&gt;" level` reads and `spend skill point` raises, so an affix granting it
+        /// is applied and taken back by <see cref="ItemAffixes"/> like any other rolled stat — no
+        /// new word and no separate equip path.
+        /// </summary>
+        public static string CanonicalSkillLevel(EventVariables variables, string stat)
+        {
+            if (string.IsNullOrEmpty(stat))
+                return null;
+            const string suffix = "Level";
+            if (stat.Length <= suffix.Length ||
+                !stat.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return null;
+            string skill = stat.Substring(0, stat.Length - suffix.Length);
+            string canonical = SkillData.CanonicalFor(variables, skill);
+            return canonical == null ? null : canonical + suffix;
+        }
     }
 
     /// <summary>
@@ -378,7 +398,10 @@ namespace Game
             {
                 if (def.ItemLevel > level)
                     continue;
-                if (ItemStats.Canonical(def.Stat) == null)
+                // A skill-level affix (Task 56) passes the same guard through its skill's `Level`
+                // variable; anything else outside the spelling list is still skipped.
+                if (ItemStats.Canonical(def.Stat) == null &&
+                    ItemStats.CanonicalSkillLevel(variables, def.Stat) == null)
                     continue;
                 if (!Matches(def, item))
                     continue;
@@ -426,7 +449,9 @@ namespace Game
                 pool.Remove(def);
                 picked.Add(def);
                 double value = RollValue(def, level, Rng.NextDouble());
-                roll.Stats.Add(new ItemStat(ItemStats.Canonical(def.Stat) ?? def.Stat, value));
+                string statName = ItemStats.Canonical(def.Stat) ??
+                    ItemStats.CanonicalSkillLevel(variables, def.Stat) ?? def.Stat;
+                roll.Stats.Add(new ItemStat(statName, value));
                 roll.AffixNames.Add(def.Name);
             }
             roll.DisplayName = ComposeName(item, picked);
@@ -495,12 +520,18 @@ namespace Game
         /// <summary>
         /// One affix's value: a roll between its min and max, grown by
         /// <see cref="LevelGrowth"/> for each item level above the affix's minimum level.
-        /// Whole-number affixes stay whole so a HUD never shows 12.000000001.
+        /// Whole-number affixes stay whole so a HUD never shows 12.000000001. A fixed affix
+        /// (<c>Min</c> equals <c>Max</c>) never grows (Task 56): a runeword's +1 to a skill is +1
+        /// on a level-1 ring and on a level-20 one.
         /// </summary>
         public static double RollValue(AffixDef def, double itemLevel, double fraction)
         {
             if (def == null)
                 return 0;
+            if (Math.Abs(def.Min - def.Max) < 1e-9)
+                return Math.Abs(def.Min - Math.Round(def.Min)) < 1e-9
+                    ? Math.Round(def.Min)
+                    : Math.Round(def.Min, 1);
             if (fraction < 0)
                 fraction = 0;
             if (fraction > 1)

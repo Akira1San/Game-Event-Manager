@@ -2219,6 +2219,21 @@ window around a broken runtime.
   (`add buff "chill" to other for my ChillSeconds seconds`). A project that never includes the
   library parses and plays exactly as before.
 
+- **A runeword is an affix that names a skill level (Task 56):** a rolled item can grant +1 to a
+  skill with no new word, because `FireballLevel` is the variable `spend skill point` raises and
+  `my "Fireball" level` reads. `AffixData.events` ships `RuneOfFire` (`Stat FireballLevel`, fixed
+  `Min`/`Max` 1, `Bases "weapon,ring,amulet"`), so a Rare ring or sword can roll it; equipping
+  applies it through the ordinary `ItemAffixes` path and unequipping subtracts exactly what the
+  roll recorded, so the level moves 1 -> 2 -> 1 and a boosted level keeps the spell its node
+  unlocks castable. Two rules make it safe: the affix stat guard now also accepts a
+  `<Skill>Level` variable for a skill `SkillTree.events` defines (any other unknown stat is still
+  skipped with a warning), and a fixed affix (`Min` equals `Max`) no longer grows with item level,
+  so the rune reads "+1" on a level-1 item and on a level-20 one. The skill level a rune adds is
+  written as an ordinary `my` variable, so `when skill learned` does not fire for it — a rune is
+  gear, not a point spent. One boundary follows from that: `reset skills` clears the level
+  variable itself and refunds one point per level it sees, so a rune worn through a reset hands
+  its level back with the tree; unequip runewords before resetting a build.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

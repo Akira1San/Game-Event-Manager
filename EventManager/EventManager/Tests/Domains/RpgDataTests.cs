@@ -174,8 +174,8 @@ ItemData.LoadData(itemDataEvents);
 AffixData.LoadData(affixDataEvents);
 Check(ItemData.TryGet(null, "Sword", out ItemBase dataSword) && dataSword.Damage == 12 && dataSword.Slot == "weapon",
     "the shipped ItemData.events defines the Sword's base damage");
-Check(AffixData.All(null).Count == 19,
-    "the shipped AffixData.events defines nineteen affixes (eleven plus the F12 depth rows)");
+Check(AffixData.All(null).Count == 20,
+    "the shipped AffixData.events defines twenty affixes (eleven, the F12 depth rows and the runeword)");
 Check(AffixData.RarityFor(null, "Rare").MaxAffixes == 3 && AffixData.RarityFor(null, "Common").MaxAffixes == 0,
     "the shipped rarities read Common 0 / Rare 1-3");
 
@@ -2744,6 +2744,93 @@ Check(SkillTree.ReadLevel(synergyEngine.Variables, synergyHero, "Ice Mastery") =
       Math.Abs(synergyEngine.Variables.GetLocal(synergyHero, "ChillSeconds").AsNumber() - 4) < 1e-9,
     "two levels of Ice Mastery take Chill from 2 to 2 + 2 = 4 seconds");
 
+SkillData.LoadData(null);
+
+// ------------------------------------------------------------------
+// Task 56: runewords — a rolled affix that grants a skill level.
+// ------------------------------------------------------------------
+
+var runeParser = new EventParser();
+SkillData.LoadData(runeParser.Parse(File.ReadAllText("Source/Game/GameFiles/SkillTree.events")));
+string runeAffixSource = File.ReadAllText("Source/Game/GameFiles/AffixData.events");
+AffixData.LoadData(runeParser.Parse(runeAffixSource));
+ItemData.LoadData(runeParser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+
+// Part A: the shipped runeword row, gated to the bases a rune belongs on.
+AffixDef runeOfFire = AffixData.DefOf(null, "RuneOfFire");
+Check(runeOfFire != null && runeOfFire.Stat == "FireballLevel" &&
+      runeOfFire.Min == 1 && runeOfFire.Max == 1 && runeOfFire.ItemLevel == 1 &&
+      runeOfFire.Word == "+1 Fireball" && runeOfFire.Bases.Count == 3,
+    "AffixData.events carries RuneOfFire: a fixed +1 Fireball on weapon, ring or amulet");
+Check(ItemGenerator.Matches(runeOfFire, new ItemBase { Name = "Ring", Slot = "ring" }) &&
+      ItemGenerator.Matches(runeOfFire, new ItemBase { Name = "Sword", Slot = "weapon" }) &&
+      !ItemGenerator.Matches(runeOfFire, new ItemBase { Name = "Bag", Slot = "bag" }),
+    "the runeword's Bases allow jewellery and weapons and refuse anything else");
+Check(ItemGenerator.PoolFor(null, new ItemBase { Name = "Ring", Slot = "ring" }, 20)
+        .Exists(a => a.Name == "RuneOfFire"),
+    "the skill-level affix passes the stat guard, so a ring's pool can roll it");
+Check(Math.Abs(ItemGenerator.RollValue(runeOfFire, 12, 0.5) - 1) < 1e-9,
+    "a fixed affix stays +1 at every item level (a level-12 ring is not a +2 runeword)");
+
+// Part A/B: a Rare roll with only the runeword in the pool always lands on it.
+var runeTable = new EventParser();
+AffixData.LoadData(runeTable.Parse(@"when game starts
+  set RuneOfFireStat to ""FireballLevel""
+  set RuneOfFireMin to 1
+  set RuneOfFireMax to 1
+  set RuneOfFireItemLevel to 1
+  set RuneOfFireWord to ""+1 Fireball""
+  set RuneOfFireBases to ""ring""
+"));
+Rng.Seed(4);
+ItemRoll runeRoll = ItemGenerator.Roll(null, "Ring", "Rare", 1);
+Check(runeRoll != null && runeRoll.AffixNames.SequenceEqual(new[] { "RuneOfFire" }) &&
+      runeRoll.Stats.Exists(s => s.Stat == "FireballLevel" && Math.Abs(s.Value - 1) < 1e-9),
+    "a rolled Rare ring carries RuneOfFire as a FireballLevel +1 stat");
+
+// Part B: the equip/unequip path applies and reverses it, so `my "Fireball" level` moves.
+var runeWorld = new FakeWorld();
+var runeHero = new FakeActor("Hero");
+var runeRingActor = new FakeActor("Ring");
+runeWorld.AddActor(runeHero);
+runeWorld.AddActor(runeRingActor);
+var runeEngine = FreshEngine(runeWorld);
+SkillTree.AwardPoints(runeEngine.Variables, runeHero, 4);
+for (int i = 0; i < 3; i++)
+    SkillTree.Learn(runeEngine.Variables, runeEngine.Buffs, runeEngine.Skills, runeHero, "Fire Mastery");
+Check(SkillTree.Learn(runeEngine.Variables, runeEngine.Buffs, runeEngine.Skills, runeHero, "Fireball") ==
+      SkillSpendResult.Success &&
+      SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 1,
+    "the hero buys Fireball to level 1 before the rune");
+
+runeEngine.Affixes.Stamp(runeRingActor, runeRoll);
+runeEngine.BagAdd(runeHero, "Ring", runeRingActor);
+Check(runeEngine.EquipFromBag(runeHero, "Ring") == "",
+    "the runeword ring equips through the ordinary bag/slot path");
+var runeContext = new EventContext
+{
+    Runtime = runeEngine,
+    Variables = runeEngine.Variables,
+    Me = runeHero,
+};
+Check(SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 2 &&
+      Math.Abs(runeContext.ReadMy("skill level Fireball").AsNumber() - 2) < 1e-9,
+    "equipping it raises `my \"Fireball\" level` from 1 to 2");
+Check(SkillTree.IsSpellUnlocked(runeEngine.Variables, runeHero, "Fireball"),
+    "the boosted level keeps the spell the node unlocks castable");
+
+runeEngine.UnequipItem(runeHero, "Ring");
+Check(SkillTree.ReadLevel(runeEngine.Variables, runeHero, "Fireball") == 1 &&
+      Math.Abs(runeContext.ReadMy("skill level Fireball").AsNumber() - 1) < 1e-9,
+    "unequipping takes the runeword's level back (2 -> 1), exactly what it added");
+
+// A skill no SkillTree row defines is not a stat: the spelling guard still refuses typos.
+Check(ItemStats.CanonicalSkillLevel(null, "BananaLevel") == null &&
+      ItemStats.Canonical("BananaLevel") == null,
+    "`<Skill>Level` passes only for a skill the tree defines — a typo is still refused");
+
+AffixData.LoadData(null);
+ItemData.LoadData(null);
 SkillData.LoadData(null);
 
     }
