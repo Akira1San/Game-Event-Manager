@@ -25,6 +25,7 @@ RunSaveGameTests();
 RunMarqueeTests();
 RunCursorTests();
 RunDialogueTests();
+RunDialogueFileTests();
 RunUiListTests();
 RunGameFileTests();
 

@@ -3353,10 +3353,24 @@ when message "close dialogue" arrives
 
 ### Parts
 
-- [ ] **Part A — The format.** `Events/DialogueFileParser.cs` (grammar above, friendly errors with
+- [x] **Part A — The format.** `Events/DialogueFileParser.cs` (grammar above, friendly errors with
       file/line/node) and `Runtime/DialogueProgram.cs` (`DialogueNodeDef`, `DialogueLine`,
       `DialogueChoice`, `DialogueTag`; each node compiled to `List<StatementNode>` of the Task 35
-      nodes). Pure: no Flax types, tested from strings.
+      nodes). Pure: no Flax types, tested from strings. Shipped 2026-11-28: `DialogueProgram`,
+      `DialogueNodeDef` (Flags / Lines / Choices / Jump plus the flat compiled `Statements`),
+      `DialogueLine` and `DialogueChoice` (each holding its own compiled nodes and its gate), the
+      closed `DialogueTag` set with `DialogueTags.All`/`Name`/`Shape`/`TryParse` so the error, the
+      docs audit and the reference page share one list, and `DialogueParseException` printing
+      `Innkeeper.dialog line 12 (node greet): …`; `EventLexer`/`Conditions.Parse` are reused for
+      `@if` so a gate is an ordinary condition with no second grammar. `Ast.cs` gains
+      `PlayVoiceNode` as the compile target of `@voice` (its runtime is Part C). Three decisions
+      recorded here: `@speaker`/`@portrait`/`@voice` emit only when they change, so a one-narrator
+      file writes the tag once and a later node compiles no second `set speaker`; a choice's own
+      `if` is more specific than the `@if` block above it and therefore wins; `#` runs to the end
+      of the line everywhere (the spec's own wording), which is why the parser strips it before it
+      reads a line. 56 new checks -> **3117 passed, 3 failed**; the three failures are the
+      in-flight RPG sheet checks (`RPG_Temp` drops, hero E5 attributes) in a working tree this part
+      never touched.
 - [ ] **Part B — `talk to` and the runner.** `Runtime/DialogueRunner.cs` (cursor, jump, `-> end`),
       `EventRuntime.TalkTo` / `EnsureDialogue`, the `.dialog` file index and its near-miss warning,
       hot reload of a changed file, the second-`talk to`-replaces rule, and `when dialogue ends`

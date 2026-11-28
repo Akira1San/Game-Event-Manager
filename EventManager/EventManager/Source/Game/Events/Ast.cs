@@ -183,6 +183,17 @@ namespace Game
         public ValueNode Value = new TextValue();
     }
 
+    /// <summary>
+    /// The compiled form of a dialogue file's <c>@voice &lt;name&gt;</c> (Task 50 Part A): the clip
+    /// for the lines below it, resolved by the same name lookup as <c>play sound</c>. One voice
+    /// channel — a new line, a skip or the close cuts whatever is playing — which the runner owns
+    /// (Task 50 Part C); the compile table emits this node immediately before the line it voices.
+    /// </summary>
+    public class PlayVoiceNode : StatementNode
+    {
+        public ValueNode Value = new TextValue();
+    }
+
     /// <summary><c>show choice "&lt;text&gt;"</c> — numbers the next authored choice button and
     /// shows it (Task 35 Part C). The buttons themselves are scene actors.</summary>
     public class ShowChoiceNode : StatementNode
