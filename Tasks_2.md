@@ -3725,10 +3725,33 @@ is today, which is the only semantic risk a `partial` split actually carries.
 
 ### Parts
 
-- [ ] **Part A — Scaffold.** Add `partial` to the class declaration; create
+- [x] **Part A — Scaffold.** Add `partial` to the class declaration; create
       `FlaxActions.State.cs` (verbatim lines 1–207) and `FlaxActions.Core.cs` (verbatim 208–432 +
       the trailing helpers), add both to the single `<ItemGroup>` in `Source/Game.csproj:298`
       (`EnableDefaultItems=false`, so a file that is not listed does not compile). Build.
+      *Landed:* `FlaxActions` is `public static partial class`. `FlaxActions/FlaxActions.State.cs`
+      (277 lines) holds the three top-level `Ongoing*` types, every static field and const, and the
+      five nested private types; `FlaxActions/FlaxActions.Core.cs` (229 lines) holds `WarnOnce`, the
+      fog helpers, `ClearSession`, `IsMoving`, `ResolveThing`/`NearestTo`/`RandomOf` and the
+      `ActorsNamed` walk. `FlaxActions.cs` is 7,711 lines, `Step` through `AvailableAnimNames`.
+      **Not "verbatim 1–207":** 18 of the 48 field/const declarations live further down the old
+      file (`215, 217, 2051, 2054, 2240, 2243, 2248, 3144, 3148, 3152, 4022, 5586, 5589, 5590,
+      6041, 6580, 6583, 6791`), and every one of them moved into `State.cs` in its original textual
+      order — leaving them behind would break both the one-rule invariant and the initializer
+      order this split rests on. The three `Sight*` consts keep their `#if FLAX_EDITOR` guard
+      inside `State.cs`. (The task counts 47 fields; 48 lines match, the extra one being
+      `public static Vector3? LastClickPosition`.)
+      **Gates, all green:** build 0 errors; `Core.cs` and `FlaxActions.cs` declare no field at all;
+      the member inventory (359 declaration lines) and the non-blank line multiset are identical
+      old → new; `Tests` 3,064 passed, 0 failed. Files are UTF-8 without BOM, CRLF, as before.
+      **The build reports 16 warnings, not 0.** They are XML-doc warnings in untouched
+      `Runtime/*.cs` (`Items.cs`, `BoxSelect.cs`, `EventRuntime.cs`, `HealthManager.cs`,
+      `PhysicsMovement.cs`), and a clean-tree build of `HEAD` reports the same 16 — the task's
+      "0 Warning(s)" baseline was an incremental build that compiled nothing. A full compile of the
+      split file adds no warning of its own.
+      **`Source/Game.csproj` is git-ignored** (`EventManager/.gitignore:18` is `*.csproj`), so the
+      two new `Compile` lines are a local change Flax regenerates from the folder; the commit holds
+      `.cs` files only. The editor Play check for this part is still Part D's.
 - [ ] **Part B — Topic files, one at a time.** In dependency order: Selection, Navigation,
       Movement, Jump, Spawn, Spells, Placement, Orders, Prefabs, Hud, Audio, Ui, Scenes, Anim,
       Camera. Each step is **cut whole methods and paste**, never reformat or reindent — the file
