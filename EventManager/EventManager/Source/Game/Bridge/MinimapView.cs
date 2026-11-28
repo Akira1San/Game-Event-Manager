@@ -196,11 +196,6 @@ namespace Game
             if (ui == null)
                 return;
 
-            bool show = Minimap.Enabled(runtime.Variables);
-            ui.IsActive = show;
-            if (!show)
-                return;
-
             var panel = ui.Control as MinimapPanel;
             if (panel == null)
             {
@@ -212,6 +207,15 @@ namespace Game
                 }
                 return;
             }
+
+            bool show = Minimap.Enabled(runtime.Variables);
+            // Activate both the actor and the GUI control: `Actor.IsActive` alone does not always
+            // flip `Control.Visible`, so set both to make the panel actually appear.
+            ui.IsActive = show;
+            panel.Visible = show;
+            panel.Enabled = show;
+            if (!show)
+                return;
 
             panel.Runtime = runtime;
             panel.Snapshot = BuildSnapshot(runtime);

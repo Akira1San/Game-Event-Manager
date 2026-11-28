@@ -27,7 +27,12 @@ when game starts
   set DamageNumberLabels to "Damage1, Damage2, Damage3, Damage4"
   set DamageNumberLifetime to 0.9
   set DamageNumberRise to 40
-  print "RPG_Temp ready — LMB walk + swing, RMB spell, Q potion, E steel, F train skills, T reset skills, R restart."
+  # Minimap overlay (Tab toggles): sized for the RPG play area, hidden until opened.
+  set MinimapExtent to 600
+  set MinimapSize to 200
+  set MinimapGrid to 24
+  set Minimap to 0
+  print "RPG_Temp ready — LMB walk + swing, RMB spell, Q potion, E steel, F train skills, T reset skills, R restart, Tab map."
 
 # The enemy's own sheet prints its death and raises `EnemyKills`. Not a bare `Kills` global:
 # `Kills` on its own reads as the level statistic `kills <type>`, so the counter has its own name.

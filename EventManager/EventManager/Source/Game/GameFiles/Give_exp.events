@@ -1,0 +1,17 @@
+# ---------------- Give_exp.events (RPG_Temp XP test dummy) ----------------
+# Reusable punching bag for testing the level-up loop: 50 HP, grants XP when
+# killed, then refills and stays in the map (no destroy me) so you can grind
+# level-ups. Hero's `EnemyKills changes` block in hero_rpg.events turns each
+# kill into +25 XP and checks for a level up (MaxXP 99, +25 per kill).
+
+when me appears
+  set my MaxHealth to 50
+  set my Health to 50
+  print "Give_exp ready — 50 HP. Kill it to grant XP and level up."
+
+# Die but never disappear: credit the kill (-> hero's XP + level check) and
+# refill to 50 HP so the same dummy can be killed again.
+when my Health becomes 0
+  add 1 to EnemyKills
+  set my Health to 50
+  print "Give_exp died — XP granted, refilled to 50 HP."

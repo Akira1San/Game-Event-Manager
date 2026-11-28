@@ -135,6 +135,8 @@ bind StatsPierceLabel to my FirePierce format "Pierce {0}"
 bind StatsFireLabel to my FireDamage format "Fire {0} dmg"
 bind StatsSPLabel to my skill points format "SP {0}"
 bind StatsArmorLabel to my Armor format "Armor {0}"
+# Diablo 2-style stat points: granted on each level up, spent on STR/DEX/VIT/Energy.
+bind StatsStatPointsLabel to my StatPoints format "Stat points {0}"
 
 when me appears
   # E5: the four attributes an affix can roll. The two pools and the crit chance below are
@@ -160,6 +162,7 @@ when me appears
   set my MaxXP to 99
   # Task 54: a couple of points to spend, so F does something on the first press.
   add 2 to my skill points
+  set my StatPoints to 0
   set weapon to "Sword"
   set text of WeaponLabel to "Weapon: Sword"
   set text of LevelLabel to "Level: 1   XP: 0/99   Fire 0 dmg 0"
@@ -183,6 +186,7 @@ when me appears
   set text of StatsFireLabel to "Fire 0 dmg"
   set text of StatsSPLabel to "SP 2"
   set text of StatsArmorLabel to "Armor 2"
+  set text of StatsStatPointsLabel to "Stat points 0"
   fill grid InvGrid from my bag
   set CameraFollowDamping to 6
   camera follows me
@@ -253,6 +257,35 @@ when T is pressed
 # cleared Fire Mastery.
 when skills reset
   print "Skills reset — {my skill points} points back, FireDamage {my FireDamage}."
+
+# Diablo 2-style stat spending: each level up grants stat points; spend them on
+# the four attributes by clicking the buttons (+ STR / + DEX / + VIT / + NRG)
+# under the stats panel, or with W/A/Z/X. The watchers below fold each attribute
+# into MaxHealth / MaxMana / CritChance / MeleeDamage automatically, so spending
+# reads live on the stats panel.
+when BtnSTR is clicked
+  my StatPoints is higher than 0
+  add 1 to my Strength
+  deduct 1 from my StatPoints
+  print "Strength {my Strength} — {my StatPoints} stat points left."
+
+when BtnDEX is clicked
+  my StatPoints is higher than 0
+  add 1 to my Dexterity
+  deduct 1 from my StatPoints
+  print "Dexterity {my Dexterity} — {my StatPoints} stat points left."
+
+when BtnVIT is clicked
+  my StatPoints is higher than 0
+  add 1 to my Vitality
+  deduct 1 from my StatPoints
+  print "Vitality {my Vitality} — {my StatPoints} stat points left."
+
+when BtnNRG is clicked
+  my StatPoints is higher than 0
+  add 1 to my Energy
+  deduct 1 from my StatPoints
+  print "Energy {my Energy} — {my StatPoints} stat points left."
 
 # ---- walk toward the click: `there` is the last point a click hit in the scene ----
 # Walking is all a left click does by itself — unless Shift is held, which is the stand attack
@@ -446,6 +479,17 @@ when S is pressed
   set text of StatsFireLabel to "Fire 0 dmg"
   set text of StatsSPLabel to "SP 2"
   set text of StatsArmorLabel to "Armor 2"
+  set text of StatsStatPointsLabel to "Stat points 0"
+
+# ---- Tab toggles the minimap overlay (Diablo 2 style) ----
+# The minimap panel draws every tick via MinimapView; the global `Minimap` variable gates it
+# (0 = off, 1 = on). Toggling the variable is cleaner than show/hide group because MinimapView
+# keys on the variable, not on the actor's active state.
+when Tab is pressed
+  if Minimap is 1
+  set Minimap to 0
+  otherwise
+  set Minimap to 1
 
 # Keep the inventory grid in sync while it is open (bag changes via pickups / potions).
 when every 0.5 seconds
@@ -459,7 +503,8 @@ when EnemyKills changes
   set my Level to my Level + 1
   set my XP to 0
   set my MaxXP to my MaxXP + 50
-  print "Level up! You are now level {my Level}."
+  add 5 to my StatPoints
+  print "Level up! You are now level {my Level}. {my StatPoints} stat points to spend."
 
 when my Health becomes 0
   print "Hero died — press R."

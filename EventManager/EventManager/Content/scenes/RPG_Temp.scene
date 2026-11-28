@@ -85,9 +85,11 @@
 		"Orders": {},
 		"Fog": {},
 		"Buffs": {},
+		"Skills": {},
 		"Cooldowns": {},
 		"Terrain": {},
 		"Wander": {},
+		"Sight": {},
 		"Steering": {},
 		"Input": {},
 		"Sounds": {},
@@ -147,9 +149,9 @@
 			"Name": "weapon_hitbox",
 			"Transform": {
 				"Translation": {
-					"X": 50.0,
+					"X": 10.0,
 					"Y": 50.0,
-					"Z": 0.0
+					"Z": 60.0
 				},
 				"Scale": {
 					"X": 0.20000000298023224,
@@ -235,6 +237,63 @@
 			}
 		},
 		{
+			"ID": "c3cfafe247b5294797aa80931b17d8f9",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "a8f26c7243874ef8dea130b9cdcb420b",
+			"Name": "forward_dir",
+			"Transform": {
+				"Translation": {
+					"X": -4.411474704742432,
+					"Y": 66.10315704345703,
+					"Z": 14.350341796875
+				},
+				"Orientation": {
+					"X": 0.0,
+					"Y": 0.38268348574638367,
+					"Z": 0.0,
+					"W": 0.9238795638084412
+				},
+				"Scale": {
+					"X": 0.44463634490966797,
+					"Y": 0.1839822381734848,
+					"Z": 0.4323168098926544
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "189f3b444989c814d891d395a1692582",
+			"TypeName": "FlaxEngine.CapsuleCollider",
+			"ParentID": "a8f26c7243874ef8dea130b9cdcb420b",
+			"Name": "CapsuleCollider",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 49.999996185302734,
+					"Z": 0.0
+				},
+				"Orientation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.7071068286895752,
+					"W": 0.7071068286895752
+				}
+			},
+			"IsTrigger": true,
+			"Radius": 25.0,
+			"Height": 50.0
+		},
+		{
 			"ID": "9afa92e746cd1f5df00fcf8d81c5b72f",
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -293,92 +352,6 @@
 					"Z": 0.10000000149011612
 				}
 			}
-		},
-		{
-			"ID": "00c266974027fd5ef7d246bd2ab36a09",
-			"TypeName": "FlaxEngine.StaticModel",
-			"ParentID": "0fd98920433f3636dee8739abd1e8206",
-			"Name": "Orc",
-			"Transform": {
-				"Translation": {
-					"X": 269.2098693847656,
-					"Y": 0.0,
-					"Z": 140.6015625
-				}
-			},
-			"Model": "3f82e57744f57c28285150b646ad2198",
-			"Buffer": {
-				"Entries": [
-					{
-						"Material": "e448085a4958f904fe3a6db6cd353d42",
-						"ShadowsMode": 3,
-						"Visible": true,
-						"ReceiveDecals": true
-					}
-				]
-			}
-		},
-		{
-			"ID": "b7408e2f16cd4a95b3e2f7c48d091a6b",
-			"TypeName": "Game.EventSheet",
-			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
-			"V": {
-	"EventFile": "orc_rpg"
-}
-		},
-		{
-			"ID": "c785bedb438b76546d772885925781fb",
-			"TypeName": "FlaxEngine.BoxCollider",
-			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
-			"Name": "BoxCollider",
-			"IsTrigger": true,
-			"Center": {
-				"X": 0.0,
-				"Y": 49.999996185302734,
-				"Z": 0.0
-			},
-			"Size": {
-				"X": 50.0,
-				"Y": 99.99999237060547,
-				"Z": 50.0
-			}
-		},
-		{
-			"ID": "79009f5a450a974436497886ccf094ea",
-			"TypeName": "FlaxEngine.StaticModel",
-			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
-			"IsActive": false,
-			"Name": "Orc_hitbox",
-			"Transform": {
-				"Translation": {
-					"X": -0.2305908203125,
-					"Y": 50.0,
-					"Z": 46.970489501953125
-				},
-				"Scale": {
-					"X": 0.20000000298023224,
-					"Y": 0.20000000298023224,
-					"Z": 0.20000000298023224
-				}
-			},
-			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
-			"Buffer": {
-				"Entries": [
-					{
-						"Material": "00000000000000000000000000000000",
-						"ShadowsMode": 3,
-						"Visible": true,
-						"ReceiveDecals": true
-					}
-				]
-			}
-		},
-		{
-			"ID": "32fc91a942ed3fed4fe39f947970436a",
-			"TypeName": "FlaxEngine.BoxCollider",
-			"ParentID": "79009f5a450a974436497886ccf094ea",
-			"Name": "BoxCollider",
-			"IsTrigger": true
 		},
 		{
 			"ID": "d71bd6bb4b5462d23a5a50b238214548",
@@ -1455,92 +1428,6 @@
 			"Name": "Audio Listener"
 		},
 		{
-			"ID": "4e6d3eec4da75c6ccd27428933326318",
-			"TypeName": "FlaxEngine.StaticModel",
-			"ParentID": "0fd98920433f3636dee8739abd1e8206",
-			"Name": "Sleleton",
-			"Transform": {
-				"Translation": {
-					"X": -789.535400390625,
-					"Y": 0.0,
-					"Z": -1086.6553955078125
-				}
-			},
-			"Model": "3f82e57744f57c28285150b646ad2198",
-			"Buffer": {
-				"Entries": [
-					{
-						"Material": "e448085a4958f904fe3a6db6cd353d42",
-						"ShadowsMode": 3,
-						"Visible": true,
-						"ReceiveDecals": true
-					}
-				]
-			}
-		},
-		{
-			"ID": "9050990e4519643e303834b0f544c845",
-			"TypeName": "Game.EventSheet",
-			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
-			"V": {
-	"EventFile": "skeleton_rpg"
-}
-		},
-		{
-			"ID": "3fbcb73c4ae10b8141c50cb0f32c3b09",
-			"TypeName": "FlaxEngine.BoxCollider",
-			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
-			"Name": "BoxCollider",
-			"IsTrigger": true,
-			"Center": {
-				"X": 0.0,
-				"Y": 49.999996185302734,
-				"Z": 0.0
-			},
-			"Size": {
-				"X": 50.0,
-				"Y": 99.99999237060547,
-				"Z": 50.0
-			}
-		},
-		{
-			"ID": "811fef2a41b8a39b57b2feaf9862b069",
-			"TypeName": "FlaxEngine.StaticModel",
-			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
-			"IsActive": false,
-			"Name": "Skeleton_hitbox",
-			"Transform": {
-				"Translation": {
-					"X": -0.4375,
-					"Y": 50.0,
-					"Z": 49.0360107421875
-				},
-				"Scale": {
-					"X": 0.20000000298023224,
-					"Y": 0.20000000298023224,
-					"Z": 0.20000000298023224
-				}
-			},
-			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
-			"Buffer": {
-				"Entries": [
-					{
-						"Material": "00000000000000000000000000000000",
-						"ShadowsMode": 3,
-						"Visible": true,
-						"ReceiveDecals": true
-					}
-				]
-			}
-		},
-		{
-			"ID": "7f31ac9d4075dcf4bc30688d74576bc2",
-			"TypeName": "FlaxEngine.BoxCollider",
-			"ParentID": "811fef2a41b8a39b57b2feaf9862b069",
-			"Name": "BoxCollider",
-			"IsTrigger": true
-		},
-		{
 			"ID": "963be75b44b67a3ce781b7b36e0fee80",
 			"TypeName": "FlaxEngine.EmptyActor",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
@@ -1721,6 +1608,559 @@
 				"Y": 500.0,
 				"Z": 400.0
 			}
+		},
+		{
+			"ID": "b27c36314dcdbfec02ad92a7fe9fabcd",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "mapobjexts"
+		},
+		{
+			"ID": "bcfaf2c84988dba5950a3e8a081bb423",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "b27c36314dcdbfec02ad92a7fe9fabcd",
+			"Name": "rock",
+			"Transform": {
+				"Translation": {
+					"X": -955.587158203125,
+					"Y": 50.0,
+					"Z": -1249.024658203125
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "da67cba34e30d0623f5613ae73201f4a",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "b27c36314dcdbfec02ad92a7fe9fabcd",
+			"Name": "rock 0",
+			"Transform": {
+				"Translation": {
+					"X": 1894.412841796875,
+					"Y": 111.18048095703125,
+					"Z": -1479.745849609375
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "28280ba6462a4882ab50e7878086a620",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "b27c36314dcdbfec02ad92a7fe9fabcd",
+			"Name": "rock 1",
+			"Transform": {
+				"Translation": {
+					"X": 1894.412841796875,
+					"Y": 50.0,
+					"Z": -1459.024658203125
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0,
+					"Z": 3.552602529525757
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "97c3454e470aa7b614d56b9b23291561",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Enemys"
+		},
+		{
+			"ID": "4e6d3eec4da75c6ccd27428933326318",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "97c3454e470aa7b614d56b9b23291561",
+			"Name": "Sleleton",
+			"Transform": {
+				"Translation": {
+					"X": -789.535400390625,
+					"Y": 0.0,
+					"Z": -1086.6553955078125
+				}
+			},
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "e448085a4958f904fe3a6db6cd353d42",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "9050990e4519643e303834b0f544c845",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"V": {
+	"EventFile": "skeleton_rpg"
+}
+		},
+		{
+			"ID": "3fbcb73c4ae10b8141c50cb0f32c3b09",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 49.999996185302734,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 50.0,
+				"Y": 99.99999237060547,
+				"Z": 50.0
+			}
+		},
+		{
+			"ID": "811fef2a41b8a39b57b2feaf9862b069",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "4e6d3eec4da75c6ccd27428933326318",
+			"IsActive": false,
+			"Name": "Skeleton_hitbox",
+			"Transform": {
+				"Translation": {
+					"X": -0.4375,
+					"Y": 50.0,
+					"Z": 49.0360107421875
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "7f31ac9d4075dcf4bc30688d74576bc2",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "811fef2a41b8a39b57b2feaf9862b069",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
+			"ID": "00c266974027fd5ef7d246bd2ab36a09",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "97c3454e470aa7b614d56b9b23291561",
+			"Name": "Orc",
+			"Transform": {
+				"Translation": {
+					"X": 269.2098693847656,
+					"Y": 0.0,
+					"Z": 140.6015625
+				}
+			},
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "e448085a4958f904fe3a6db6cd353d42",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "b7408e2f16cd4a95b3e2f7c48d091a6b",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
+			"V": {
+	"EventFile": "orc_rpg"
+}
+		},
+		{
+			"ID": "c785bedb438b76546d772885925781fb",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 49.999996185302734,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 50.0,
+				"Y": 99.99999237060547,
+				"Z": 50.0
+			}
+		},
+		{
+			"ID": "79009f5a450a974436497886ccf094ea",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "00c266974027fd5ef7d246bd2ab36a09",
+			"IsActive": false,
+			"Name": "Orc_hitbox",
+			"Transform": {
+				"Translation": {
+					"X": -0.2305908203125,
+					"Y": 50.0,
+					"Z": 46.970489501953125
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "32fc91a942ed3fed4fe39f947970436a",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "79009f5a450a974436497886ccf094ea",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
+			"ID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "97c3454e470aa7b614d56b9b23291561",
+			"Name": "Wizard",
+			"Transform": {
+				"Translation": {
+					"X": 1513.8536376953125,
+					"Y": 0.0,
+					"Z": -1505.5687255859375
+				},
+				"Orientation": {
+					"X": 0.0,
+					"Y": -0.7071068286895752,
+					"Z": 0.0,
+					"W": 0.7071068286895752
+				}
+			},
+			"Model": "3f82e57744f57c28285150b646ad2198",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "e448085a4958f904fe3a6db6cd353d42",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "8b726b1a423ab21d555bd3916bb24d94",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"V": {
+	"EventFile": "wizard_rpg"
+}
+		},
+		{
+			"ID": "ee77749c4c8854c03a5a69a3f084356a",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"Name": "BoxCollider",
+			"IsTrigger": true,
+			"Center": {
+				"X": 0.0,
+				"Y": 49.999996185302734,
+				"Z": 0.0
+			},
+			"Size": {
+				"X": 50.0,
+				"Y": 99.99999237060547,
+				"Z": 50.0
+			}
+		},
+		{
+			"ID": "4052f98e4ab6908c394fdfad86dc1f01",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"IsActive": false,
+			"Name": "wizard_hitbox2",
+			"Transform": {
+				"Translation": {
+					"X": -0.2305908203125,
+					"Y": 50.0,
+					"Z": 46.970489501953125
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "d31a16244081d250660ac6a8377a5dc1",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "4052f98e4ab6908c394fdfad86dc1f01",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
+			"ID": "63a78ba9441ac9d96d0724b04dd8986c",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"Name": "SpawnPoint",
+			"Transform": {
+				"Translation": {
+					"X": -22.27001953125,
+					"Y": 6.171661376953125,
+					"Z": 112.5765380859375
+				}
+			}
+		},
+		{
+			"ID": "7eb7885d43ddb1307aab228339d2ce77",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"Name": "SpawnPoint",
+			"Transform": {
+				"Translation": {
+					"X": 140.60595703125,
+					"Y": 6.171661376953125,
+					"Z": 112.5765380859375
+				}
+			}
+		},
+		{
+			"ID": "107256264c07920f0b5c2ab233d6f2a2",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"Name": "SpawnPoint",
+			"Transform": {
+				"Translation": {
+					"X": 140.60595703125,
+					"Y": 6.171661376953125,
+					"Z": -12.2149658203125
+				}
+			}
+		},
+		{
+			"ID": "78e3ba764e0f1dab19caa1975479d8f5",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"IsActive": false,
+			"Name": "Fireball",
+			"Transform": {
+				"Translation": {
+					"X": 69.62061309814453,
+					"Y": 65.73776245117188,
+					"Z": 9.927970886230469
+				},
+				"Orientation": {
+					"X": 0.0,
+					"Y": 0.7071068286895752,
+					"Z": 0.0,
+					"W": 0.7071068286895752
+				},
+				"Scale": {
+					"X": 0.20000000298023224,
+					"Y": 0.20000000298023224,
+					"Z": 0.20000000298023224
+				}
+			},
+			"Model": "dd86c4724bf734c4959d23b3c74faa05",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "ce2820194d0c43254f8f02a80de1aa11",
+			"TypeName": "FlaxEngine.SphereCollider",
+			"ParentID": "78e3ba764e0f1dab19caa1975479d8f5",
+			"Name": "SphereCollider",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": -0.000003814697265625
+				}
+			},
+			"IsTrigger": true,
+			"Radius": 61.227996826171875
+		},
+		{
+			"ID": "9045dd964dd0f363ee852a92a164338f",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "c5ecadb34cf9585674f9e3989af6ddbd",
+			"Name": "wizard_hitbox",
+			"Transform": {
+				"Translation": {
+					"X": 37.5289421081543,
+					"Y": 77.64661407470703,
+					"Z": 58.897464752197266
+				}
+			}
+		},
+		{
+			"ID": "a5b8981d40edad025b04db88b4e96915",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "0fd98920433f3636dee8739abd1e8206",
+			"Name": "Give_exp",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 50.0,
+					"Z": -1400.0
+				}
+			},
+			"Model": "223aa9894e90973780ab508621517526",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "a5b8981d40edad025b04db88b4e96915",
+			"V": {
+	"EventFile": "Give_exp"
+}
+		},
+		{
+			"ID": "925106df47168af6ddc9f1bea76fe7c9",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "a5b8981d40edad025b04db88b4e96915",
+			"Name": "BoxCollider",
+			"IsTrigger": true
+		},
+		{
+			"ID": "e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d71bd6bb4b5462d23a5a50b238214548",
+			"Name": "Minimap",
+			"Transform": {
+				"Orientation": {
+					"X": 1.0,
+					"Y": 0.0,
+					"Z": 0.0,
+					"W": 1.0
+				}
+			},
+			"Control": "Game.MinimapPanel",
+			"Data": {
+	"Snapshot": null,
+	"Runtime": null,
+	"ClipChildren": true,
+	"CullChildren": true,
+			"AnchorMin": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"AnchorMax": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Offsets": {
+		"Left": 850.0,
+		"Right": 150.0,
+		"Top": 20.0,
+		"Bottom": 150.0
+	},
+	"Scale": {
+		"X": 1.0,
+		"Y": 1.0
+	},
+	"Pivot": {
+		"X": 0.5,
+		"Y": 0.5
+	},
+	"Shear": {
+		"X": 0.0,
+		"Y": 0.0
+	},
+	"Rotation": 0.0,
+	"BackgroundColor": {
+		"R": 0.0,
+		"G": 0.0,
+		"B": 0.0,
+		"A": 0.7
+	},
+	"BackgroundBrush": null,
+	"Enabled": true,
+	"Visible": true,
+	"AutoFocus": false
+}
 		}
 	]
 }
