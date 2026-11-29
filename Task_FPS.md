@@ -633,10 +633,13 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       must be a cell, not a variable. Grids live per actor in `EventRuntime.InventoryOf` at
       `InventoryWidth` × `InventoryHeight` (8×5 defaults, read once when the grid is made, and
       without a read-before-set warning when the project never sets them).
-- [x] The bag stays the truth and the grid is a view of it: `add … to my bag` still works and the
-      grid re-reads on `when my bag changes`; `remove … from my inventory slot <n>` removes the
-      same stack the bag holds, so the two can never disagree. Both words touch the bag: a refused
-      placement adds nothing to it either, which is what keeps the two honest.
+- [x] The bag stays the truth and the grid is a view of it, at one seam: `EventRuntime.BagAdd`
+      auto-places as it counts and `TakeBagItem` takes the same instance back out, so
+      `add … to my bag`, `add … to my inventory`, `remove … from my bag`,
+      `remove … from my inventory slot <n>`, `equip`, `drop` and a load all keep the two equal
+      without a sheet writing a second line. A refused `add … to my inventory` adds nothing to the
+      bag either; a bag add the grid has no room for still carries the item (the bag is never
+      refused) and warns once, so the cells catch up when one frees.
 - [x] Save hand-off: `save game` records bag stacks but not grid coordinates. Decided **re-derive
       by auto-place on load** (see the note in Phase 8): `TryAutoPlace` is row-major and stacking-
       first precisely so the same bag in gives the same cells out, and `ForgetInventory(owner)` is
@@ -645,6 +648,18 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       four cells, stack splits at `MaxStack`, removal frees exactly those cells, count agrees with
       Part A's word. (`InventoryTests.cs`, 22 checks: the model, both parser shapes, both friendly
       errors, the bag/grid agreement, a taken point, a wrong slot and the 8×5 default.)
+
+> **Phase 6 Part B decision — the grid follows the bag in the runtime, not in sheets
+> (2026-11-29):** a bag write places and a bag take removes, inside `EventRuntime`, because a view
+> a sheet has to remember to repaint is a view that silently drifts. Part C's pickup blocks
+> therefore write only `add <thing> to my bag`; a deliberate cell (`at <x>,<y>`, a click move)
+> goes through `add … to my inventory` / `TryPlace`, and the bag add behind it does not place a
+> second time. A full grid never refuses a pickup — the item is carried and one warning says it is
+> not shown yet — so capacity lives in the grid the player can see, not in a refusal that loses
+> loot. The same rule answers a load: Phase 8 stores bag stacks only, then `ClearBag` +
+> `ForgetInventory` + `BagAdd` (auto-placing as it goes), or `RebuildInventory`, which drops the
+> old cells and auto-places the restored bag in sorted name order. No sheet and no save file ever
+> holds a cell.
 
 ### Part C — Grid UI, `Inventory.events` and the test scene (bridge + content)
 - [ ] `Bridge/FlaxActions`: paint the grid from `GridInventory` on the authored slot actors — a
@@ -783,10 +798,10 @@ Depends on Phase 1 + Phase 6 (inventory: bag stacks **and** grid cells — see P
 hand-off) + Phase 7 (quest flags).
 
 > **Phase 6 Part B save hand-off (decided 2026-11-29):** the save file keeps recording the bag's
-> stacks and does **not** record grid coordinates. `GridInventory` is a view of the bag, so the
-> cells are re-derived on load by auto-placing the saved stacks in bag order (`fill grid … from my
-> bag` plus one `add … to my inventory` per stack, or `GridInventory.TryAutoPlace` from
-> `Inventory.events`), after `EventRuntime.ForgetInventory` drops the old grid. A load can therefore
+> stacks and does **not** record grid coordinates. `GridInventory` is a view of the bag, so a load
+> re-derives the cells instead: `ClearBag` + `ForgetInventory`, then `BagAdd` per saved stack
+> (which auto-places on its own, see the Phase 6 Part B decision) or `EventRuntime.RebuildInventory`,
+> which drops the old cells and auto-places the restored bag in sorted name order. A load can therefore
 > move an item to a different cell, but it can never lose or duplicate one, and the save schema
 > needs no new field. Recording cells would make the grid a second source of truth beside the bag
 > and bump the schema for state the bag can rebuild — revisit only if a game needs cell identity

@@ -1613,8 +1613,11 @@ namespace Game
 
         /// <summary><c>add &lt;thing&gt; to my bag</c>. <paramref name="item"/> is the actor the
         /// name came from when one was resolved, so a rolled item keeps its own affixes; pass
-        /// null for a plain name (hand-authored items work exactly as before).</summary>
-        public void BagAdd(object owner, string thing, object item)
+        /// null for a plain name (hand-authored items work exactly as before).
+        /// <paramref name="placeInGrid"/> is false only for the one caller that placed the item
+        /// itself (`add … to my inventory at x,y`), so an item lands in one set of cells, not
+        /// two.</summary>
+        public void BagAdd(object owner, string thing, object item, bool placeInGrid = true)
         {
             var bag = BagOf(owner);
             bag.TryGetValue(thing, out int count);
@@ -1633,6 +1636,11 @@ namespace Game
                 }
                 list.Add(item);
             }
+            // The bag is the store and the grid is its view, so the placement happens at this one
+            // seam (Task_FPS Phase 6 Part B decision) instead of in every sheet that picks
+            // something up.
+            if (placeInGrid)
+                PlaceInInventory(owner, thing);
         }
 
         public void BagRemove(object owner, string thing)
@@ -1659,7 +1667,7 @@ namespace Game
         /// <summary>
         /// Puts one carried instance back under a bag name without touching the count, which the
         /// save restored from its own stack record (Task 37 F14). Unlike
-        /// <see cref="BagAdd(object, string, object)"/> this
+        /// <see cref="BagAdd(object, string, object, bool)"/> this
         /// is not a pickup: it must not increment anything.
         /// </summary>
         public void RegisterBagItem(object owner, string thing, object item)
@@ -1695,7 +1703,8 @@ namespace Game
         /// rings are told apart (Task 37 F11). A bag count above the carried actors' count (items
         /// added by name only) still decrements, with no actor at that place to report.
         /// </summary>
-        public bool TakeBagItem(object owner, string thing, int index, out object item)
+        public bool TakeBagItem(object owner, string thing, int index, out object item,
+            bool syncGrid = true)
         {
             item = null;
             if (!bags.TryGetValue(owner, out var bag) || !bag.TryGetValue(thing, out int count))
@@ -1719,6 +1728,10 @@ namespace Game
             // carries that name so its `gets equipped` sheet (and any roll) still resolves.
             if (item == null)
                 item = FindNamedActor(thing);
+            // The other half of the bag/grid seam: a take leaves the grid too, unless the caller
+            // already took the item off a named cell (`remove … from my inventory slot <n>`).
+            if (syncGrid)
+                RemoveFromInventory(owner, thing);
             return true;
         }
 
@@ -1795,6 +1808,61 @@ namespace Game
         public void ForgetInventory(object owner)
         {
             inventories.Remove(owner);
+        }
+
+        /// <summary>
+        /// Rebuilds an actor's grid from the bag by auto-place, which is what a load does
+        /// (Task_FPS Phase 6 Part B decision): the old cells are dropped, then one instance of
+        /// each bag stack is placed in sorted name order, so the same bag always lands in the
+        /// same cells. Cells are never saved — this is the other half of that hand-off.
+        /// </summary>
+        public void RebuildInventory(object owner)
+        {
+            if (owner == null)
+                return;
+            ForgetInventory(owner);
+            GridInventory grid = InventoryOf(owner);
+            foreach (string name in BagNames(owner))
+            {
+                int count = BagCount(owner, name);
+                ItemData.Footprint(Variables, name, out int width, out int height, out int maxStack);
+                for (int i = 0; i < count; i++)
+                    grid.TryAutoPlace(name, width, height, maxStack, out _);
+            }
+            OnInventoryChanged(owner);
+        }
+
+        /// <summary>
+        /// Puts one just-carried item into this actor's grid (Task_FPS Phase 6 Part B decision):
+        /// the bag is the truth and the grid is a 2-D view of it, so the placement lives beside
+        /// the bag write rather than in every pickup block. A grid with no room never refuses the
+        /// bag — the item is still carried, and one warning says it is not shown yet — because
+        /// loot must not be lost to an invisible full grid.
+        /// </summary>
+        private void PlaceInInventory(object owner, string thing)
+        {
+            if (owner == null || string.IsNullOrEmpty(thing))
+                return;
+            GridInventory grid = InventoryOf(owner);
+            ItemData.Footprint(Variables, thing, out int width, out int height, out int maxStack);
+            if (grid.TryAutoPlace(thing, width, height, maxStack, out _))
+            {
+                OnInventoryChanged(owner);
+                return;
+            }
+            OnRuntimeWarning(
+                $"`add {thing} to my bag` carried it, but it has no cell in my inventory — " +
+                $"{GridInventory.Describe(grid.LastRefusal)}. It appears when a cell frees up.");
+        }
+
+        /// <summary>The take half of the bag/grid seam: drops one instance of the name, if the
+        /// actor's grid has one. A grid that was never made has nothing to drop.</summary>
+        private void RemoveFromInventory(object owner, string thing)
+        {
+            GridInventory grid = InventoryFor(owner);
+            if (grid == null || !grid.RemoveOne(thing))
+                return;
+            OnInventoryChanged(owner);
         }
 
         /// <summary>Record that <paramref name="wearer"/> is now wearing <paramref name="thing"/>.</summary>
@@ -3836,7 +3904,8 @@ namespace Game
                 OnRuntimeWarning($"`{shape}` was refused — {GridInventory.Describe(grid.LastRefusal)}.");
                 return;
             }
-            BagAdd(context.Me, node.Thing, BagItemFor(context, node.Thing));
+            // The cell was chosen here, so the bag add must not auto-place a second time.
+            BagAdd(context.Me, node.Thing, BagItemFor(context, node.Thing), false);
             OnInventoryChanged(context.Me);
         }
 
@@ -3863,7 +3932,8 @@ namespace Game
                 return;
             }
             grid.RemoveAt(node.Slot - 1);
-            BagRemove(context.Me, node.Thing);
+            // The named cell already lost the item, so the take must not remove another one.
+            TakeBagItem(context.Me, node.Thing, 0, out _, false);
             OnInventoryChanged(context.Me);
         }
 

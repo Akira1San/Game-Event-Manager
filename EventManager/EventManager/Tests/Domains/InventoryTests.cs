@@ -295,6 +295,91 @@ Check(invEngine.InventoryFor(invPlayer).Width == EventRuntime.DefaultInventoryWi
       invEngine.InventoryFor(invPlayer).Height == EventRuntime.DefaultInventoryHeight,
     "a grid made with no `InventoryWidth` / `InventoryHeight` globals is the 8x5 default");
 
+// `add <thing> to my bag` places too (Task_FPS Phase 6 Part B decision): the grid is a view of
+// the bag, so the one seam is the bag write, not a second line every pickup block remembers.
+var gridBagEngine = FreshEngine(new FakeWorld());
+var gridBagPlayer = new FakeActor("Player");
+int gridBagPaints = 0;
+gridBagEngine.OnInventoryChanged = actor =>
+{
+    if (ReferenceEquals(actor, gridBagPlayer))
+        gridBagPaints++;
+};
+gridBagEngine.AddSheet(gridBagPlayer, parser.Parse(@"
+when game starts
+  add Crate to my bag
+  add Sword to my bag"));
+gridBagEngine.SessionStarted();
+gridBagEngine.Tick(0);
+GridInventory gridBagGrid = gridBagEngine.InventoryFor(gridBagPlayer);
+Check(gridBagGrid != null && gridBagGrid.CountOf("Crate") == 1 && gridBagGrid.CountOf("Sword") == 1 &&
+      gridBagGrid.Items.Count == 2 && gridBagEngine.BagCount(gridBagPlayer, "Sword") == 1,
+    "`add Sword to my bag` also places it, so the bag count and the grid agree without a second word");
+Check(gridBagPaints == 2, "...and each bag add repaints the grid once");
+
+// A full grid never refuses the bag: the item is carried and one warning says it is not shown.
+var gridFullEngine = FreshEngine(new FakeWorld());
+var gridFullPlayer = new FakeActor("Player");
+var gridFullWarnings = new List<string>();
+gridFullEngine.OnRuntimeWarning = message => gridFullWarnings.Add(message);
+gridFullEngine.AddSheet(gridFullPlayer, parser.Parse(@"
+when game starts
+  set InventoryWidth to 1
+  set InventoryHeight to 1
+  add Crate to my bag"));
+gridFullEngine.SessionStarted();
+gridFullEngine.Tick(0);
+Check(gridFullEngine.BagCount(gridFullPlayer, "Crate") == 1 &&
+      gridFullEngine.InventoryFor(gridFullPlayer).Items.Count == 0 && gridFullWarnings.Count == 1 &&
+      gridFullWarnings[0].Contains("Crate") && gridFullWarnings[0].Contains("no room left"),
+    "a bag add the grid has no room for still carries the item and warns once");
+
+// Taking from the bag takes the same instance off the grid.
+var gridTakeEngine = FreshEngine(new FakeWorld());
+var gridTakePlayer = new FakeActor("Player");
+gridTakeEngine.AddSheet(gridTakePlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+  add Sword to my bag
+when Q is pressed
+  remove Sword from my bag"));
+gridTakeEngine.SessionStarted();
+gridTakeEngine.Tick(0);
+Check(gridTakeEngine.InventoryFor(gridTakePlayer).CountOf("Sword") == 2,
+    "two bag adds make two grid cells for an item that does not stack");
+gridTakeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+gridTakeEngine.Tick(1);
+Check(gridTakeEngine.BagCount(gridTakePlayer, "Sword") == 1 &&
+      gridTakeEngine.InventoryFor(gridTakePlayer).CountOf("Sword") == 1,
+    "`remove Sword from my bag` takes the same instance off the grid");
+
+// A load re-derives the cells: same bag in, same cells out, and nothing stale left behind.
+var beforeLoadCells = new List<string>();
+foreach (GridItem gridBeforeItem in gridBagEngine.InventoryFor(gridBagPlayer).Items)
+    beforeLoadCells.Add(gridBeforeItem.Name + "@" + gridBeforeItem.X + "," + gridBeforeItem.Y);
+gridBagEngine.ClearBag(gridBagPlayer);
+gridBagEngine.RebuildInventory(gridBagPlayer);
+Check(gridBagEngine.InventoryFor(gridBagPlayer).Items.Count == 0,
+    "`RebuildInventory` after `ClearBag` leaves no stale cells behind");
+gridBagEngine.BagAdd(gridBagPlayer, "Crate", null);
+gridBagEngine.BagAdd(gridBagPlayer, "Sword", null);
+var afterLoadCells = new List<string>();
+foreach (GridItem gridAfterItem in gridBagEngine.InventoryFor(gridBagPlayer).Items)
+    afterLoadCells.Add(gridAfterItem.Name + "@" + gridAfterItem.X + "," + gridAfterItem.Y);
+Check(string.Join("|", afterLoadCells) == string.Join("|", beforeLoadCells),
+    "the same bag rebuilt by auto-place lands in the same cells");
+
+// The named point still places exactly once: the bag add behind it must not auto-place again.
+var gridPointEngine = FreshEngine(new FakeWorld());
+var gridPointPlayer = new FakeActor("Player");
+gridPointEngine.AddSheet(gridPointPlayer, parser.Parse("when game starts\n  add Crate to my inventory at 3,2"));
+gridPointEngine.SessionStarted();
+gridPointEngine.Tick(0);
+Check(gridPointEngine.InventoryFor(gridPointPlayer).Items.Count == 1 &&
+      gridPointEngine.InventoryFor(gridPointPlayer).ItemAt(2, 1) != null &&
+      gridPointEngine.BagCount(gridPointPlayer, "Crate") == 1,
+    "`add … to my inventory at 3,2` places once and adds one to the bag, not two");
+
 ItemData.LoadData(new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
 
 // `remove <thing> from my bag` decrements the count
