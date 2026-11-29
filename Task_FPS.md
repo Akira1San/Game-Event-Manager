@@ -536,39 +536,189 @@ Depends on Phase 1 + Phase 2 (hacking aug reduces detection).
 # Phase 6 — Grid Inventory, Economy & Vendors
 
 Goal: grid/Tetris inventory, weapon slots, ammo types, consumables, credits, buy/sell vendors,
-crafting. The existing `my bag` (name+count) is reused as the text fallback; grid UI is new.
+crafting. The bag stays the store and the grid becomes a 2-D view of it; the shipped Task 34 bag
+window is extended rather than replaced.
 
-Depends on Phase 1 + `Tasks_2.md` Task 37 (items, bag & equipment).
+Depends on Phase 1 + `Tasks_2.md` Task 37 (items, bag & equipment) + Task 34 Parts A–E (grid words
+and the bag window). Work is ordered **Part A → G**; each part is shippable and checked on its own,
+and Parts A–B need no scene or bridge work at all.
 
-### New words
-- [ ] `add <thing> to my inventory at <x>,<y>` — grid slot placement.
-- [ ] `remove <thing> from my inventory slot <n>`.
-- [ ] `my inventory has <thing>` / `my inventory count of <thing>`.
-- [ ] `set my Credits to <n>` / `add <n> to my Credits`.
-- [ ] `buy <thing> for <n> credits` / `sell <thing> for <n> credits` — vendor transaction.
-- [ ] `when <vendor> is traded with` — vendor open trigger.
-- [ ] `show inventory` / `hide inventory` — grid UI toggle.
-- [ ] `equip in slot <n>` / `unequip slot <n>` — weapon slot management.
-- [ ] `combine <thing> with <thing> into <thing>` — crafting.
+### Review (2026-11-29) — the draft, audited against the shipped tree
 
-### Bridge C#
-- [ ] `Runtime/GridInventory.cs`: 2D slot array, item width/height, overlap validation, drag-to-move.
-- [ ] `Runtime/Economy.cs`: credits, vendor buy/sell price lists.
-- [ ] `Runtime/CraftingRecipe.cs`: input items → output item, consumables consumed on craft.
-- [ ] `Bridge/FlaxActions`: inventory grid UI (slot buttons, tooltips), vendor buy/sell dialogs, craft output.
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+Half of the first draft is already shipped under the bag / grid / equip / weapon words, and two
+more rows are not words at all. The audit below is the reason this phase is now split into parts:
+each part is either "finish an existing system" or "add exactly one new thing", and each can land,
+be tested and be checked alone.
 
-### Files
-- [ ] `Source/Game/GameFiles/Inventory.events` — player inventory sheet.
-- [ ] `Source/Game/GameFiles/Vendor.events` — buy/sell sheet.
-- [ ] `Content/scenes/Inventory_Test.scene` — inventory panel, vendor NPC, loot crates.
-- [ ] Unit tests: grid placement validates overlap; buy deducts credits + adds item; craft consumes inputs.
+| Need | Shipped today | Where |
+|---|---|---|
+| put an item in the bag | `add <thing> to my bag` | Task 37 D2-A |
+| take one out | `remove <thing> from my bag` | Task 37 D2-A |
+| do I own one | `my bag has <thing>` | Task 37 D2-A |
+| how many | **missing** — `my bag count of <thing>` is parked in `DESIGN.md §9` | — |
+| a grid on screen | `fill grid <thing> from my bag`, `set slot <n> of grid <thing> to / empty`, `clear grid`, `when slot <n> of grid <thing> is clicked`, `set tooltip of …` | Task 34 Parts B/E |
+| open / close the window | `show group inventory` / `hide group inventory` | Task 34 Parts C/E |
+| wear / remove | `equip <thing>`, `equip Ring 2`, `unequip`, `drop`; the slot comes from `<Base>Slot` in `ItemData.events` (`ring` → `my RingSlot`) | Task 37 D2-B / F9 |
+| current weapon + ammo | `set weapon to`, `weapon is`, `set ammo`, `add … to ammo`, `my Ammo`, `reload` | Task 16 Part C |
+| a currency | an ordinary variable — `set my Credits to 50` and `add 25 to my Credits` already parse; `Resources.events` can also declare `Credits` as a resource for `enough Credits for …` | Tasks 2 / 27 |
+| item data | `ItemData.events` rows (`Slot`, `Damage`, `Armor`, `ItemLevel`) read through the shared `DataTable` (F10) | Task 9 E7 / F10 |
+| loot | `spawn item from "Loot" at me`, `roll "Rare" from "BossLoot"` | Task 37 F6 |
 
-### Done-when
-- [ ] Pick up items → they occupy grid slots; `my inventory count of <thing>` reads correctly.
-- [ ] Talk to vendor → buy/sell UI; buying deducts credits and adds item to inventory.
-- [ ] Combine components → crafted item appears, inputs consumed.
-- [ ] Equip in weapon slot → weapon active; switching slots changes the held weapon.
+**Dropped from the draft, not built:**
+
+- `my inventory has <thing>` — duplicate of `my bag has <thing>`.
+- `set my Credits to <n>` / `add <n> to my Credits` — plain variable writes, no word to add.
+- `show inventory` / `hide inventory` — duplicate of `show group inventory` / `hide group inventory`.
+- `when <vendor> is traded with` — too coarse to mean anything before a trade exists. A vendor
+  opens on `when Vendor is clicked` (or `talk to "Vendor"` + `when dialogue ends`) and shows its
+  panel with `show group vendor`; the existing triggers already say "the player is trading".
+- `unequip slot <n>` — `unequip` already empties the slot variable, and `equip` already swaps.
+
+**One spelling, one store:** the bag stays *the* store and keeps its name. No `my inventory …`
+alias is added — `my inventory count of X` would be a second spelling of the same read.
+
+**The genuine gaps, and the only new vocabulary in this phase:** a bag count value, 2-D cell
+placement / slot-indexed removal, `buy` / `sell`, `combine`, and (only if a game asks) a numbered
+weapon hotbar. Drag-to-move is **not** in scope: `when dragged` / `when dropped` are parked, and
+Task 34 Part E already plays the bag with click-to-select. The grid moves items by
+click-a-slot-then-click-a-target-slot, using the shipped `when slot <n> of grid … is clicked`.
+
+### Words this phase adds (complete list)
+
+| Part | Word | Shape |
+|---|---|---|
+| A | `my bag count of <thing>` | value; 0 for an item not carried |
+| B | `add <thing> to my inventory [at <x>,<y>]` | action; no point = first free cells |
+| B | `remove <thing> from my inventory slot <n>` | action; frees the item's cells |
+| D | `buy <thing> [for <n> credits]` | action; no price = the vendor's `Buy` |
+| D | `sell <thing> [for <n> credits]` | action; no price = the vendor's `Sell` |
+| E | `combine <thing> with <thing> [into <thing>]` | action; output from the recipe unless named |
+
+Everything else in Parts C–F is `.events` content, data files and bridge painting.
+
+### Part A — Bag counts & item footprints (data + one value word)
+- [x] `my bag count of <thing>` — registry row, parser shape, evaluator read beside `my bag has`;
+      case-insensitive, stacks counted, unknown item reads 0. This closes the parked
+      `DESIGN.md §9` "Bag counts in text" item instead of adding a parallel inventory read.
+      Shipped as `EventRuntime.BagCount` over a bag keyed case-insensitively, so `my bag has
+      sword`, `my bag count of sword` and `remove sword from my bag` are one stack (the first
+      spelling a stack was added under stays its displayed name), and the count compares like any
+      other number — `my bag count of Potion is higher than 2` joins its subject in
+      `Conditions.SetSubject` exactly the way the value parser does.
+- [x] `ItemData.events` gains three fields per base, in the same `<Base><Field>` style and through
+      the same loader: `<Base>Width`, `<Base>Height` (default 1×1) and `<Base>MaxStack` (default 1).
+      An item with no base row is 1×1 and does not stack, so hand-authored props keep working.
+      The three fields clamp at 1, so a row cannot author an undrawable item; the shipped Sword
+      is 1×2 and the ring/amulet stay 1×1.
+- [x] Tests: count reads the stack number after `add` / `remove`, an uncarried item reads 0, a
+      bare `my bag count of` with no item is a friendly parse error, defaults hold for a base-less
+      item. (`InventoryTests.cs`, 17 checks — casing agreement and the comparison included.)
+- [x] No bridge, no scene: build + tests green is the whole check. `keywords.html` gained its
+      row here too, because the word-audit test refuses a registry word with no row and the
+      backlog list is pinned.
+
+### Part B — The grid model and the two placement words (pure runtime + parser)
+- [ ] `Runtime/GridInventory.cs` (pure, unit tested): a W×H occupancy map per actor, an item's
+      `Width`/`Height` from `ItemData.events`, `TryPlace(name, x, y)`, `TryAutoPlace(name)`
+      (row-major first fit), `RemoveAt(cellIndex)`, `RemoveOne(name)`, `CountOf(name)`, stacking up
+      to `MaxStack`, and a per-cell view for the painter. Overlap, bounds and a full bag are
+      refusals, never exceptions.
+- [ ] Words: `add <thing> to my inventory [at <x>,<y>]` and
+      `remove <thing> from my inventory slot <n>`; a refusal warns once with the reason (no room /
+      cell taken / nothing there) and changes nothing. Parser + registry rows.
+- [ ] The bag stays the truth and the grid is a view of it: `add … to my bag` still works and the
+      grid re-reads on `when my bag changes`; `remove … from my inventory slot <n>` removes the
+      same stack the bag holds, so the two can never disagree.
+- [ ] Save hand-off: `save game` records bag stacks but not grid coordinates. Decide here either
+      "the grid re-derives by auto-place on load" or "GridInventory exposes its cells to
+      `SaveActors`", write the decision into the Phase 8 section, and test the chosen path.
+- [ ] Tests: overlap rejected, out of bounds rejected, auto-place first fit, a 2×2 item consumes
+      four cells, stack splits at `MaxStack`, removal frees exactly those cells, count agrees with
+      Part A's word.
+
+### Part C — Grid UI, `Inventory.events` and the test scene (bridge + content)
+- [ ] `Bridge/FlaxActions`: paint the grid from `GridInventory` on the authored slot actors — a
+      multi-cell item tints its covered slots, the icon goes through the same loose texture path
+      as `fill grid`, tooltips and selection reuse `set tooltip of …` / `tween` / `set color`.
+      An item bigger than the authored block warns once and names the block to enlarge.
+- [ ] Moving an item is click-then-click: `when slot <n> of grid BagGrid is clicked` stores the
+      source cell in `my HeldCell`, the next click on a slot attempts `TryPlace` and clears it.
+      No drag word — that stays parked.
+- [ ] `Source/Game/GameFiles/Inventory.events` — open on I, `fill grid BagGrid from my bag`, the
+      held-cell move, pickup blocks per crate, credits and count labels.
+- [ ] `Content/scenes/Inventory_Test.scene` — panel with an authored 8×5 slot block, one vendor
+      NPC, two loot crates, the player.
+- [ ] Editor check: pick up a 2×2 crate item, watch it cover four cells, click-move it to a free
+      corner, try an occupied corner and get a refusal.
+
+### Part D — Credits and vendors (one word pair, one data file)
+- [ ] `ItemData.events` gains `<Base>Value` (the default price); `VendorData.events` is rows of
+      `Buy` / `Sell` / optional `Stock` through the shared `DataTable`, so a price is data, not a
+      number in a sheet.
+- [ ] `buy <thing> [for <n> credits]` / `sell <thing> [for <n> credits]`: the pool is `my Credits`
+      (a `CurrencyName` global defaulting to `Credits` if a project renames it), `buy` refuses when
+      the pool is short and places the item with Part B's auto-place, `sell` removes one carried
+      item and pays its `Sell` (or the named number). A vendor stock of 0 refuses the buy.
+- [ ] `Source/Game/GameFiles/Vendor.events` — open on `when Vendor is clicked` + `me is near
+      Vendor by 3` (or `talk to "Vendor"`), `show group vendor`, one buy and one sell button per
+      row, `bind CreditsLabel to my Credits`.
+- [ ] Tests: buy deducts exactly and adds the item, short credits refuses with no change, sell pays
+      and removes one, a data price is used when `for` is absent, an explicit `for` overrides it, an
+      empty stock refuses.
+- [ ] Explicitly **no** `when … is traded with` trigger and **no** credits word: both already have
+      a shipped spelling (`when … is clicked` / `talk to`, and `add` / `set` on a variable).
+
+### Part E — Crafting (one word, one recipe table)
+- [ ] `RecipeData.events` — `<Row>With`, optional `<Row>Count`, `<Row>Output`,
+      optional `<Row>OutputCount`, loaded through `DataTable`.
+- [ ] `combine <thing> with <thing> [into <thing>]`: consumes one of each input from the grid,
+      auto-places the output, refuses when an input is missing or there is no room, and warns once.
+      The bare form reads the recipe's `Output`; a named `into` has to match a recipe row (a
+      mismatch is a load-time warning, not a silent second recipe).
+- [ ] `Inventory.events` gains the craft block and the recipe list (Task 34's list/grid words read
+      it); results that are consumables stay ordinary items.
+- [ ] Tests: recipe hit consumes exactly one of each input and adds the output, a missing input
+      leaves everything untouched, an unknown pair refuses, a 2×2 output needs its four cells.
+
+### Part F — Weapon slots, ammo types & consumables (a decision part, mostly reuse)
+- [ ] Weapon slots: `equip` already routes through `ItemData.events`' `Slot` into `my WeaponSlot`,
+      and swapping is `set weapon to`. Decide "hotbar = four variables (`my Weapon1`…`my Weapon4`
+      written by `equip`, `set weapon to my Weapon2` on key 2)" **before** adding
+      `equip in slot <n>`; only add that word if the authored shape proves clumsy in the Part C
+      scene. Record whichever wins in `DESIGN.md §9`.
+- [ ] Ammo types: today ammo is per weapon and per actor (`my <Weapon>Ammo`, `my Ammo`). Decide
+      between that and a shared pool (`WeaponData.events` `<Weapon>AmmoType` + one
+      `my <Type>Ammo`), and implement whichever the scene needs; if per-weapon wins, close this
+      bullet as "no change" with the test that proves two weapons keep separate counts.
+- [ ] Consumables: today a potion is the hand-written `my bag has Potion` → `remove` → heal block.
+      Decide whether that is enough (likely yes) or whether `use <thing>` earns its place; do not
+      add it speculatively.
+- [ ] Tests: the chosen hotbar path switches `my Weapon`, the chosen ammo model spends the right
+      pool, and a refused `use` (not carried) changes nothing.
+
+### Part G — Docs, keywords and the acceptance sweep
+- [ ] `keywords.html` rows for the five words left in B/D/E (nothing for the dropped rows), plus
+      the `buy` / `sell` and `combine` examples. Part A's `my bag count of <thing>` row already
+      ships with the word, since the audit test pins the registry against this file.
+- [ ] `DESIGN.md §9`: bag vs inventory naming (one store, one spelling), click-to-move instead of
+      drag, currency as a variable, and the `equip in slot` decision from Part F.
+- [ ] A `Session Log.md` row per part (date, "Task_FPS.md — Phase 6 Part X", files touched).
+- [ ] Full suite green; `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0 errors;
+      `Flax.Build -target=GameEditorTarget` exit 0.
+
+### Done-when (by part)
+- [x] A: `my bag count of Sword` reads the stack and reads 0 for anything not carried. Bare
+      `my bag count of` is a friendly error; `<Base>Width` / `<Base>Height` / `<Base>MaxStack`
+      load through `DataTable` and default to 1×1 / 1.
+- [ ] B: a 2×2 item occupies four cells, an overlapping or out-of-bounds placement is refused, and
+      slot-indexed removal agrees with the bag.
+- [ ] C: pick up → the item covers its cells; click-move works; a full or blocked target refuses.
+- [ ] D: buying deducts credits and places the item; selling pays and removes it; short credits and
+      empty stock change nothing.
+- [ ] E: `combine` consumes one of each input and places the output; a missing input refuses.
+- [ ] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
+- [ ] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
+      `when … is clicked` — the six new words are the whole vocabulary change.
 
 ---
 
@@ -618,7 +768,8 @@ Goal: full persistent state (globals, per-object vars, inventory, aug levels, qu
 states, positions), named checkpoints, quicksave/load. Extends `save stats`/`load stats` (`save game`/`load game`
 design already recorded in DESIGN §9).
 
-Depends on Phase 1 + Phase 6 (inventory) + Phase 7 (quest flags).
+Depends on Phase 1 + Phase 6 (inventory: bag stacks **and** grid cells — see Phase 6 Part B's save
+hand-off) + Phase 7 (quest flags).
 
 ### New words
 - [ ] `save game "<slot>"` / `load game "<slot>"` — full state (extends `save stats`/`load stats`).
@@ -717,7 +868,8 @@ Depends on Phase 1 + Phase 3 + Phase 5.
 - [ ] Guards detect via sight/sound/light; cover, peek, takedowns, body hiding work (Phase 3).
 - [ ] Dialogue with choices, aug gates, disposition, VO, portraits (Phase 4).
 - [ ] Hacking minigame, cameras, turrets, alarms, laser grids (Phase 5).
-- [ ] Grid inventory, credits, vendors, crafting (Phase 6).
+- [ ] Grid inventory (Phase 6 A–C), credits & vendors (6 D), crafting (6 E), weapon slots/ammo
+  decisions recorded (6 F).
 - [ ] Objectives, quest log, XP, Praxis awards, mission fail/complete (Phase 7).
 - [ ] Save/load, checkpoints, quicksave (Phase 8).
 - [ ] Vents, ladders, keypads, notes, movable crates (Phase 9).

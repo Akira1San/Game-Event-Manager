@@ -1094,6 +1094,27 @@ namespace Game
                         return new VariableValue { Line = t.Line, Owner = "my", Name = cursorVariable };
                     }
                 }
+                // `my bag count of <thing>` — how many of that item the bag holds (Task_FPS
+                // Phase 6 Part A), the number `my bag` shows as `x2`. It is stored as one read
+                // (the prefix plus the item name) and answered by `EventContext.ReadMy`, the same
+                // way `my "Fire Mastery" level` carries its skill in the name.
+                if (index + 3 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    words[index + 1].Text == "bag" &&
+                    words[index + 2].Type == TokenType.Word && words[index + 2].Text == "count" &&
+                    words[index + 3].Type == TokenType.Word && words[index + 3].Text == "of")
+                {
+                    if (index + 4 >= words.Count || words[index + 4].Type != TokenType.Word)
+                        throw new ParseException(
+                            "`my bag count of` needs an item name \u2014 like `my bag count of Sword`", t.Line);
+                    string countedItem = words[index + 4].Text;
+                    index += 5;
+                    return new VariableValue
+                    {
+                        Line = t.Line,
+                        Owner = "my",
+                        Name = EventRuntime.BagCountPrefix + countedItem,
+                    };
+                }
                 if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
                     words[index + 2].Type == TokenType.Word)
                 {

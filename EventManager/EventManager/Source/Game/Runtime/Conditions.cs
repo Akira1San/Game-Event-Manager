@@ -1256,6 +1256,17 @@ namespace Game
 
         private static void SetSubject(ConditionNode node, List<Token> tokens, string[] texts, int isIndex)
         {
+            // `my bag count of Potion is higher than 2` (Task_FPS Phase 6 Part A): the count is
+            // one value with the item inside its name, so the subject is joined exactly the way
+            // the value parser builds it, and `is` / `is higher than` / `is lower than` read it
+            // through the same `my` lookup.
+            if (isIndex >= 5 && texts[isIndex - 5] == "my" && texts[isIndex - 4] == "bag" &&
+                texts[isIndex - 3] == "count" && texts[isIndex - 2] == "of")
+            {
+                node.Owner = "my";
+                node.Name = EventRuntime.BagCountPrefix + texts[isIndex - 1];
+                return;
+            }
             if (isIndex >= 2 && texts[isIndex - 2] == "my")
             {
                 node.Owner = "my";

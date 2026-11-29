@@ -45,6 +45,19 @@ namespace Game
         public double Armor;
         /// <summary>The item level it is meant for; informational for a base.</summary>
         public double ItemLevel = 1;
+        /// <summary>
+        /// How many cells wide a grid inventory draws this base (Task_FPS Phase 6 Part A): 1 when
+        /// the row authors no <c>&lt;Base&gt;Width</c>, so a base written before the grid still
+        /// fits, and so does a hand-authored item with no base row at all.
+        /// </summary>
+        public int Width = 1;
+        /// <summary>How many cells tall it is — <c>&lt;Base&gt;Height</c>, 1 when left out.</summary>
+        public int Height = 1;
+        /// <summary>
+        /// How many of this base one grid cell may hold — <c>&lt;Base&gt;MaxStack</c>, 1 (no
+        /// stacking) when left out. A sword or a ring wants 1; a potion wants 20.
+        /// </summary>
+        public int MaxStack = 1;
     }
 
     /// <summary>
@@ -110,7 +123,10 @@ namespace Game
     {
         public const string FileName = "ItemData";
 
-        public static readonly string[] FieldNames = { "Slot", "Damage", "Armor", "ItemLevel" };
+        public static readonly string[] FieldNames =
+        {
+            "Slot", "Damage", "Armor", "ItemLevel", "Width", "Height", "MaxStack",
+        };
 
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);
 
@@ -156,6 +172,11 @@ namespace Game
                 case "Damage": item.Damage = value.AsNumber(); break;
                 case "Armor": item.Armor = value.AsNumber(); break;
                 case "ItemLevel": item.ItemLevel = value.AsNumber(); break;
+                // A footprint below one cell would make an item undrawable, so the three grid
+                // fields clamp at 1 instead of trusting the row (Task_FPS Phase 6 Part A).
+                case "Width": item.Width = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
+                case "Height": item.Height = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
+                case "MaxStack": item.MaxStack = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
             }
         }
     }

@@ -65,6 +65,11 @@ namespace Game
             // player — a rolled ring's display name — so two rings are not just "Ring x2".
             if (name == "bag items")
                 return ValueBox.OfText(Runtime.BagItemsText(Me));
+            // `my bag count of <thing>` (Task_FPS Phase 6 Part A): the stack number, 0 for
+            // anything not carried, so a count label or a gate needs no mirrored variable.
+            if (name.StartsWith(EventRuntime.BagCountPrefix, StringComparison.OrdinalIgnoreCase))
+                return ValueBox.OfNumber(Runtime.BagCount(
+                    Me, name.Substring(EventRuntime.BagCountPrefix.Length).Trim()));
             if (name == "state")
             {
                 var sheet = Runtime.FindSheetFor(Me);
@@ -1731,6 +1736,13 @@ namespace Game
             return bags.TryGetValue(owner, out var bag) && bag.TryGetValue(thing, out int count) ? count : 0;
         }
 
+        /// <summary>
+        /// The item-name half of `my bag count of` (Task_FPS Phase 6 Part A): the parser
+        /// stores the read as this prefix plus the item name, and
+        /// <see cref="EventContext.ReadMy"/> turns it back into <see cref="BagCount"/>.
+        /// </summary>
+        public const string BagCountPrefix = "bag count of ";
+
         /// <summary>Record that <paramref name="wearer"/> is now wearing <paramref name="thing"/>.</summary>
         public void EquipItem(object wearer, string thing)
         {
@@ -2234,7 +2246,11 @@ namespace Game
         {
             if (!bags.TryGetValue(owner, out var bag))
             {
-                bag = new Dictionary<string, int>();
+                // Every bag word matches an item name however it is cased (Task_FPS Phase 6
+                // Part A), so `add Sword to my bag` is the one stack `my bag has sword`,
+                // `my bag count of sword` and `remove sword from my bag` all mean. The first
+                // spelling a stack was added under stays the name `my bag` shows.
+                bag = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 bags[owner] = bag;
             }
             return bag;

@@ -44,6 +44,134 @@ var bagCtx = new EventContext { Variables = bagRun.Variables, Me = bagPlayer, Ru
 Check(bagCtx.Evaluate(new VariableValue { Owner = "my", Name = "bag" }).AsText() == "Sword x2, Potion",
     "`my bag` evaluates to the bag text summary");
 
+// Task_FPS Phase 6 Part A: `my bag count of <thing>` — the stack number as a value, and the
+// three item-footprint fields `ItemData.events` may now author.
+var countSpec = parser.Parse("when me appears\n  set Count to my bag count of Sword\n");
+var countSet = (SetNode)countSpec.Events[0].Body[0].Statement!;
+Check(countSet.Value is VariableValue countValue && countValue.Owner == "my" &&
+      countValue.Name == "bag count of Sword",
+    "`my bag count of Sword` parses to one value read");
+ExpectParseError("when me appears\n  set Count to my bag count of\n", "needs an item name",
+    "a bare `my bag count of` is a friendly error, not an unset variable called `bag`");
+
+var countEngine = FreshEngine(new FakeWorld());
+var countedPlayer = new FakeActor("Player");
+countEngine.AddSheet(countedPlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+  add Sword to my bag
+  add Sword to my bag
+  set Counted to my bag count of Sword
+when Q is pressed
+  remove Sword from my bag
+  set CountedAfterRemove to my bag count of Sword
+  set CountedMissing to my bag count of Shield
+  set CountedLowercase to my bag count of sword"));
+countEngine.SessionStarted();
+countEngine.Tick(0);
+Check(countEngine.Variables.GetGlobal("Counted").AsNumber() == 3,
+    "`my bag count of Sword` reads 3 after three `add Sword to my bag` lines");
+countEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+countEngine.Tick(1);
+Check(countEngine.Variables.GetGlobal("CountedAfterRemove").AsNumber() == 2,
+    "the count follows `remove Sword from my bag` (3 -> 2)");
+Check(countEngine.Variables.GetGlobal("CountedMissing").AsNumber() == 0,
+    "an item the bag does not hold reads 0, not an unset variable");
+Check(countEngine.Variables.GetGlobal("CountedLowercase").AsNumber() == 2,
+    "the item name matches however it is cased (`sword` reads the `Sword` stack)");
+
+// ...and `my bag has` agrees with it: one bag, one casing rule for every bag word, so the count
+// can never see a stack the `has` gate calls empty.
+var casingEngine = FreshEngine(new FakeWorld());
+var casingPlayer = new FakeActor("Player");
+casingEngine.AddSheet(casingPlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+  add Potion to my bag
+  my bag has sword
+  set LowercaseHas to 1
+  set LowercaseCount to my bag count of SWORD
+  set CapitalizedCount to my bag count of potion
+when Q is pressed
+  remove sword from my bag
+  set CountAfterRemove to my bag count of Sword"));
+casingEngine.SessionStarted();
+casingEngine.Tick(0);
+Check(casingEngine.Variables.GetGlobal("LowercaseHas").AsNumber() == 1 &&
+      casingEngine.Variables.GetGlobal("LowercaseCount").AsNumber() == 1 &&
+      casingEngine.Variables.GetGlobal("CapitalizedCount").AsNumber() == 1,
+    "`my bag has sword` and `my bag count of SWORD` see the stack `Sword` was added as");
+casingEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+casingEngine.Tick(1);
+Check(casingEngine.Variables.GetGlobal("CountAfterRemove").AsNumber() == 0 &&
+      !casingEngine.BagHas(casingPlayer, "Sword") && !casingEngine.BagHas(casingPlayer, "sword"),
+    "`remove sword from my bag` empties the `Sword` stack, like every other bag word");
+
+// The count is a number, so it reads as a comparison too — the shape the registry promises.
+var countCondSpec = parser.Parse(@"
+when every 1 seconds
+  my bag count of Potion is higher than 2
+  set Anything to 1");
+var countCond = Conditions.Parse(countCondSpec.Events[0].Body[0].Words);
+Check(countCond.Kind == ConditionKind.Higher && countCond.Owner == "my" &&
+      countCond.Name == "bag count of Potion",
+    "`my bag count of Potion is higher than 2` parses to the count read with its threshold");
+
+var countCondEngine = FreshEngine(new FakeWorld());
+var countCondPlayer = new FakeActor("Player");
+countCondEngine.AddSheet(countCondPlayer, parser.Parse(@"
+when game starts
+  add Potion to my bag
+  add Potion to my bag
+  add Potion to my bag
+  my bag count of Potion is higher than 2
+  set HighGate to 1
+  my bag count of Potion is 2
+  set TwoGate to 1
+  my bag count of Shield is 0
+  set EmptyGate to 1
+when Q is pressed
+  remove Potion from my bag
+  my bag count of Potion is higher than 2
+  set HighAfterRemove to 1"));
+countCondEngine.SessionStarted();
+countCondEngine.Tick(0);
+Check(countCondEngine.Variables.GetGlobal("HighGate").AsNumber() == 1 &&
+      countCondEngine.Variables.GetGlobal("TwoGate").Kind == ValueKind.None &&
+      countCondEngine.Variables.GetGlobal("EmptyGate").AsNumber() == 1,
+    "the count gates as a number: 3 is higher than 2, is not 2, and a missing item is 0");
+countCondEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+countCondEngine.Tick(1);
+Check(countCondEngine.Variables.GetGlobal("HighAfterRemove").Kind == ValueKind.None,
+    "after a `remove` the same gate reads 2 and stops passing");
+
+// The footprint fields: an absent one keeps 1x1 / no stacking, so a base authored before Part A
+// still fits a grid — and a hand-authored item with no base row at all falls back to the same
+// numbers in `ItemBase`.
+var footprintParser = new EventParser();
+ItemData.LoadData(footprintParser.Parse(@"
+when game starts
+  set CrateDamage to 0
+  set CrateWidth to 2
+  set CrateHeight to 2
+  set CrateMaxStack to 5
+  set BananaArmor to 1"));
+Check(ItemData.TryGet(null, "Crate", out ItemBase sizedCrate) &&
+      sizedCrate.Width == 2 && sizedCrate.Height == 2 && sizedCrate.MaxStack == 5,
+    "`<Base>Width` / `<Base>Height` / `<Base>MaxStack` load through the shared data table");
+Check(ItemData.TryGet(null, "Banana", out ItemBase unsizedBanana) &&
+      unsizedBanana.Width == 1 && unsizedBanana.Height == 1 && unsizedBanana.MaxStack == 1,
+    "a base that authors no footprint is 1x1 and does not stack");
+Check(!ItemData.TryGet(null, "Ghost", out _),
+    "an item with no base row has no footprint either — `ItemBase`'s 1x1 defaults are the fallback");
+ItemData.LoadData(footprintParser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+Check(ItemData.TryGet(null, "Sword", out ItemBase shippedSword) && shippedSword.Width == 1 &&
+      shippedSword.Height == 2 && shippedSword.MaxStack == 1,
+    "the shipped ItemData.events carries the three fields (a sword is 1x2, not a stack)");
+Check(ItemData.TryGet(null, "Ring", out ItemBase shippedRing) && shippedRing.Width == 1 &&
+      shippedRing.Height == 1 && shippedRing.MaxStack == 1,
+    "the shipped Ring is 1x1");
+
 // `remove <thing> from my bag` decrements the count
 var removeEngine = FreshEngine(new FakeWorld());
 var remPlayer = new FakeActor("Player");

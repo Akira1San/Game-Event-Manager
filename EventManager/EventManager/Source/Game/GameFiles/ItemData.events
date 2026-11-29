@@ -12,6 +12,11 @@
 #   <Base>Damage      base damage the item grants (applied on `equip`)
 #   <Base>Armor       base armor the item grants (applied on `equip`)
 #   <Base>ItemLevel   the item level this base is meant for (informational)
+#   <Base>Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
+#                     1 when the row leaves it out
+#   <Base>Height      how many cells tall it is; 1 when left out
+#   <Base>MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
+#                     out, which is what a sword or a ring wants
 #
 # A base that exists only as `<Base><Field>` globals is a valid base. Item names must be ONE
 # word: the bag and `equip` take single tokens (`Ring`, not `Rare Ring`).
@@ -21,13 +26,23 @@ when game starts
   set RingDamage to 0
   set RingArmor to 0
   set RingItemLevel to 1
+  set RingWidth to 1
+  set RingHeight to 1
+  set RingMaxStack to 1
 
   set AmuletSlot to "amulet"
   set AmuletDamage to 0
   set AmuletArmor to 0
   set AmuletItemLevel to 1
+  set AmuletWidth to 1
+  set AmuletHeight to 1
+  set AmuletMaxStack to 1
 
   set SwordSlot to "weapon"
   set SwordDamage to 12
   set SwordArmor to 0
   set SwordItemLevel to 1
+  # A sword is longer than it is wide, so it covers two cells once a grid draws it.
+  set SwordWidth to 1
+  set SwordHeight to 2
+  set SwordMaxStack to 1
