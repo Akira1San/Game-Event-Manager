@@ -228,7 +228,14 @@ namespace Game
                     var line = conversation.Node.Lines[conversation.LineIndex];
                     conversation.LineIndex++;
                     if (!GateOpen(conversation.Context, line.Gate))
+                    {
+                        // A skipped line still applies the presentation tags written above it:
+                        // those tag the lines below, not the line whose gate closed, so a
+                        // returning guest's greeting must not leave the node without a speaker.
+                        if (line.Presentation.Count > 0)
+                            runtime.RunStatements(conversation.Context, line.Presentation);
                         continue;
+                    }
                     conversation.Jumps = 0;
                     runtime.RunStatements(conversation.Context, line.Statements);
                     // A line that is still revealing holds the cursor; the next tick after it

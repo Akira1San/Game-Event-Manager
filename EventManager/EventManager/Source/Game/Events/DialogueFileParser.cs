@@ -399,10 +399,13 @@ namespace Game
             };
 
             // Only a real change compiles: the tags carry across nodes, so a conversation with one
-            // narrator writes `@speaker` once.
+            // narrator writes `@speaker` once. The changes also go in `Presentation`, because a tag
+            // names the lines below it: if this line is gated out, the runner still applies them to
+            // the rest of the node instead of leaving it with no speaker.
+            var changes = new List<StatementNode>();
             if (!string.Equals(speaker, emittedSpeaker, StringComparison.Ordinal))
             {
-                spoken.Statements.Add(new SetSpeakerNode
+                changes.Add(new SetSpeakerNode
                 {
                     Line = line,
                     Value = new TextValue { Line = line, Text = speaker },
@@ -412,7 +415,7 @@ namespace Game
             if (!string.Equals(portraitThing, emittedPortraitThing, StringComparison.Ordinal) ||
                 !string.Equals(portraitSprite, emittedPortraitSprite, StringComparison.Ordinal))
             {
-                spoken.Statements.Add(new SetPortraitNode
+                changes.Add(new SetPortraitNode
                 {
                     Line = line,
                     Thing = portraitThing,
@@ -423,13 +426,15 @@ namespace Game
             }
             if (!string.Equals(voice, emittedVoice, StringComparison.Ordinal))
             {
-                spoken.Statements.Add(new PlayVoiceNode
+                changes.Add(new PlayVoiceNode
                 {
                     Line = line,
                     Value = new TextValue { Line = line, Text = voice },
                 });
                 emittedVoice = voice;
             }
+            spoken.Presentation.AddRange(changes);
+            spoken.Statements.AddRange(changes);
 
             spoken.Statements.Add(new AddBacklogNode
             {

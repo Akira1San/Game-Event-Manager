@@ -135,6 +135,13 @@ namespace Game
         /// entry, then the typewriter line.</summary>
         public List<StatementNode> Statements = new List<StatementNode>();
 
+        /// <summary>The speaker/portrait/voice changes written above this line. They are also in
+        /// <see cref="Statements"/>; kept apart because a tag names the lines <em>below</em> it, so
+        /// a gate that skips this line must still let the tags through — otherwise a tagged line
+        /// behind an <c>@if</c> would leave the rest of the node without the speaker (Task 50
+        /// Part E).</summary>
+        public List<StatementNode> Presentation = new List<StatementNode>();
+
         public bool Gated => Gate != null;
 
         /// <summary>The history line this speaks adds: <c>"&lt;speaker&gt;: &lt;text&gt;"</c>, or

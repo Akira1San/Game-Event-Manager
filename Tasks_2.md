@@ -3173,7 +3173,7 @@ bind left mouse to move
 
 ---
 
-## Task 50 — Dialogue Files & Conversation Trees `[ ]`
+## Task 50 — Dialogue Files & Conversation Trees `[x]`
 
 Goal: Task 35 gave dialogue its presentation; it still has to be *written as event code*. A
 conversation is prose and a graph, not a sequence of clicks: a writer adding a node should not
@@ -3448,9 +3448,45 @@ when message "close dialogue" arrives
       sheet to set it before it ships. 18 new checks -> **3186 passed, 3 failed** (the same three
       pre-existing `RpgDataTests` sheet checks); `dotnet build Source/Game.csproj -c
       Editor.Windows.Debug` 0 errors.
-- [ ] **Part E — Tests and the shipped example.** `Innkeeper.dialog` beside `Innkeeper.events`, both
+- [x] **Part E — Tests and the shipped example.** `Innkeeper.dialog` beside `Innkeeper.events`, both
       played by the same conversation checks (greeting, both branches, the flag, the backlog, the
       close, click-to-skip), the shipped-file audit, and the editor play-check note.
+      Shipped 2026-11-28: `Source/Game/GameFiles/Innkeeper.dialog` is the shipped example — greet,
+      rent and browse, the same three nodes the hand-written sheet runs, with the first and return
+      visits as two gates on the one greeting node (so a returning guest hears the flagged line and
+      is offered no choices, exactly as the sheet's `otherwise` does). `Tests/Domains/DialogueShippedTests.cs`
+      runs **one** `CheckInnkeeperConversation(bool fromFile)` twice: the sheet is driven by
+      clicking the innkeeper, the file by a two-block sheet (`talk to "Innkeeper"` +
+      `when dialogue ends`) — the only `.events` a file needs — and both are asserted for the typed
+      greeting, the speaker and portrait, the numbered choices, click-to-skip, each branch's line,
+      the story flags (`MetInnkeeper`, `RentedRoom`), each branch's backlog line, and the close
+      (the sheet's `close dialogue` message, the file's `-> end` plus one `when dialogue ends`).
+      The file's three `@voice` clips are placeholders — import `innkeeper_greet`, `innkeeper_rent`
+      and `innkeeper_browse`, or delete the tags; until then the editor warns once per missing clip,
+      the same warning `play sound` gives.
+
+      **The spec example's `@if my InnkeeperDisposition is higher than 2` line was dropped**, as the
+      Part D audit requires: nothing in the shipped sheets ever sets `InnkeeperDisposition`, so the
+      file may only gate on `MetInnkeeper` / `RentedRoom` (both set by `Innkeeper.events`, plus the
+      file's own `@flag`s). Re-adding that line means setting the value in the sheet first.
+
+      **A real bug surfaced here and is fixed:** a `@speaker` / `@portrait` / `@voice` written above
+      a gated line lost its effect when the gate skipped that line, because the compiled change was
+      attached to the line it happened to precede — the shipped greeting's speaker vanished on a
+      first visit, since the tags sit above the returning guest's `@if`. `DialogueLine.Presentation`
+      now keeps those changes apart from the line's content, and `DialogueRunner.Pump` runs them even
+      when the line is gated out, which is the reading the tag table already stated (a tag names the
+      lines *below* it, not the line it precedes). Two checks pin it. 45 new checks -> **3231
+      passed, 3 failed** (the same three pre-existing `RpgDataTests` sheet checks); `dotnet build
+      Source/Game.csproj -c Editor.Windows.Debug` 0 errors.
+
+      **Editor play-check (user, editor), still open:** the file has never been played in Flax — the
+      suite drives the runtime against the fake world, so no clip is heard and no portrait sprite is
+      drawn. To check: open the scene with `Innkeeper` / `DialogPanel` / `InnkeeperPortrait` /
+      `Choice1` / `Choice2`, put `talk to "Innkeeper"` under `when me is clicked` on the sheet (or
+      swap `Innkeeper.events` for `TalkTo`), click once — the greeting types with the portrait and
+      the two numbered buttons — click again mid-line to skip, pick either branch, and confirm the
+      line clears itself and the panel hides on `when dialogue ends`.
 
 ### Done-when
 
