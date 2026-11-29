@@ -1835,15 +1835,26 @@ namespace Game
         /// <summary>
         /// Puts one just-carried item into this actor's grid (Task_FPS Phase 6 Part B decision):
         /// the bag is the truth and the grid is a 2-D view of it, so the placement lives beside
-        /// the bag write rather than in every pickup block. A grid with no room never refuses the
-        /// bag — the item is still carried, and one warning says it is not shown yet — because
-        /// loot must not be lost to an invisible full grid.
+        /// the bag write rather than in every pickup block. Only an actor that paints a grid pays
+        /// for it — one that already has a grid, or a player, whose inventory window always
+        /// exists — so an enemy or NPC pickup neither builds an 8x5 grid nor wakes the painter.
+        /// A grid with no room never refuses the bag — the item is still carried, and one warning
+        /// says it is not shown yet — because loot must not be lost to an invisible full grid.
         /// </summary>
         private void PlaceInInventory(object owner, string thing)
         {
             if (owner == null || string.IsNullOrEmpty(thing))
                 return;
-            GridInventory grid = InventoryOf(owner);
+            GridInventory grid = InventoryFor(owner);
+            if (grid == null)
+            {
+                // Nothing paints this actor's cells, so there is nothing to place into: an
+                // enemy's `add … to my bag` stays a bag write. A player is the exception,
+                // because the one window the game always has is theirs.
+                if (!Players.IsPlayerActorName(NameOfActor(owner)))
+                    return;
+                grid = InventoryOf(owner);
+            }
             ItemData.Footprint(Variables, thing, out int width, out int height, out int maxStack);
             if (grid.TryAutoPlace(thing, width, height, maxStack, out _))
             {

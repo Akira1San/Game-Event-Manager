@@ -651,7 +651,9 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 
 > **Phase 6 Part B decision — the grid follows the bag in the runtime, not in sheets
 > (2026-11-29):** a bag write places and a bag take removes, inside `EventRuntime`, because a view
-> a sheet has to remember to repaint is a view that silently drifts. Part C's pickup blocks
+> a sheet has to remember to repaint is a view that silently drifts. Only an actor that paints a
+> grid — or a player, whose window always exists — pays for the placement, so an enemy or NPC
+> pickup stays one dictionary write. Part C's pickup blocks
 > therefore write only `add <thing> to my bag`; a deliberate cell (`at <x>,<y>`, a click move)
 > goes through `add … to my inventory` / `TryPlace`, and the bag add behind it does not place a
 > second time. A full grid never refuses a pickup — the item is carried and one warning says it is

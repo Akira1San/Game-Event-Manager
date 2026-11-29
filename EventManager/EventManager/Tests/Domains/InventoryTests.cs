@@ -334,6 +334,28 @@ Check(gridFullEngine.BagCount(gridFullPlayer, "Crate") == 1 &&
       gridFullWarnings[0].Contains("Crate") && gridFullWarnings[0].Contains("no room left"),
     "a bag add the grid has no room for still carries the item and warns once");
 
+// An actor nobody paints costs nothing: the seam only touches a grid that exists, plus the
+// player's, so an enemy pickup is still one dictionary write.
+var gridNpcEngine = FreshEngine(new FakeWorld());
+var gridGuard = new FakeActor("Guard");
+int gridNpcPaints = 0;
+gridNpcEngine.OnInventoryChanged = actor =>
+{
+    if (ReferenceEquals(actor, gridGuard))
+        gridNpcPaints++;
+};
+gridNpcEngine.AddSheet(gridGuard, parser.Parse("when game starts\n  add Sword to my bag"));
+gridNpcEngine.SessionStarted();
+gridNpcEngine.Tick(0);
+Check(gridNpcEngine.BagCount(gridGuard, "Sword") == 1 &&
+      gridNpcEngine.InventoryFor(gridGuard) == null && gridNpcPaints == 0,
+    "a non-player bag add builds no grid and never pokes the painter");
+var gridMerchant = new FakeActor("Merchant");
+gridNpcEngine.InventoryOf(gridMerchant);
+gridNpcEngine.BagAdd(gridMerchant, "Sword", null);
+Check(gridNpcEngine.InventoryFor(gridMerchant).CountOf("Sword") == 1 && gridNpcPaints == 0,
+    "an actor that already has a grid is still placed, without painting this guard's cells");
+
 // Taking from the bag takes the same instance off the grid.
 var gridTakeEngine = FreshEngine(new FakeWorld());
 var gridTakePlayer = new FakeActor("Player");
