@@ -2066,6 +2066,39 @@ namespace Game
             if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
                 throw new ParseException("an `add` line joins a value and a variable with `to` — `add 1 to Score`", line.Line);
             index++;
+            // `add Sword to my inventory [at 2,3]` — the 2-D grid (Task_FPS Phase 6 Part B). The
+            // item name is what the amount slot read as a bare word, exactly like
+            // `add Sword to my bag`; the optional point must be a cell, not a variable.
+            if (index + 1 < words.Count && words[index].Type == TokenType.Word && words[index].Text == "my" &&
+                words[index + 1].Type == TokenType.Word && words[index + 1].Text == "inventory")
+            {
+                var inventoryNode = new AddInventoryNode { Line = line.Line };
+                switch (node.Amount)
+                {
+                    case VariableValue bare when bare.Owner.Length == 0:
+                        inventoryNode.Thing = bare.Name;
+                        break;
+                    case TextValue text:
+                        inventoryNode.Thing = text.Text;
+                        break;
+                    default:
+                        throw new ParseException(
+                            "`add` to my inventory takes an item name — `add Sword to my inventory`", line.Line);
+                }
+                index += 2;
+                if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == "at")
+                {
+                    if (!TryReadCellPoint(words, ref index, out int pointX, out int pointY))
+                        throw new ParseException(
+                            "`at` takes a cell like `at 2,3` — column,row", line.Line);
+                    inventoryNode.HasPoint = true;
+                    inventoryNode.PointX = pointX;
+                    inventoryNode.PointY = pointY;
+                }
+                CheckEndOfLine(words, index, line.Line,
+                    "add Sword to my inventory at 2,3");
+                return inventoryNode;
+            }
             if (TryReadResourceSuffix(words, index, out VariableValue resourceTarget))
             {
                 node.Target = resourceTarget;
@@ -2211,6 +2244,53 @@ namespace Game
             return true;
         }
 
+        /// <summary>
+        /// Reads the cell of `at &lt;x&gt;,&lt;y&gt;` (Task_FPS Phase 6 Part B). The lexer has no
+        /// comma token, so the point arrives as one word (`2,3`) or as `2,` then `3`; both spell the
+        /// same cell. The numbers are columns/rows from 1, and a point without a comma is refused
+        /// rather than guessed at.
+        /// </summary>
+        private static bool TryReadCellPoint(List<Token> words, ref int index, out int x, out int y)
+        {
+            x = 0;
+            y = 0;
+            var parts = new List<string>();
+            bool sawComma = false;
+            int scan = index + 1; // index sits on the word `at`
+            while (scan < words.Count && parts.Count < 2)
+            {
+                Token token = words[scan];
+                if (token.Type == TokenType.Number)
+                {
+                    parts.Add(token.Text);
+                    scan++;
+                    continue;
+                }
+                if (token.Type == TokenType.Word && token.Text.Contains(','))
+                {
+                    sawComma = true;
+                    foreach (string piece in token.Text.Split(','))
+                        if (piece.Length > 0)
+                            parts.Add(piece);
+                    scan++;
+                    continue;
+                }
+                break;
+            }
+            if (!sawComma || parts.Count != 2 ||
+                !double.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double px) ||
+                !double.TryParse(parts[1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double py))
+                return false;
+            if (px < 1 || py < 1 || px > 200 || py > 200)
+                return false;
+            index = scan;
+            x = (int)System.Math.Round(px);
+            y = (int)System.Math.Round(py);
+            return true;
+        }
+
         private StatementNode ParseRemove(BodyLineNode line)
         {
             var words = line.Words;
@@ -2221,6 +2301,30 @@ namespace Game
                 var buffRaw = new RawActionNode { Line = line.Line };
                 buffRaw.Words.AddRange(words);
                 return buffRaw;
+            }
+            // `remove Sword from my inventory slot 3` — one item out of the 2-D grid
+            // (Task_FPS Phase 6 Part B). The slot is the cell a click on the grid names.
+            if (words.Count >= 5 && words[1].Type == TokenType.Word &&
+                words[2].Text == "from" && words[3].Text == "my" && words[4].Text == "inventory")
+            {
+                if (words.Count < 7 || words[5].Type != TokenType.Word || words[5].Text != "slot" ||
+                    words[6].Type != TokenType.Number)
+                    throw new ParseException(
+                        "`remove` from an inventory looks like this: `remove Sword from my inventory slot 3`",
+                        line.Line);
+                int slot = (int)System.Math.Round(words[6].Number);
+                if (slot < 1)
+                    throw new ParseException(
+                        "inventory slots are numbered from 1 — `remove Sword from my inventory slot 3`",
+                        line.Line);
+                var inventoryRemove = new RemoveInventoryNode
+                {
+                    Line = line.Line,
+                    Thing = words[1].Text,
+                    Slot = slot,
+                };
+                CheckEndOfLine(words, 7, line.Line, "remove Sword from my inventory slot 3");
+                return inventoryRemove;
             }
             // `remove Potion from my bag` — takes one named item out of the bag
             if (words.Count >= 5 && words[index].Type == TokenType.Word &&

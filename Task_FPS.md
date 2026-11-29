@@ -618,23 +618,33 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       backlog list is pinned.
 
 ### Part B — The grid model and the two placement words (pure runtime + parser)
-- [ ] `Runtime/GridInventory.cs` (pure, unit tested): a W×H occupancy map per actor, an item's
+- [x] `Runtime/GridInventory.cs` (pure, unit tested): a W×H occupancy map per actor, an item's
       `Width`/`Height` from `ItemData.events`, `TryPlace(name, x, y)`, `TryAutoPlace(name)`
       (row-major first fit), `RemoveAt(cellIndex)`, `RemoveOne(name)`, `CountOf(name)`, stacking up
       to `MaxStack`, and a per-cell view for the painter. Overlap, bounds and a full bag are
-      refusals, never exceptions.
-- [ ] Words: `add <thing> to my inventory [at <x>,<y>]` and
+      refusals, never exceptions. Shipped as `GridInventory` / `GridItem` / `GridRefusal` with
+      `LastRefusal` + `GridRefusal.Describe` for the one warning; cells are 0-based in the model
+      and 1-based in the words. `ItemData.Footprint` is the single place a missing base becomes
+      1×1 / MaxStack 1.
+- [x] Words: `add <thing> to my inventory [at <x>,<y>]` and
       `remove <thing> from my inventory slot <n>`; a refusal warns once with the reason (no room /
-      cell taken / nothing there) and changes nothing. Parser + registry rows.
-- [ ] The bag stays the truth and the grid is a view of it: `add … to my bag` still works and the
+      cell taken / nothing there) and changes nothing. Parser + registry rows. `at` takes
+      `2,3` or `2, 3` (the lexer has no comma token, so the point is one word or two) and the point
+      must be a cell, not a variable. Grids live per actor in `EventRuntime.InventoryOf` at
+      `InventoryWidth` × `InventoryHeight` (8×5 defaults, read once when the grid is made, and
+      without a read-before-set warning when the project never sets them).
+- [x] The bag stays the truth and the grid is a view of it: `add … to my bag` still works and the
       grid re-reads on `when my bag changes`; `remove … from my inventory slot <n>` removes the
-      same stack the bag holds, so the two can never disagree.
-- [ ] Save hand-off: `save game` records bag stacks but not grid coordinates. Decide here either
-      "the grid re-derives by auto-place on load" or "GridInventory exposes its cells to
-      `SaveActors`", write the decision into the Phase 8 section, and test the chosen path.
-- [ ] Tests: overlap rejected, out of bounds rejected, auto-place first fit, a 2×2 item consumes
+      same stack the bag holds, so the two can never disagree. Both words touch the bag: a refused
+      placement adds nothing to it either, which is what keeps the two honest.
+- [x] Save hand-off: `save game` records bag stacks but not grid coordinates. Decided **re-derive
+      by auto-place on load** (see the note in Phase 8): `TryAutoPlace` is row-major and stacking-
+      first precisely so the same bag in gives the same cells out, and `ForgetInventory(owner)` is
+      the hook a load calls before re-placing.
+- [x] Tests: overlap rejected, out of bounds rejected, auto-place first fit, a 2×2 item consumes
       four cells, stack splits at `MaxStack`, removal frees exactly those cells, count agrees with
-      Part A's word.
+      Part A's word. (`InventoryTests.cs`, 22 checks: the model, both parser shapes, both friendly
+      errors, the bag/grid agreement, a taken point, a wrong slot and the 8×5 default.)
 
 ### Part C — Grid UI, `Inventory.events` and the test scene (bridge + content)
 - [ ] `Bridge/FlaxActions`: paint the grid from `GridInventory` on the authored slot actors — a
@@ -697,9 +707,10 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       pool, and a refused `use` (not carried) changes nothing.
 
 ### Part G — Docs, keywords and the acceptance sweep
-- [ ] `keywords.html` rows for the five words left in B/D/E (nothing for the dropped rows), plus
-      the `buy` / `sell` and `combine` examples. Part A's `my bag count of <thing>` row already
-      ships with the word, since the audit test pins the registry against this file.
+- [ ] `keywords.html` rows for the three words left in D/E (nothing for the dropped rows), plus
+      the `buy` / `sell` and `combine` examples. Part A's `my bag count of <thing>` row and Part
+      B's two inventory rows already ship with their words, since the audit test pins the registry
+      against this file.
 - [ ] `DESIGN.md §9`: bag vs inventory naming (one store, one spelling), click-to-move instead of
       drag, currency as a variable, and the `equip in slot` decision from Part F.
 - [ ] A `Session Log.md` row per part (date, "Task_FPS.md — Phase 6 Part X", files touched).
@@ -710,7 +721,7 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 - [x] A: `my bag count of Sword` reads the stack and reads 0 for anything not carried. Bare
       `my bag count of` is a friendly error; `<Base>Width` / `<Base>Height` / `<Base>MaxStack`
       load through `DataTable` and default to 1×1 / 1.
-- [ ] B: a 2×2 item occupies four cells, an overlapping or out-of-bounds placement is refused, and
+- [x] B: a 2×2 item occupies four cells, an overlapping or out-of-bounds placement is refused, and
       slot-indexed removal agrees with the bag.
 - [ ] C: pick up → the item covers its cells; click-move works; a full or blocked target refuses.
 - [ ] D: buying deducts credits and places the item; selling pays and removes it; short credits and
@@ -770,6 +781,16 @@ design already recorded in DESIGN §9).
 
 Depends on Phase 1 + Phase 6 (inventory: bag stacks **and** grid cells — see Phase 6 Part B's save
 hand-off) + Phase 7 (quest flags).
+
+> **Phase 6 Part B save hand-off (decided 2026-11-29):** the save file keeps recording the bag's
+> stacks and does **not** record grid coordinates. `GridInventory` is a view of the bag, so the
+> cells are re-derived on load by auto-placing the saved stacks in bag order (`fill grid … from my
+> bag` plus one `add … to my inventory` per stack, or `GridInventory.TryAutoPlace` from
+> `Inventory.events`), after `EventRuntime.ForgetInventory` drops the old grid. A load can therefore
+> move an item to a different cell, but it can never lose or duplicate one, and the save schema
+> needs no new field. Recording cells would make the grid a second source of truth beside the bag
+> and bump the schema for state the bag can rebuild — revisit only if a game needs cell identity
+> across a load, such as a quest item parked in a specific slot.
 
 ### New words
 - [ ] `save game "<slot>"` / `load game "<slot>"` — full state (extends `save stats`/`load stats`).

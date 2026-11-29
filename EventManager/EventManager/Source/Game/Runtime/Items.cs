@@ -164,6 +164,25 @@ namespace Game
             return true;
         }
 
+        /// <summary>
+        /// The three grid numbers a placement needs (Task_FPS Phase 6 Part B): the footprint and
+        /// the stack depth from `&lt;Base&gt;Width` / `&lt;Base&gt;Height` / `&lt;Base&gt;MaxStack`.
+        /// An item with no base row — a hand-authored prop — is 1x1 and does not stack, which is
+        /// exactly what <see cref="ItemBase"/>'s defaults say.
+        /// </summary>
+        public static void Footprint(EventVariables variables, string itemName,
+            out int width, out int height, out int maxStack)
+        {
+            width = 1;
+            height = 1;
+            maxStack = 1;
+            if (!TryGet(variables, itemName, out ItemBase item))
+                return;
+            width = item.Width;
+            height = item.Height;
+            maxStack = item.MaxStack;
+        }
+
         private static void Apply(ItemBase item, string field, ValueBox value)
         {
             switch (field)

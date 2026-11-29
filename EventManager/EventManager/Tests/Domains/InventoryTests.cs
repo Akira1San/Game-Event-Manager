@@ -172,6 +172,131 @@ Check(ItemData.TryGet(null, "Ring", out ItemBase shippedRing) && shippedRing.Wid
       shippedRing.Height == 1 && shippedRing.MaxStack == 1,
     "the shipped Ring is 1x1");
 
+// ------------------------------------------------------------------
+// Task_FPS Phase 6 Part B: the 2-D inventory grid and its two words
+// ------------------------------------------------------------------
+
+// The pure model first: a footprint owns its cells, and every refusal is a value, not a throw.
+var grid = new GridInventory(4, 3);
+Check(grid.TryPlace("Crate", 0, 0, 2, 2, 1, out GridItem crate) &&
+      grid.ItemAt(0, 0) == crate && grid.ItemAt(1, 1) == crate && grid.ItemAt(2, 0) == null,
+    "a 2x2 item covers four cells, and the cells beside it stay free");
+Check(grid.CountOf("Crate") == 1 && grid.Items.Count == 1,
+    "`CountOf` counts the stack, not the cells it covers");
+Check(!grid.TryPlace("Crate", 1, 1, 2, 2, 1, out _) && grid.LastRefusal == GridRefusal.CellTaken,
+    "a placement that would overlap a footprint is refused as `CellTaken`");
+Check(!grid.TryPlace("Crate", 3, 0, 2, 2, 1, out _) && grid.LastRefusal == GridRefusal.OutOfBounds,
+    "a footprint that runs off the grid is refused as `OutOfBounds`");
+
+// Auto-place takes the first free cells, row by row.
+var autoGrid = new GridInventory(3, 2);
+Check(autoGrid.TryAutoPlace("Potion", 1, 1, 1, out GridItem firstPotion) &&
+      firstPotion.X == 0 && firstPotion.Y == 0 &&
+      autoGrid.TryAutoPlace("Potion", 1, 1, 1, out GridItem secondPotion) &&
+      secondPotion.X == 1 && secondPotion.Y == 0,
+    "`TryAutoPlace` fills the first free cells, row by row");
+Check(autoGrid.TryAutoPlace("Shield", 2, 1, 1, out GridItem shield) &&
+      shield.X == 0 && shield.Y == 1,
+    "...and drops to the next row when a 2-wide item cannot start at the free column");
+
+// Stacking stops at MaxStack and starts a second stack instead.
+var stackGrid = new GridInventory(2, 1);
+Check(stackGrid.TryAutoPlace("Potion", 1, 1, 2, out _) &&
+      stackGrid.TryAutoPlace("Potion", 1, 1, 2, out _) &&
+      stackGrid.CountOf("Potion") == 2 && stackGrid.Items.Count == 1,
+    "`MaxStack 2` fills one cell to two before a second cell is used");
+Check(stackGrid.TryAutoPlace("Potion", 1, 1, 2, out GridItem thirdPotion) &&
+      thirdPotion.Count == 1 && stackGrid.Items.Count == 2,
+    "...and the third Potion starts a new stack because the first is full");
+
+// Removal works from any cell of the item and frees exactly its cells.
+var removeGrid = new GridInventory(3, 1);
+removeGrid.TryPlace("Crate", 0, 0, 2, 1, 1, out _);
+GridItem removedCrate = removeGrid.RemoveAt(1);
+Check(removedCrate != null && removedCrate.Name == "Crate" &&
+      removeGrid.ItemAt(0) == null && removeGrid.ItemAt(1) == null && removeGrid.Items.Count == 0,
+    "`RemoveAt` on any covered cell frees exactly the cells the item covered");
+Check(removeGrid.RemoveAt(0) == null && removeGrid.LastRefusal == GridRefusal.Empty,
+    "removing from an empty cell reports `Empty` and changes nothing");
+
+// The two words.
+var addInvSpec = parser.Parse("when me appears\n  add Sword to my inventory\n  add Crate to my inventory at 2,2\n");
+Check(addInvSpec.Events[0].Body[0].Statement is AddInventoryNode plainAdd &&
+      plainAdd.Thing == "Sword" && !plainAdd.HasPoint,
+    "`add Sword to my inventory` parses to an auto-placed AddInventoryNode");
+Check(addInvSpec.Events[0].Body[1].Statement is AddInventoryNode pointAdd &&
+      pointAdd.Thing == "Crate" && pointAdd.HasPoint && pointAdd.PointX == 2 && pointAdd.PointY == 2,
+    "`add Crate to my inventory at 2,2` keeps its column and row");
+ExpectParseError("when me appears\n  add Sword to my inventory at 2\n", "column,row",
+    "a point without a comma is a friendly error");
+
+var removeInvSpec = parser.Parse("when me appears\n  remove Sword from my inventory slot 3\n");
+Check(removeInvSpec.Events[0].Body[0].Statement is RemoveInventoryNode inventoryRemove &&
+      inventoryRemove.Thing == "Sword" && inventoryRemove.Slot == 3,
+    "`remove Sword from my inventory slot 3` parses to a RemoveInventoryNode");
+ExpectParseError("when me appears\n  remove Sword from my inventory\n", "looks like",
+    "`remove ... from my inventory` without `slot` names the shape");
+
+// Runtime: the words share the bag, and a refusal changes nothing at all.
+ItemData.LoadData(new EventParser().Parse(@"
+when game starts
+  set CrateWidth to 2
+  set CrateHeight to 2
+  set CrateMaxStack to 1"));
+
+var invEngine = FreshEngine(new FakeWorld());
+var invPlayer = new FakeActor("Player");
+var invWarnings = new List<string>();
+invEngine.OnRuntimeWarning = message => invWarnings.Add(message);
+invEngine.AddSheet(invPlayer, parser.Parse(@"
+when game starts
+  add Crate to my inventory at 1,1
+  add Sword to my inventory
+when Q is pressed
+  add Crate to my inventory at 1,1
+when R is pressed
+  remove Sword from my inventory slot 1
+when W is pressed
+  remove Sword from my inventory slot 3
+when E is pressed
+  remove Crate from my inventory slot 1"));
+invEngine.SessionStarted();
+invEngine.Tick(0);
+GridInventory invGrid = invEngine.InventoryFor(invPlayer);
+Check(invGrid != null && invGrid.ItemAt(0, 0) != null && invGrid.ItemAt(1, 1) != null &&
+      invGrid.ItemAt(0, 0).Width == 2 && invGrid.ItemAt(0, 0).Height == 2,
+    "`add Crate to my inventory at 1,1` places a 2x2 item on the four cells from 1,1");
+Check(invEngine.BagHas(invPlayer, "Crate") && invEngine.BagCount(invPlayer, "Sword") == 1,
+    "the bag stays the store: both placements added the item to it");
+
+invEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+invEngine.Tick(1);
+Check(invEngine.BagCount(invPlayer, "Crate") == 1 && invWarnings.Count == 1 &&
+      invWarnings[0].Contains("at 1,1") && invWarnings[0].Contains("covers that cell"),
+    "a taken point warns once and adds nothing \u2014 not even to the bag");
+
+invEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "R" });
+invEngine.Tick(2);
+Check(invWarnings.Count == 2 && invWarnings[1].Contains("holds Crate") &&
+      invEngine.BagHas(invPlayer, "Crate") && invEngine.BagCount(invPlayer, "Sword") == 1,
+    "a slot holding another item warns once and changes nothing");
+
+invEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "W" });
+invEngine.Tick(3);
+Check(!invEngine.BagHas(invPlayer, "Sword") && invGrid.ItemAt(2, 0) == null,
+    "`remove Sword from my inventory slot 3` frees its cell and the same stack leaves the bag");
+
+invEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+invEngine.Tick(4);
+Check(!invEngine.BagHas(invPlayer, "Crate") && invGrid.ItemAt(0, 0) == null &&
+      invGrid.Items.Count == 0,
+    "`remove Crate from my inventory slot 1` frees all four cells it covered");
+Check(invEngine.InventoryFor(invPlayer).Width == EventRuntime.DefaultInventoryWidth &&
+      invEngine.InventoryFor(invPlayer).Height == EventRuntime.DefaultInventoryHeight,
+    "a grid made with no `InventoryWidth` / `InventoryHeight` globals is the 8x5 default");
+
+ItemData.LoadData(new EventParser().Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+
 // `remove <thing> from my bag` decrements the count
 var removeEngine = FreshEngine(new FakeWorld());
 var remPlayer = new FakeActor("Player");

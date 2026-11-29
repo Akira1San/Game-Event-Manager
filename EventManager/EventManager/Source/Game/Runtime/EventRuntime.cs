@@ -444,6 +444,10 @@ namespace Game
         /// <summary>The runtime grids behind `clear grid` / `set slot` / `fill grid`
         /// (Task 34 Part B). The slots survive a hot reload and a scene change.</summary>
         public GridManager Grids = new GridManager();
+        /// <summary>actor -> its 2-D inventory grid (Task_FPS Phase 6 Part B). Runtime state like
+        /// the bag: the bag is the store and these cells are where its items sit.</summary>
+        private readonly Dictionary<object, GridInventory> inventories =
+            new Dictionary<object, GridInventory>();
 
         /// <summary>The global `my cursor` reads and `when cursor changes` watches (Task 48
         /// Part E). The bridge writes the resolved name here every frame.</summary>
@@ -567,6 +571,10 @@ namespace Game
         /// <summary>Paint one runtime grid into the scene's authored slots after a grid word, and
         /// when a scene loads (Task 34 Part B).</summary>
         public Action<string, IReadOnlyList<GridSlot>> OnGridChanged = (name, slots) => { };
+        /// <summary>Repaint one actor's inventory grid after a cell changed (Task_FPS Phase 6
+        /// Part B). Part C's bridge handler paints the authored slot actors; the runtime only says
+        /// whose grid changed.</summary>
+        public Action<object> OnInventoryChanged = actor => { };
 
         private readonly List<SheetInstance> sheets = new List<SheetInstance>();
         private readonly HashSet<string> warnedLines = new HashSet<string>();
@@ -1743,6 +1751,52 @@ namespace Game
         /// </summary>
         public const string BagCountPrefix = "bag count of ";
 
+        /// <summary>A fresh inventory's size, from these two globals (Task_FPS Phase 6 Part B);
+        /// the defaults are the 8x5 block Part C authors.</summary>
+        public const string InventoryWidthVariable = "InventoryWidth";
+        public const string InventoryHeightVariable = "InventoryHeight";
+        public const int DefaultInventoryWidth = 8;
+        public const int DefaultInventoryHeight = 5;
+
+        /// <summary>
+        /// This actor's inventory grid, created on first use at `InventoryWidth` x
+        /// `InventoryHeight` (8x5 when the project sets neither). The size is read once, when the
+        /// grid is made, so a word that changes the globals later cannot reshape a grid items are
+        /// already sitting in.
+        /// </summary>
+        public GridInventory InventoryOf(object owner)
+        {
+            if (inventories.TryGetValue(owner, out GridInventory grid))
+                return grid;
+            // A grid size nobody set is not a missing value worth warning about, so the globals
+            // are only read when they exist.
+            int width = Variables.HasGlobal(InventoryWidthVariable)
+                ? (int)Math.Round(Variables.GetGlobal(InventoryWidthVariable).AsNumber())
+                : 0;
+            int height = Variables.HasGlobal(InventoryHeightVariable)
+                ? (int)Math.Round(Variables.GetGlobal(InventoryHeightVariable).AsNumber())
+                : 0;
+            grid = new GridInventory(
+                width > 0 ? width : DefaultInventoryWidth,
+                height > 0 ? height : DefaultInventoryHeight);
+            inventories[owner] = grid;
+            return grid;
+        }
+
+        /// <summary>The grid this actor already has, or null — so merely painting a window never
+        /// creates one.</summary>
+        public GridInventory InventoryFor(object owner)
+        {
+            return owner != null && inventories.TryGetValue(owner, out GridInventory grid) ? grid : null;
+        }
+
+        /// <summary>Forgets an actor's grid. A load rebuilds it by auto-place from the bag, which
+        /// is the save hand-off Phase 6 Part B decided (see Phase 8).</summary>
+        public void ForgetInventory(object owner)
+        {
+            inventories.Remove(owner);
+        }
+
         /// <summary>Record that <paramref name="wearer"/> is now wearing <paramref name="thing"/>.</summary>
         public void EquipItem(object wearer, string thing)
         {
@@ -2834,6 +2888,10 @@ namespace Game
                 {
                     ExecuteAdd(context, add);
                 }
+                else if (statement is AddInventoryNode addInventory)
+                {
+                    ExecuteAddInventory(context, addInventory);
+                }
                 else if (statement is AddKillNode addKill)
                 {
                     ExecuteAddKill(context, addKill);
@@ -2845,6 +2903,10 @@ namespace Game
                 else if (statement is BagRemoveNode bagRemove)
                 {
                     ExecuteBagRemove(context, bagRemove);
+                }
+                else if (statement is RemoveInventoryNode removeInventory)
+                {
+                    ExecuteRemoveInventory(context, removeInventory);
                 }
                 else if (statement is EquipNode equip)
                 {
@@ -3750,6 +3812,59 @@ namespace Game
         private void ExecuteBagRemove(EventContext context, BagRemoveNode node)
         {
             context.Runtime.BagRemove(context.Me, node.Thing);
+        }
+
+        /// <summary>
+        /// <c>add &lt;thing&gt; to my inventory [at &lt;x&gt;,&lt;y&gt;]</c> (Task_FPS Phase 6
+        /// Part B): one item into the actor's grid, then into the bag, because the bag stays the
+        /// store and the cells are a view of it. A refusal — the cell is taken, the footprint runs
+        /// off the grid, there is no room — warns once and changes nothing at all, the bag
+        /// included, so the two can never disagree.
+        /// </summary>
+        private void ExecuteAddInventory(EventContext context, AddInventoryNode node)
+        {
+            GridInventory grid = InventoryOf(context.Me);
+            ItemData.Footprint(Variables, node.Thing, out int width, out int height, out int maxStack);
+            bool placed = node.HasPoint
+                ? grid.TryPlace(node.Thing, node.PointX - 1, node.PointY - 1, width, height, maxStack, out _)
+                : grid.TryAutoPlace(node.Thing, width, height, maxStack, out _);
+            if (!placed)
+            {
+                string shape = node.HasPoint
+                    ? $"add {node.Thing} to my inventory at {node.PointX},{node.PointY}"
+                    : $"add {node.Thing} to my inventory";
+                OnRuntimeWarning($"`{shape}` was refused — {GridInventory.Describe(grid.LastRefusal)}.");
+                return;
+            }
+            BagAdd(context.Me, node.Thing, BagItemFor(context, node.Thing));
+            OnInventoryChanged(context.Me);
+        }
+
+        /// <summary>
+        /// <c>remove &lt;thing&gt; from my inventory slot &lt;n&gt;</c> (Task_FPS Phase 6 Part B):
+        /// takes one item off the cell `n` names — any cell of a 2x2 item answers the whole item —
+        /// and the same stack out of the bag. A slot that holds another item, or nothing, warns
+        /// once and changes nothing, so a mistyped slot can never eat an item.
+        /// </summary>
+        private void ExecuteRemoveInventory(EventContext context, RemoveInventoryNode node)
+        {
+            GridInventory grid = InventoryOf(context.Me);
+            GridItem item = grid.ItemAt(node.Slot - 1);
+            if (item == null)
+            {
+                OnRuntimeWarning(
+                    $"slot {node.Slot} of my inventory is empty — `remove {node.Thing} from my inventory slot {node.Slot}` changed nothing.");
+                return;
+            }
+            if (!string.Equals(item.Name, node.Thing, StringComparison.OrdinalIgnoreCase))
+            {
+                OnRuntimeWarning(
+                    $"slot {node.Slot} of my inventory holds {item.Name}, not {node.Thing} — nothing was removed.");
+                return;
+            }
+            grid.RemoveAt(node.Slot - 1);
+            BagRemove(context.Me, node.Thing);
+            OnInventoryChanged(context.Me);
         }
 
         private void ExecuteEquip(EventContext context, EquipNode node)

@@ -102,6 +102,27 @@ namespace Game
         public string Thing = "";
     }
 
+    /// <summary><c>add &lt;thing&gt; to my inventory [at &lt;x&gt;,&lt;y&gt;]</c> — one item into
+    /// the 2-D grid (Task_FPS Phase 6 Part B). No point means the first free cells.</summary>
+    public class AddInventoryNode : StatementNode
+    {
+        public string Thing = "";
+        public bool HasPoint;
+        /// <summary>The column the sheet wrote, 1-based (`at 2,3` is column 2). The runtime
+        /// subtracts one before it reaches the grid.</summary>
+        public int PointX = 1;
+        public int PointY = 1;
+    }
+
+    /// <summary><c>remove &lt;thing&gt; from my inventory slot &lt;n&gt;</c> — one item out of the
+    /// 2-D grid (Task_FPS Phase 6 Part B). The slot is 1-based and row-major, the cell a click on
+    /// the grid names.</summary>
+    public class RemoveInventoryNode : StatementNode
+    {
+        public string Thing = "";
+        public int Slot = 1;
+    }
+
     public class EquipNode : StatementNode
     {
         public string Thing = "";
