@@ -1,0 +1,137 @@
+# Player_Augs.events — augmentations, energy and Praxis (Task_FPS Phase 2, Deus Ex track).
+#
+# There are no augmentation words: an aug is a flat per-actor variable and the sheet spends,
+# switches and gates it with `set` / `add` / `when <var> changes`. The C# half
+# (`Runtime/AugManager.cs`, ticked by `FlaxActions.StepAugs`) only keeps the pool honest:
+#
+#   my Praxis                 spendable unlock currency
+#   my Aug_<Name>             aug level (0 or unset = locked)
+#   my Aug_<Name>_Active      on/off flag — this sheet writes it, nothing else
+#   my Aug_<Name>_Cooldown    seconds before it may start again
+#   my Aug_<Name>_Drain       optional energy per second while on (default 10)
+#   my Aug_<Name>_Speed       optional move-speed multiplier while on (C#-side, unused here)
+#   my Aug_<Name>_Hide        hide the body while on — this is the cloak's visual
+#   my AugEnergy / my AugEnergyMax / my AugEnergyRegen    the pool (100 / 100 / 4 per s)
+#
+# So this sheet needs no `when every 0.1 seconds` drain loop and no cooldown timer: the manager
+# drains each active aug once per tick, writes `false` into every active flag the moment the pool
+# hits 0, and ticks the cooldowns down. It also refuses a flag this sheet writes while the aug is
+# locked, still cooling down, or the pool is at the 10-energy activation floor — the same three
+# gates the blocks below spell out, so a missing gate is a refused aug, never a free one.
+#
+# Host contract: `my BaseSpeed` is the walk speed `my Pace` is computed from (a sheet that never
+# sets one gets 240, the FPS_Player feel). `my JumpPower` is the take-off `jump strength my
+# JumpPower` in FPS_Controls asks for; the Jump aug raises it by 100 per level.
+#
+# Keys: 1 buy Cloak (5 Praxis), 2 buy Speed (4), 3 buy Jump (3), 4 upgrade Cloak (10),
+#       F toggle Cloak, G toggle Speed.
+
+when game starts
+  set my Praxis to 12
+  set my AugEnergy to 100
+  set my AugEnergyMax to 100
+  # Cloak: unlocked with Praxis, drains 12/s while on, hidden with `_Hide` (no `hide me` line —
+  # the bridge draws nothing for the actor instead of deactivating it, so the body, the sheet and
+  # the camera child all keep running).
+  set my Aug_Cloak to 0
+  set my Aug_Cloak_Active to false
+  set my Aug_Cloak_Cooldown to 0
+  set my Aug_Cloak_Drain to 12
+  set my Aug_Cloak_Hide to 1
+  # Speed: raises `my Pace` while its flag is on.
+  set my Aug_Speed to 0
+  set my Aug_Speed_Active to false
+  set my Aug_Speed_Cooldown to 0
+  # Jump: passive — the level alone raises `my JumpPower`.
+  set my Aug_Jump to 0
+  set my SpeedBonus to 0
+  set my JumpPower to 350
+
+# A sheet that never set a walk speed gets the number FPS_Player uses, so this file works alone.
+when game starts
+  my BaseSpeed is lower than 1
+  set my BaseSpeed to 240
+
+when game starts
+  set my Pace to my BaseSpeed
+
+# --- Praxis ----------------------------------------------------------------------------------
+# The price is the sheet's business, not C#'s: `AugManager.TryUnlock` exists for a sheet that
+# wants the same spend in one word, and these blocks show the pure-events version.
+
+when 1 is pressed
+  my Praxis is higher than 4
+  my Aug_Cloak is 0
+  add -5 to my Praxis
+  set my Aug_Cloak to 1
+
+when 2 is pressed
+  my Praxis is higher than 3
+  my Aug_Speed is 0
+  add -4 to my Praxis
+  set my Aug_Speed to 1
+
+when 3 is pressed
+  my Praxis is higher than 2
+  my Aug_Jump is 0
+  add -3 to my Praxis
+  set my Aug_Jump to 1
+
+when 4 is pressed
+  my Praxis is higher than 9
+  my Aug_Cloak is 1
+  add -10 to my Praxis
+  set my Aug_Cloak to 2
+
+# --- Cloak -----------------------------------------------------------------------------------
+# Three gates: bought, off cooldown, and enough pool to start. Switching it off by hand costs a
+# few seconds before it can come back; running out of energy does too, but the manager writes the
+# flag off itself, so there is no `when my AugEnergy becomes 0` block to forget.
+
+when F is pressed
+  my Aug_Cloak is higher than 0
+  my Aug_Cloak_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to true
+
+when F is pressed
+  my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to false
+  set my Aug_Cloak_Cooldown to 4
+
+# --- Speed -----------------------------------------------------------------------------------
+# `my SpeedBonus` is the level while the aug is on and 0 while it is off, so one `changes` block
+# does the arithmetic for both. No parentheses in `set`, and three operators at most: the flat
+# form of `BaseSpeed * (1 + 0.5 * level)` is `BaseSpeed + BaseSpeed * 0.5 * level`.
+
+when my Aug_Speed_Active becomes true
+  set my SpeedBonus to my Aug_Speed
+
+when my Aug_Speed_Active becomes false
+  set my SpeedBonus to 0
+
+when my Aug_Speed changes
+  my Aug_Speed_Active is true
+  set my SpeedBonus to my Aug_Speed
+
+when my SpeedBonus changes
+  set my Pace to my BaseSpeed + my BaseSpeed * 0.5 * my SpeedBonus
+
+when G is pressed
+  my Aug_Speed is higher than 0
+  my Aug_Speed_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Speed_Active is true
+  set my Aug_Speed_Active to true
+
+when G is pressed
+  my Aug_Speed_Active is true
+  set my Aug_Speed_Active to false
+  set my Aug_Speed_Cooldown to 2
+
+# --- Jump ------------------------------------------------------------------------------------
+# Passive: no flag, no drain — a bought level is a stronger take-off. 350 is the plain `jump`.
+
+when my Aug_Jump changes
+  set my JumpPower to 350 + my Aug_Jump * 100

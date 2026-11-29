@@ -131,12 +131,14 @@ namespace Game
             return variables.GetLocal(me, Sprint.SpeedVariable).AsNumber();
         }
 
-        /// <summary>Everything that scales a <c>move</c> speed: the stance (a crouch halves it)
-        /// and the pace (a sprint multiplies it). A crouched sprint is 1x, so neither word can be
-        /// used to cheat the other.</summary>
+        /// <summary>Everything that scales a <c>move</c> speed: the stance (a crouch halves it),
+        /// the pace (a sprint multiplies it) and any active aug that asked for a multiplier of its
+        /// own (Task_FPS Phase 2). A crouched sprint is 1x, so neither word can be used to cheat
+        /// the other.</summary>
         private static double PaceSpeedFactor(EventContext context)
             => Stance.SpeedFactor(StanceOf(context)) *
-               Sprint.SpeedFactor(PaceOf(context), SprintSpeedOf(context));
+               Sprint.SpeedFactor(PaceOf(context), SprintSpeedOf(context)) *
+               AugSpeedFactor(context);
 
         /// <summary>
         /// <c>sprint</c> / <c>walk</c> / <c>toggle sprint</c> (Task_FPS Phase 3): a pace, not a

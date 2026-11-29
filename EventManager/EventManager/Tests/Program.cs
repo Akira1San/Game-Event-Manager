@@ -30,6 +30,7 @@ RunDialogueRunnerTests();
 RunDialogueShippedTests();
 RunUiListTests();
 RunGameFileTests();
+RunAugTests();
 
 Console.WriteLine($"{passed} passed, {failed} failed");
 if (failed > 0)

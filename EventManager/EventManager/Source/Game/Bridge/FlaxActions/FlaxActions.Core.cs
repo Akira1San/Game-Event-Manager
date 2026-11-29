@@ -107,6 +107,8 @@ namespace Game
             StandBodies.Clear();
             StanceSink.Clear();
             SprintMarks.Clear();
+            AugManagers.Clear();
+            AugHiddenModels.Clear();
             SoundIndexCache = null;
             AnimIndexCache = null;
             AnimFullNames = null;

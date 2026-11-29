@@ -12,6 +12,7 @@ namespace Game
             MovedThisTick.Clear();
             StepAltitude();
             StepSprint(deltaTime);
+            StepAugs(deltaTime);
             StepAudio(deltaTime);
             for (int i = ActiveSounds.Count - 1; i >= 0; i--)
                 if (ActiveSounds[i].Source == null)

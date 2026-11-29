@@ -253,6 +253,16 @@ namespace Game
         /// body actually moved (standing still while holding Shift is free).</summary>
         private static readonly Dictionary<Actor, Vector3> SprintMarks = new Dictionary<Actor, Vector3>();
 
+        /// <summary>One aug manager per actor that carries `my Aug_*` / `my AugEnergy` variables
+        /// (Task_FPS Phase 2). Keyed by actor, cleared when the scene goes away.</summary>
+        private static readonly Dictionary<Actor, AugManager> AugManagers =
+            new Dictionary<Actor, AugManager>();
+
+        /// <summary>The models an active `_Hide` aug is drawing nothing for, with the draw modes
+        /// they had before, so the restore gives the scene's own look back.</summary>
+        private static readonly Dictionary<Actor, List<KeyValuePair<Actor, DrawPass>>> AugHiddenModels =
+            new Dictionary<Actor, List<KeyValuePair<Actor, DrawPass>>>();
+
         /// <summary>How wide `damage area` is when the line writes no `for radius`.</summary>
         private const double DefaultDamageAreaRadius = 150;
 

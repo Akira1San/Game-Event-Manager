@@ -10,6 +10,8 @@
 #
 # What the including sheet is expected to provide:
 #   · `my Pace`  — the speed every move asks for. If it is never set, every move runs at 0.
+#   · `my JumpPower` — take-off speed in cm/s. The plain `jump` is 350 when the sheet says
+#     nothing, which is why the Space line names the variable (the Jump aug raises it).
 #   · optionally `my SprintSpeed` (default 2), `my MaxStamina` (default 100) and
 #     `my Stamina` (set it to `my MaxStamina` on start to have a bar at all; with no
 #     `my Stamina` a sprint is free).
@@ -52,10 +54,11 @@ when Left Ctrl is released
   stand
 
 # `jump` already refuses a mid-air take-off; the gate says so out loud, so a future
-# `jump again` (double jump) stays a deliberate exception.
+# `jump again` (double jump) stays a deliberate exception. `my JumpPower` is the one take-off
+# number, so a sheet can raise it (an aug level) instead of writing a second jump line.
 when Space is pressed
   me is on ground
-  jump
+  jump strength my JumpPower
 
 # One key flips capture, so a menu or the debugger stays usable.
 when Escape is pressed

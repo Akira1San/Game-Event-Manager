@@ -1,9 +1,11 @@
-# FPS_Player.events — the first-person player's feel and setup (Task_FPS Phases 1–3).
+# FPS_Player.events — the first-person player's feel and setup (Task_FPS Phases 1–3 + augs).
 #
 # The keys themselves are not here: `include "FPS_Controls"` pulls in the shared controller
-# (W/A/S/D, Shift sprint, Ctrl crouch, Space jump, Escape cursor lock). This file only holds
-# what is specific to this player — the speed numbers, the stamina bar and the capture on
-# start — so a second first-person character is a copy of these three lines plus the include.
+# (W/A/S/D, Shift sprint, Ctrl crouch, Space jump, Escape cursor lock), and
+# `include "Player_Augs"` pulls in the augmentation sheet (Praxis, cloak, speed and jump augs).
+# This file only holds what is specific to this player — the speed numbers, the stamina bar and
+# the capture on start — so a second first-person character is a copy of these few lines plus the
+# two includes.
 #
 # Scene setup: the player actor carries this sheet's EventSheet with
 #   First Person, Use Physics Movement and Move Relative To Camera ticked,
@@ -11,13 +13,19 @@
 # (that child is the eyes: the mouse pitches it).
 #
 # Feel knobs are globals: `set LookSensitivity to 0.15`, `set LookInvertY to 1`.
+#
+# `my BaseSpeed` is the one walk speed: `my Pace` is computed from it here and by the aug sheet
+# (the Speed aug raises it), and `my JumpPower` — which `jump strength my JumpPower` in
+# FPS_Controls asks for — is owned by Player_Augs (350, plus 100 per Jump level).
 
 when game starts
   lock cursor
   # Every `move` in FPS_Controls asks for `my Pace`, so this one number is the walk speed;
   # 240 × 1.75 = 420 while sprinting.
-  set my Pace to 240
+  set my BaseSpeed to 240
+  set my Pace to my BaseSpeed
   set my SprintSpeed to 1.75
   set my Stamina to 100
 
 include "FPS_Controls"
+include "Player_Augs"

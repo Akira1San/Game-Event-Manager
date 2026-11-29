@@ -21,6 +21,10 @@ event language; the bridge supplies the FPS-specific C# that existing words cann
   the `my Sprinting` mirror (`Runtime/Sprint.cs` + 7 checks). `jump` / `jump strength` / `jump
   again` and `me is on ground` / `me is airborne` were already shipped by Task 7 G4 phase 3, so the
   sheet now gates Space instead of adding a word.
+- [x] Deus Ex Phase 2 (augmentations & Praxis) shipped: `Runtime/AugManager.cs` owns the energy
+  pool, the cooldowns and the Praxis purse over flat `my Aug_*` variables (no aug name in C#),
+  `GameFiles/Player_Augs.events` buys, switches and computes cloak/speed/jump on existing words,
+  and `FlaxActions.StepAugs` wires the two data-driven effects (`_Speed`, `_Hide`). 32 new checks.
 - [ ] Still open: the editor play-checks, and FPS Phases 4–5 (ADS/FOV, gunplay, the acceptance scene).
 
 ## Context / reuse (already in repo)
@@ -148,81 +152,274 @@ The Deus Ex track further down numbers its own phases
 
 # Phase 2 — Augmentations & Praxis (core Deus Ex identity)
 
-Goal: active augs (cloak, speed, jump, wall-punch, taser), passive augs (health, recoil, hacking), an
-energy pool, and Praxis points to unlock/upgrade. All aug state lives in per-actor variables so the
-event language drives it; a C# `AugManager` owns active-aug ticking and unlock gating.
+Goal: active augs (cloak, speed, jump, wall-punch, taser), passive augs (health, recoil, hacking),
+an energy pool, and Praxis points to unlock/upgrade. **No new language keywords.** All aug state
+lives in flat per-actor variables (`my Praxis`, `my Aug_Cloak`, `my Aug_Cloak_Active`, `my
+Aug_Cloak_Cooldown`, `my AugEnergy`) manipulated with existing `set` / `add` / `when <var> changes`
+words. A generic C# `AugManager` reads those variables each tick and applies effects — no aug names
+hardcoded in C#.
 
 Depends on Phase 1 (FPS controls) and Task 3 (variables + runtime).
 
-### New words
-- [ ] `set my Praxis to <n>` / `add <n> to my Praxis` — spendable unlock currency.
-- [ ] `my Aug <name> is <level>` / `set my Aug <name> to <level>` — per-aug level read/write.
-- [ ] `when my Aug <name> becomes <level>` — unlock trigger.
-- [ ] `activate <aug name>` / `deactivate <aug name>` — toggle an active aug.
-- [ ] `when <aug name> is active` / `when <aug name> is not active` — condition.
-- [ ] `set my AugEnergy to <n>` / `add <n> to my AugEnergy` — energy pool.
-- [ ] `when my AugEnergy is lower than <n>` — low-energy condition.
-- [ ] `set my Aug <name> cooldown to <n>` / `when <aug name> cooldown ends`.
-- [ ] `spend <n> Praxis on <aug name>` — combined unlock + deduct action.
+### Variable naming convention (events-side, no new words)
 
-### Bridge C#
-- [ ] `Runtime/AugManager.cs` (pure, unit tested): dictionary aug name → `{level, active, costPerSec, cooldownRemaining, prerequisites}`; `CanUnlock`, `Unlock`, `SetActive`, `TickEnergy(dt)`.
-- [ ] `Bridge/FlaxActions`: `ActivateAug(name)` / `DeactivateAug(name)`; energy deducted each tick while active, auto-deactivates at 0; `spend Praxis` validates level caps + prereqs then deducts.
-- [ ] Aug effects wired to existing words: **Cloak** → `hide me` + reduces enemy sight radius; **Speed** → move-speed multiplier; **Jump** → vertical impulse on `jump`; **Taser** → ranged non-lethal `send message "stun"`.
-- [ ] `WordRegistry.cs` + `EventParser.cs`: new trigger/action/condition entries; `keywords.html` rows.
+| Variable | Meaning |
+|---|---|
+| `my Praxis` | Spendable unlock currency |
+| `my Aug_<Name>` | Aug level (0 = locked) |
+| `my Aug_<Name>_Active` | Active flag (true/false) |
+| `my Aug_<Name>_Cooldown` | Seconds remaining before reactivation |
+| `my AugEnergy` | Energy pool (0–100) |
+| `my Pace`, `my JumpPower` | Computed from aug levels |
+
+### Example events sheet (pure existing words)
+
+```text
+# --- Player_Augs.events ---
+
+when me appears
+  set my Praxis to 0
+  set my Aug_Cloak to 0
+  set my Aug_Cloak_Active to false
+  set my Aug_Cloak_Cooldown to 0
+  set my AugEnergy to 100
+  set my Aug_Speed to 0
+  set my BaseSpeed to 45
+  set my Pace to 45
+  set my JumpPower to 350
+
+# Toggle cloak (F key) — unlocked, energy, not on cooldown
+when F is pressed
+  my Aug_Cloak is higher than 0
+  my Aug_Cloak_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to true
+
+when F is pressed
+  my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to false
+
+# Visual: hide/show while cloaked
+when my Aug_Cloak_Active becomes true
+  hide me
+
+when my Aug_Cloak_Active becomes false
+  show me
+
+# Energy drain while any aug is active
+when every 0.1 seconds
+  my Aug_Cloak_Active is true
+  my AugEnergy is higher than 0
+  add -1 to my AugEnergy
+
+when every 0.1 seconds
+  my Aug_Speed_Active is true
+  my AugEnergy is higher than 0
+  add -1 to my AugEnergy
+
+# Auto-deactivate at 0 energy
+when my AugEnergy becomes 0
+  my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to false
+
+when my AugEnergy becomes 0
+  my Aug_Speed_Active is true
+  set my Aug_Speed_Active to false
+
+# Cooldown tick
+when every 0.1 seconds
+  my Aug_Cloak_Cooldown is higher than 0
+  add -0.1 to my Aug_Cloak_Cooldown
+  my Aug_Cloak_Cooldown is lower than 0
+  set my Aug_Cloak_Cooldown to 0
+
+# Speed aug computes pace from its level
+when my Aug_Speed changes
+  set my Pace to my BaseSpeed * (1 + my Aug_Speed * 0.5)
+
+# Jump aug computes jump power from its level
+when my Aug_Jump changes
+  set my JumpPower to 350 + my Aug_Jump * 100
+
+# Unlock aug with Praxis
+when 1 is pressed
+  my Praxis is higher than 5
+  my Aug_Cloak is 0
+  add -5 to my Praxis
+  set my Aug_Cloak to 1
+```
+
+### New words
+- [x] None — all aug logic uses existing `set` / `add` / `when <var> changes` / `hide` / `show` / `move` / `jump`. Nothing was added to `WordRegistry.cs`, `EventParser.cs` or `keywords.html`.
+
+### Bridge C# (generic, no aug names hardcoded)
+- [x] `Runtime/AugManager.cs` (pure, unit tested): reads any `my Aug_*` / `my Aug_*_Active` / `my AugEnergy` / `my Praxis` variables through a resolver delegate; drains energy per tick for each active `Aug_*_Active`; auto-writes `false` to that active flag when energy hits 0; ticks cooldowns down. Knows nothing about "Cloak", "Speed", or "Jump" by name. It discovers its augs from the variable names (`Aug_` and not a `_Active` / `_Cooldown` / `_Drain` / `_Speed` / `_Hide` suffix), so `Aug_AnythingAtAll` behaves exactly like `Aug_Cloak`. Also shipped: an optional `_Drain` per aug (default 10/s), pool refill at 4/s with nothing on (`my AugEnergyRegen` overrides, 0 disables), the 10-energy activation floor, `TryActivate` / `CanActivate` / `Deactivate`, `TrySpendPraxis` / `TryUnlock`, and a refusal that writes back `false` for a flag a sheet set while the aug is locked, cooling down or under the floor — the rules hold even when a sheet forgets a gate.
+- [x] `Bridge/FlaxActions.Step()`: `StepAugs(dt)` gives every actor that carries aug variables one cached `AugManager`, ticks it each frame and applies the two effects off variable names alone — `my Aug_<Name>_Speed` multiplies every `move` through the existing `PaceSpeedFactor` (beside stance and sprint), and `my Aug_<Name>_Hide` sets the actor's model draw modes to none while the aug is on (cloak without `hide me`: the actor stays active, so its body, sheet and camera child keep working). Managers and hidden models are dropped when the scene goes away.
+  - Which effects an aug has is its variables' business, not C#'s: a sheet that only computes `my Pace` itself (as `Player_Augs.events` does) never sets `_Speed`, so the two routes cannot double-count.
+- [x] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [x] `keywords.html`: **no changes needed.**
 
 ### Files
-- [ ] `Source/Game/GameFiles/Augs.events` — global Praxis/aug sheet.
-- [ ] `Source/Game/GameFiles/Player_Augs.events` — per-player aug activation (e.g. `when F is pressed → activate Cloak`).
-- [ ] Unit tests: unlock gating, energy drain to 0 deactivates, prereq chain, cloak sight-radius multiplier.
+- [x] `Source/Game/GameFiles/Player_Augs.events` — full aug sheet (example above), deliberately without the example's `when every 0.1 seconds` drain and cooldown loops: the manager owns those. Ships Praxis purchases (1 Cloak, 2 Speed, 3 Jump, 4 Cloak level 2), F toggles Cloak, G toggles Speed, the passive Jump level raises `my JumpPower` (350 + 100 per level) and the Speed level raises `my Pace` from `my BaseSpeed`. It is pulled into `FPS_Player.events` with `include "Player_Augs"`, and `FPS_Controls.events` now jumps with `jump strength my JumpPower`.
+- [x] `Source/Game/Runtime/AugManager.cs` — generic pure logic, unit tested.
+- [x] Unit tests (`Tests/Domains/AugTests.cs`): energy drain to 0 auto-deactivates; cooldown ticks down; generic name resolution (no hardcoded aug names); Praxis spend blocked when insufficient; plus two active augs draining their own rates, the activation floor, a locked aug, compound `_Speed` multipliers, `_Hide`, and the shipped sheet played headlessly (start values, pace from the Speed aug on and off, `my JumpPower` from the Jump level, the sheet's own 12/s cloak drain).
 
 ### Done-when
-- [ ] Praxis earned → spent → aug level rises; `when my Aug Cloak becomes 1` fires.
-- [ ] Activate Cloak → player hidden + enemies detect at shorter range; energy drains, deactivates at 0.
-- [ ] Speed aug multiplies move speed; Jump aug raises jump strength.
-- [ ] `spend` blocked when Praxis insufficient or prereq missing (friendly warning, no crash).
+- [x] Praxis earned → spent → aug level rises (all in `.events`, no C# unlock gating).
+- [x] Activate cloak → player hidden; energy drains continuously; deactivates at 0 energy.
+- [x] Speed aug raises `my Pace`; movement reads the new pace.
+- [x] Jump aug raises `my JumpPower`; `jump strength my JumpPower` uses the bonus.
+- [x] Cooldown blocks reactivation until it reaches 0.
+- [x] All new unit tests green (32 new checks, 3263 passed / 3 failed — the 3 are the pre-existing `RpgDataTests` sheet checks); Flax module build 0 errors; no new keywords added.
+- [ ] Editor check: run `Content/scenes/FPS_Temp.scene` (its player already plays `FPS_Player.events`, which includes the aug sheet) — 1/2/3/4 spend Praxis and raise a level, F cloaks (the Body model disappears, the pool drops 12/s, it switches itself off at 0), G raises the walk speed and drains, Space jumps higher after a Jump level. Nothing was played.
 
 ---
 
 # Phase 3 — Stealth, Detection & Cover
 
-Goal: guard alert states (idle/suspicious/alert/combat), line-of-sight + sound-based detection,
-shadow/light visibility, cover snap/peek/lean/blind-fire, takedowns (lethal/non-lethal), body dragging
+Goal: Deus Ex: HR's four enemy alert states (normal / suspicious / alarmed / hostile), shared
+awareness so one guard spotting the player puts others on alert, line-of-sight + sound detection,
+shadow/light visibility, cover snap/peek/blind-fire, takedowns (lethal/non-lethal), body dragging
 and hiding. Reuses Task 7 (`sees`/`stops seeing`/`near`) and Task 16 Part B (sound bus).
+
+**No new event-language keywords.** Alert state lives as an ordinary per-enemy variable (`my mode` =
+`normal`/`suspicious`/`alarmed`/`hostile`), manipulated with existing `set` / `add` / `when <var>
+changes` words. A generic C# `AwarenessRegistry` owns shared state that is awkward to do per-actor:
+the Last Known Player Position (LKP) that all enemies can investigate, and zone alert levels. The
+registry writes to ordinary global variables (`LastKnownPlayerX/Y/Z`, `ZoneAlert`) that `.events`
+sheets read — no enemy names hardcoded in C#.
 
 Depends on Phase 1 + Phase 2 (cloak reduces sight radius).
 
-### New words
-- [ ] `set my AlertLevel to <n>` / `my AlertLevel is higher/lower than <n>` — guard alert state.
-- [ ] `when my AlertLevel becomes "combat"` / `"suspicious"` / `"idle"` — escalation triggers.
-- [ ] `when me is in shadow` / `when me is in light` — lighting visibility (light-probe sample).
-- [ ] `snap to cover <thing>` / `unsnap cover` — cover attach/detach.
-- [ ] `peek left` / `peek right` / `center` — cover leaning.
-- [ ] `blind fire <weapon>` — shoot from cover without line of sight.
-- [ ] `when me is snapped to cover` / `when me is not snapped to cover` — cover condition.
-- [ ] `perform takedown <lethal|nonlethal>` — anim + outcome.
-- [ ] `drag body <thing>` / `hide body in <thing>` — body disposal.
-- [ ] `send alarm to <security system>` — escalate cameras/turrets.
-- [ ] `disable <camera>` / `hack <camera>` — security bypass.
+### Deus Ex alert states (modeled as `my mode` values)
 
-### Bridge C#
-- [ ] `Runtime/StealthSystem.cs` (pure): per-NPC `AlertLevel` state machine; sight radius narrows in dark / widens in light; sound-radius hearing from the existing bus.
-- [ ] `Runtime/CoverSystem.cs`: raycast from cover point to find valid cover surfaces; snap player to socket; peek offsets.
-- [ ] `Bridge/FlaxActions`: `SnapToCover` / `UnsnapCover`; `PeekLeft/Right/Center` (camera offset + aim ray from peek position); `BlindFire` (accuracy penalty); `PerformTakedown` (anim + damage or sleep + `my Conscious = false`); `DragBody` (parent body to player, move together); `HideBodyIn` (move into container, disable collision, disable sight/sound).
-- [ ] `when me is in shadow/light`: bridge samples scene lighting at player position (light-probe distance or simple light list).
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+| State | Events-side variable | Behavior |
+|---|---|---|
+| `normal` | `set my mode to "normal"` | Patrol or idle |
+| `suspicious` | `set my mode to "suspicious"` | Brief sighting/noise; investigating, decays back to normal |
+| `alarmed` | `set my mode to "alarmed"` | Confirmed disturbance; searching aggressively |
+| `hostile` | `set my mode to "hostile"` | Player confirmed; opens fire, pursues, runs to alarm |
+
+### Shared awareness via `AwarenessRegistry` (generic C# blackboard)
+
+| Global variable | Written by | Read by |
+|---|---|---|
+| `LastKnownPlayerX` / `Y` / `Z` | `AwarenessRegistry.ReportSighting` | Enemy sheets: `goto` / `move toward` the LKP |
+| `LastKnownPlayerTime` | Registry | Enemy sheets: check how stale the info is |
+| `ZoneAlert` | `AwarenessRegistry.SetZoneAlert` | All enemy sheets in zone |
+
+The registry is registered/unregistered per enemy by `EventsManager` on sheet start/destroy. It knows
+nothing about specific enemy names.
+
+### Example `.events` — four-state guard brain (existing words only)
+
+```text
+# --- Guard.events (shared by all guards) ---
+
+when me appears
+  set my mode to "normal"
+  set my SuspicionTimer to 0
+  goto random Waypoint
+
+when me arrives at Waypoint
+  wait random 0.5 to 2 seconds
+  goto random Waypoint
+
+# Saw player directly → Hostile, broadcast to allies
+when me sees Player by 10
+  set my mode to "hostile"
+  set my LastSeenX to PlayerX
+  set my LastSeenY to PlayerY
+  set my LastSeenZ to PlayerZ
+  send message "spotted" to all
+
+# Ally shouted spotted → Suspicious, investigate shared LKP
+when message "spotted" arrives
+  my mode is "normal"
+  set my mode to "suspicious"
+  set my SuspicionTimer to 0
+
+# Heard gunshot nearby → Suspicious
+when me hears "gunshot" by 15
+  my mode is "normal"
+  set my mode to "suspicious"
+  set my SuspicionTimer to 0
+
+# Suspicious: look around, decay to normal after ~5s
+when every 0.5 seconds
+  my mode is "suspicious"
+  add 0.5 to my SuspicionTimer
+  turn left degrees 30
+  my SuspicionTimer is higher than 5
+  set my mode to "normal"
+
+# Alarmed: found body / door opened → search LKP
+when message "body_found" arrives
+  set my mode to "alarmed"
+  goto LastKnownPlayerX,Y,Z   # if exposed as target; otherwise move toward stored LKP vars
+  wait 3 seconds
+  my mode is "alarmed"
+  set my mode to "suspicious"
+
+# Hostile: pursue and shoot
+when every 0.2 seconds
+  my mode is "hostile"
+  goto Player
+  me is near Player by 1.5
+  send message "hurt" to Player
+
+# Lost player while hostile → search last known position
+when me stops seeing Player by 10
+  my mode is "hostile"
+  set my mode to "alarmed"
+  goto LastKnownPlayerX,Y,Z
+```
+
+### New words
+- [ ] None — alert states use `set my mode to "<state>"` with existing words.
+
+### Bridge C# (generic, no hardcoded states)
+- [ ] `Runtime/AwarenessRegistry.cs` (pure, unit tested): shared blackboard. Tracks Last Known Player
+  Position (X/Y/Z + timestamp), per-enemy alert state (keyed by enemy name, stored in variables),
+  and optional zone alert levels. `ReportSighting(enemyName, position)`, `ReportSound(position,
+  radius)`, `SetZoneAlert(zoneName, level)`, `Tick(dt)` for suspicious→normal decay. Exposes
+  `GetLastKnownPosition()` and `GetZoneAlert(zoneName)`. Writes results into ordinary global
+  variables (`LastKnownPlayerX/Y/Z`, `ZoneAlert`) via a variable writer delegate.
+- [ ] `Bridge/EventsManager.cs`: calls `AwarenessRegistry.RegisterEnemy(actorName)` on sheet start
+  and `UnregisterEnemy` on `OnDestroy` (generic — no names hardcoded).
+- [ ] `Bridge/FlaxActions.Step()`: calls `AwarenessRegistry.Tick(dt)` each frame so suspicion
+  decays continuously.
+- [ ] `Runtime/StealthSystem.cs` (pure): per-NPC sight radius narrows in dark / widens in light
+  (reads `my Stance` or lighting sample; applies to `sees` distance).
+- [ ] `Runtime/CoverSystem.cs`: raycast from cover point to find valid cover surfaces; snap player
+  to socket; peek offsets.
+- [ ] `Bridge/FlaxActions`: `SnapToCover` / `UnsnapCover`; `PeekLeft/Right/Center` (camera offset +
+  aim ray from peek position); `BlindFire` (accuracy penalty); `PerformTakedown` (anim + damage or
+  sleep + `my Conscious = false`); `DragBody` (parent body to player, move together);
+  `HideBodyIn` (move into container, disable collision, disable sight/sound).
+- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [ ] `keywords.html`: **no changes needed.**
 
 ### Files
-- [ ] `Source/Game/GameFiles/Guard.events` — alert-state brain (patrol → suspicious → combat → search → patrol).
+- [ ] `Source/Game/GameFiles/Guard.events` — four-state alert brain (example above).
 - [ ] `Source/Game/GameFiles/Player_Stealth.events` — cover snap/peek, takedown, body drag/hide.
-- [ ] `Content/scenes/Stealth_Test.scene` — guard patrol route, dark/light patches, cover crates, dumpster, player.
-- [ ] Unit tests: alert escalation, shadow narrows sight, cover peek shifts aim ray, takedown non-lethal sets conscious false, body hidden removes from sight.
+- [ ] `Source/Game/Runtime/AwarenessRegistry.cs` — generic pure logic, unit tested.
+- [ ] `Content/scenes/Stealth_Test.scene` — guard patrol route, dark/light patches, cover crates,
+  dumpster, player, two guards (to test shared awareness).
+- [ ] Unit tests: LKP updated on sighting; sound radius makes enemies suspicious; suspicion decays
+  to normal; zone alert raises all enemies in zone; generic name resolution (no hardcoded names).
 
 ### Done-when
-- [ ] Guard patrols, spots player (`sees`), escalates to combat, loses sight → search → patrol.
-- [ ] Player in shadow is detected later than in light.
-- [ ] Snap to cover → peek left/right shifts camera + aim; blind fire works without LOS.
+- [ ] Guard patrols (`normal`), spots player (`hostile`), broadcasts `spotted` to allies.
+- [ ] Ally goes `suspicious` and investigates Last Known Player Position.
+- [ ] Suspicion decays back to `normal` after ~5s with no confirmation.
+- [ ] Gunshot within radius puts nearby guards `suspicious`.
+- [ ] Body found → `alarmed` → search LKP → `suspicious` → `normal`.
+- [ ] Player in shadow is detected later than in light (sight radius narrowed).
+- [ ] Snap to cover → peek shifts camera + aim; blind fire works without LOS.
 - [ ] Non-lethal takedown puts guard to sleep; body can be dragged into dumpster and hidden.
+- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
 
 ---
 
