@@ -321,5 +321,158 @@ Check(reloadText.Length > 0 && "Second version, edited.".StartsWith(reloadText),
 TickSeconds(reloadEngine, 2);
 Check(reloadEngine.Runner.Count == 0,
     "the edited tree's `-> end` still closes the conversation");
+
+// ------------------------------------------------------------------
+// Task 50 Part C: the one voice-over channel
+// ------------------------------------------------------------------
+
+var voiceWorld = new FakeWorld();
+var voiceEngine = FreshEngine(voiceWorld);
+var voiceNpc = new FakeActor("Narrator");
+voiceWorld.AddActor(voiceNpc);
+var voiceClips = new List<string>();
+int voiceStops = 0;
+voiceEngine.OnSetText = (context, thing, value, reveal) => { };
+voiceEngine.OnPlayVoice = (context, clip) => voiceClips.Add(clip);
+voiceEngine.OnStopVoice = () => voiceStops++;
+voiceEngine.Dialogues.Set("Narrator", Conversation(
+    "== a ==\n" +
+    "@voice narrator_line\n" +
+    "One line.\n" +
+    "Two line.\n" +
+    "-> end\n", "Narrator.dialog"));
+voiceEngine.AddSheet(voiceNpc, parser.Parse("when game starts\n  talk to \"Narrator\"\n"));
+voiceEngine.SessionStarted();
+voiceEngine.Tick(0);
+Check(voiceEngine.Voice.Clip == "narrator_line" && voiceClips.Count == 1 &&
+      ReferenceEquals(voiceEngine.Voice.Owner, voiceNpc),
+    "a line's `@voice` starts its clip on the one channel, owned by the sheet that talked");
+TickSeconds(voiceEngine, 1);
+Check(voiceClips.Count == 1 && voiceEngine.Voice.Clip == "narrator_line",
+    "a line whose `@voice` did not change never restarts the clip, so it carries over the node");
+voiceEngine.Tick(voiceEngine.Time + 0.1);
+Check(voiceEngine.SkipTyping(), "the second line is still revealing, so a click skips it");
+Check(voiceEngine.Voice.Clip == "" && voiceStops == 1,
+    "click-to-skip cuts the voice-over channel");
+TickSeconds(voiceEngine, 1);
+Check(voiceEngine.Runner.Count == 0,
+    "the skipped line was the node's last, so the conversation ends after it");
+
+var clipWorld = new FakeWorld();
+var clipEngine = FreshEngine(clipWorld);
+var clipNpc = new FakeActor("Bard");
+clipWorld.AddActor(clipNpc);
+var clipPlays = new List<string>();
+int clipStops = 0;
+clipEngine.OnSetText = (context, thing, value, reveal) => { };
+clipEngine.OnPlayVoice = (context, clip) => clipPlays.Add(clip);
+clipEngine.OnStopVoice = () => clipStops++;
+clipEngine.Dialogues.Set("Bard", Conversation(
+    "== a ==\n" +
+    "@voice first_clip\n" +
+    "One.\n" +
+    "@voice second_clip\n" +
+    "Two.\n" +
+    "-> end\n", "Bard.dialog"));
+clipEngine.AddSheet(clipNpc, parser.Parse("when game starts\n  talk to \"Bard\"\n"));
+clipEngine.SessionStarted();
+clipEngine.Tick(0);
+Check(clipPlays.Count == 1 && clipEngine.Voice.Clip == "first_clip",
+    "the node's first voice-over starts");
+TickSeconds(clipEngine, 1);
+Check(clipPlays.Count == 2 && clipPlays[1] == "second_clip" && clipEngine.Voice.Clip == "second_clip",
+    "a changed `@voice` replaces the clip on the channel, one voice at a time");
+TickSeconds(clipEngine, 2);
+Check(clipEngine.Voice.Clip == "" && clipStops == 1,
+    "the close cuts the voice-over, so no clip outlives the conversation");
+
+// `clear dialogue` is the sheet's own way to put a conversation away, so it cuts the voice too.
+var clearVoiceWorld = new FakeWorld();
+var clearVoiceEngine = FreshEngine(clearVoiceWorld);
+var clearVoiceNpc = new FakeActor("Crier");
+clearVoiceWorld.AddActor(clearVoiceNpc);
+int clearVoiceStops = 0;
+clearVoiceEngine.OnSetText = (context, thing, value, reveal) => { };
+clearVoiceEngine.OnPlayVoice = (context, clip) => { };
+clearVoiceEngine.OnStopVoice = () => clearVoiceStops++;
+clearVoiceEngine.Dialogues.Set("Crier", Conversation(
+    "== a ==\n" +
+    "@voice town_cry\n" +
+    "Hear ye, hear ye, the whole long announcement.\n" +
+    "-> end\n", "Crier.dialog"));
+clearVoiceEngine.AddSheet(clearVoiceNpc, parser.Parse(@"
+when game starts
+  talk to ""Crier""
+
+when message ""close dialogue"" arrives
+  clear dialogue
+"));
+clearVoiceEngine.SessionStarted();
+clearVoiceEngine.Tick(0);
+clearVoiceEngine.Tick(clearVoiceEngine.Time + 0.1);
+clearVoiceEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.Message, Name = "close dialogue" });
+clearVoiceEngine.Tick(clearVoiceEngine.Time + 0.2);
+Check(clearVoiceEngine.Voice.Clip == "" && clearVoiceStops == 1,
+    "`clear dialogue` cuts the voice-over as well as the line");
+
+// ------------------------------------------------------------------
+// Task 50 Part C: the jump-hop guard and a sheet that listens to the pick
+// ------------------------------------------------------------------
+
+var loopWorld = new FakeWorld();
+var loopEngine = FreshEngine(loopWorld);
+var loopNpc = new FakeActor("Loop");
+loopWorld.AddActor(loopNpc);
+var loopWarnings = new List<string>();
+loopEngine.OnRuntimeWarning = message => loopWarnings.Add(message);
+loopEngine.Dialogues.Set("Loop", Conversation("== a ==\n-> b\n\n== b ==\n-> a\n", "Loop.dialog"));
+loopEngine.AddSheet(loopNpc, parser.Parse(@"
+when me is clicked
+  talk to ""Loop""
+
+when dialogue ends
+  set Ended to Ended + 1
+"));
+loopEngine.Tick(0);
+loopEngine.RaiseClick(loopNpc, TriggerKind.Clicked);
+loopEngine.Tick(0.1);
+loopEngine.Tick(0.2);
+Check(loopWarnings.Count(warning => warning.Contains("16")) == 1,
+    $"a jump-only cycle is capped at 16 hops with one warning instead of hanging the frame -> {loopWarnings.Count} warning(s): {string.Join(" || ", loopWarnings)}");
+Check(loopEngine.Runner.Count == 0 && loopEngine.Variables.GetGlobal("Ended").AsNumber() == 1,
+    "the cycle closes the conversation once, so `when dialogue ends` still fires");
+
+// The pick both jumps the tree and answers a hand-written reaction beside the file.
+var listenWorld = new FakeWorld();
+var listenEngine = FreshEngine(listenWorld);
+var listenNpc = new FakeActor("Innkeeper");
+var listenChoice = new FakeActor("Choice1");
+listenWorld.AddActor(listenNpc);
+listenWorld.AddActor(listenChoice);
+listenEngine.OnSetText = (context, thing, value, reveal) => { };
+listenEngine.Dialogues.Set("Innkeeper", Conversation(
+    "== greet ==\n" +
+    "Which way?\n" +
+    "@speed 0\n" +
+    "> The road. -> end\n", "Innkeeper.dialog"));
+listenEngine.AddSheet(listenNpc, parser.Parse(@"
+when game starts
+  talk to ""Innkeeper""
+
+when choice picked
+  set Picks to Picks + 1
+
+when dialogue ends
+  set Ended to Ended + 1
+"));
+listenEngine.SessionStarted();
+listenEngine.Tick(0);
+TickSeconds(listenEngine, 2);
+listenEngine.RaiseClick(listenChoice, TriggerKind.Clicked);
+listenEngine.Tick(0.1);
+Check(listenEngine.Variables.GetGlobal("Picks").AsNumber() == 1,
+    "a sheet's own `when choice picked` still hears the pick beside the conversation file");
+Check(listenEngine.Variables.GetGlobal("Ended").AsNumber() == 1 && listenEngine.Runner.Count == 0,
+    "a choice that targets `end` closes the conversation and answers `when dialogue ends`");
     }
 }

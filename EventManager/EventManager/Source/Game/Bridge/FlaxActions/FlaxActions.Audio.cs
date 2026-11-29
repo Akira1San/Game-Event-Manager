@@ -209,6 +209,49 @@ namespace Game
         }
 
         /// <summary>
+        /// Plays one dialogue voice-over (Task 50 Part C). One channel: the clip that was playing
+        /// stops first, so two speakers can never talk over each other. The name resolves through
+        /// the same index as <c>play sound</c> (folder, extension and case ignored), and the source
+        /// plays flat — a narrator speaks over the scene, not from a body in it.
+        /// </summary>
+        public static void PlayVoice(EventContext context, string clipName)
+        {
+            StopVoice();
+            var clip = LoadAudioClip(clipName);
+            if (clip == null)
+            {
+                WarnOnce($"Could not load voice-over clip \u201C{clipName}\u201D. Imported clips: {AvailableSoundNames()}.");
+                return;
+            }
+            var source = new AudioSource
+            {
+                HideFlags = HideFlags.DontSave,
+                Clip = clip,
+                AllowSpatialization = false,
+                Volume = (float)(context?.Runtime?.Audio.EffectiveSoundVolume ?? 1),
+            };
+            Level.SpawnActor(source);
+            source.Play();
+            VoiceSource = source;
+            // A voice line is a world event too, so `me hears` can answer it.
+            EmitSound(AssetNames.Key(clipName), source.Position, context?.Me as Actor);
+        }
+
+        /// <summary>Stops the dialogue voice-over source: a skip, `clear dialogue` or the close
+        /// (Task 50 Part C). Nothing playing is not an error.</summary>
+        public static void StopVoice()
+        {
+            if (VoiceSource == null)
+                return;
+            if (VoiceSource.Scene != null)
+            {
+                VoiceSource.Stop();
+                FlaxEngine.Object.Destroy(VoiceSource);
+            }
+            VoiceSource = null;
+        }
+
+        /// <summary>
         /// Puts a sound on the event bus for `when me hears` / `me hears` (Task 16 Part B).
         /// <paramref name="source"/> is the actor the noise came from — it becomes `other` in the
         /// listening sheet — and may be null for a sound with no body.

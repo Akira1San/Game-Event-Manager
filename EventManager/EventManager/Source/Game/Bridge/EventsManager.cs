@@ -252,6 +252,10 @@ namespace Game
                 FlaxActions.SetSlider(thing, value.AsNumber());
             Runtime.OnPlayStepSound = (context, material, clipName) =>
                 FlaxActions.PlayStepSound(context, material, clipName);
+            // Dialogue voice-over (Task 50 Part C): one channel — a new clip stops the old one,
+            // and a skip, `clear dialogue` or the close stops whatever is playing.
+            Runtime.OnPlayVoice = (context, clip) => FlaxActions.PlayVoice(context, clip);
+            Runtime.OnStopVoice = () => FlaxActions.StopVoice();
 
             // RTS selection presentation (Task 18 Part A): rings follow the selection and
             // the 1–0 control-group indicators refresh whenever a group changes.

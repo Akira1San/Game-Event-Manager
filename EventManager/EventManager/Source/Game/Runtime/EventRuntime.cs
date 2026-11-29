@@ -717,6 +717,7 @@ namespace Game
             Typing.Clear();
             Choices.Clear();
             Runner.Clear();
+            Voice.Clear();
             Dialogue.Clear();
             Skills.Clear();
             spawnSources.Clear();
@@ -742,6 +743,7 @@ namespace Game
             Typing.ClearActor(actor);
             Choices.ClearActor(actor);
             Runner.ClearActor(actor);
+            CutVoice(actor);
             Dialogue.Forget(actor);
             Skills.Forget(actor);
             ForgetSpawned(actor);
@@ -2869,6 +2871,12 @@ namespace Game
                     // `talk to "<name>"` — the conversation runs on this sheet (Task 50 Part B).
                     TalkTo(context, context.Evaluate(talk.Value).AsText());
                 }
+                else if (statement is PlayVoiceNode playVoice)
+                {
+                    // A dialogue file's `@voice` — one channel, cut by a skip or the close
+                    // (Task 50 Part C).
+                    PlayVoice(context, context.Evaluate(playVoice.Value).AsText());
+                }
                 else if (statement is AddBacklogNode addBacklog)
                 {
                     ExecuteAddBacklog(context, addBacklog);
@@ -3315,6 +3323,7 @@ namespace Game
         {
             object owner = context.Me;
             Typing.TakeActor(owner);
+            CutVoice(owner);
             foreach (string label in Dialogue.LabelsFor(owner))
                 OnSetText(context, label, ValueBox.OfText(""), false);
             var set = Choices.Take(owner);
@@ -3446,7 +3455,12 @@ namespace Game
             if (skipped.Count == 0)
                 return false;
             foreach (var session in skipped)
+            {
+                // A skip is the player moving on, so that sheet's voice-over stops with its line
+                // (Task 50 Part C).
+                CutVoice(session.Actor);
                 AnnounceTyping(session);
+            }
             return true;
         }
 

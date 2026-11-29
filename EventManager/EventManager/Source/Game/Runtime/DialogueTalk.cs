@@ -19,6 +19,17 @@ namespace Game
         /// <summary>The conversations playing right now, one per sheet.</summary>
         public DialogueRunner Runner = new DialogueRunner();
 
+        /// <summary>The one voice-over channel (Task 50 Part C): a line's <c>@voice</c> clip plays
+        /// here, and a new clip, a skip or the close cuts it.</summary>
+        public VoiceChannel Voice = new VoiceChannel();
+
+        /// <summary>Plays one voice-over clip (the bridge resolves the name the way <c>play
+        /// sound</c> does). One channel, so the bridge stops what it had.</summary>
+        public Action<EventContext, string> OnPlayVoice = (context, clip) => { };
+
+        /// <summary>Stops the voice-over source (a skip, a clear, the close).</summary>
+        public Action OnStopVoice = () => { };
+
         /// <summary>One warning per name, so a `talk to` in an `every` block stays quiet after the
         /// first miss.</summary>
         private readonly HashSet<string> warnedConversations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -77,6 +88,39 @@ namespace Game
             Runner.Stop(context.Me);
             HideChoicesFor(context.Me);
             return Runner.Start(this, context, program);
+        }
+
+        /// <summary>
+        /// Starts a dialogue line's voice-over, or cuts the channel for an empty name. One channel:
+        /// a new clip replaces whatever was playing, and the clip is not restarted for a line whose
+        /// <c>@voice</c> did not change (the compile table emits the node only on a change), so one
+        /// clip carries across a node's lines and across nodes, like <c>@speaker</c>.
+        /// </summary>
+        public void PlayVoice(EventContext context, string clip)
+        {
+            if (context == null)
+                return;
+            string name = (clip ?? "").Trim();
+            if (name.Length == 0)
+            {
+                CutVoice(context.Me);
+                return;
+            }
+            Voice.Start(context.Me, name);
+            OnPlayVoice(context, name);
+        }
+
+        /// <summary>
+        /// Cuts the voice channel (Task 50 Part C): a click-to-skip, <c>clear dialogue</c>, the close
+        /// of the conversation or a removed actor. A clip another sheet is still speaking is left
+        /// alone, so one NPC's skip never silences the other's line. True when it stopped.
+        /// </summary>
+        public bool CutVoice(object owner = null)
+        {
+            if (!Voice.Cut(owner))
+                return false;
+            OnStopVoice();
+            return true;
         }
 
         /// <summary>Takes this sheet's numbered choices off the screen (they belong to the

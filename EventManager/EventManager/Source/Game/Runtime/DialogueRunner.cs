@@ -337,6 +337,9 @@ namespace Game
             if (conversation == null)
                 return;
             conversations.Remove(conversation);
+            // The close cuts the voice channel: one clip does not outlive the conversation that
+            // started it (Task 50 Part C).
+            runtime.CutVoice(conversation.Owner);
             var node = conversation.Node;
             if (node != null && node.CloseStatement != null)
                 runtime.RunStatements(conversation.Context, new[] { (StatementNode)node.CloseStatement });

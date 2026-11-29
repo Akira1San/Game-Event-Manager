@@ -126,6 +126,9 @@ namespace Game
         /// <summary>The single music player behind `play music` / `loop music` (Task 31). It is
         /// recreated after a scene change, because a Flax scene unload takes its actors with it.</summary>
         private static AudioSource MusicSource;
+        /// <summary>The one dialogue voice-over source (Task 50 Part C): a new line's clip
+        /// replaces it, and a skip, `clear dialogue` or the close stops it.</summary>
+        private static AudioSource VoiceSource;
         /// <summary>True once the current music source was seen playing: a track that then stops
         /// has ended (rather than never having started), so `when music ends` fires exactly once.</summary>
         private static bool MusicWasPlaying;

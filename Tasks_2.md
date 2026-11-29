@@ -3400,10 +3400,28 @@ when message "close dialogue" arrives
       **3155 passed, 3 failed** (the same three pre-existing `RpgDataTests` sheet checks);
       `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0 errors. Voice-over, the editor
       play-check and the shipped `Innkeeper.dialog` are Parts C–E.
-- [ ] **Part C — Choices, backlog and closing.** Choices shown only once the last line finishes,
+- [x] **Part C — Choices, backlog and closing.** Choices shown only once the last line finishes,
       numbering through `ChoiceManager` so `my picked choice` / `when choice picked` are unchanged,
       each line added to the backlog (`speaker: text`), `clear dialogue` on `-> end`, the jump-hop
       guard, and one voice channel: `PlayVoiceNode` starts a clip, and a skip or the close cuts it.
+      Shipped 2026-11-28: the first five came with Part B's cursor, because they are what a cursor
+      over compiled lines already does — the choices are only drawn once the node's last line has
+      finished, they number and pick through `ChoiceManager` (so `my picked choice` and a
+      hand-written `when choice picked` beside the file are untouched — checked both), each line's
+      compiled `add to backlog` is `speaker: text`, `-> end` runs its compiled `clear dialogue`, and
+      a jump-only chain stops at 16 hops with one warning instead of hanging a frame. **Voice** is
+      new here: `Runtime/VoiceChannel.cs` is the one channel (a clip, the sheet that owns it, and
+      `Start`/`Cut`), the runtime's `PlayVoice`/`CutVoice` run it from the compiled
+      `PlayVoiceNode`, `OnPlayVoice` plays the clip through `FlaxActions.PlayVoice` (the same name
+      index as `play sound`, flat rather than positional, so a narrator speaks over the scene) and
+      `OnStopVoice` stops it. Cut points: a new clip replaces the old one, click-to-skip cuts the
+      skipping sheet's clip, `clear dialogue` cuts it, the close of the conversation cuts it, and a
+      removed actor or new scene drops it. A line whose `@voice` did not change never restarts the
+      clip — that is what lets one clip carry across a node's lines and across nodes, as the tag
+      table says — so the reading recorded here is that "a new line cuts whatever is playing"
+      means a line that starts a *new* clip. 13 new checks -> **3168 passed, 3 failed** (the same
+      three pre-existing `RpgDataTests` sheet checks); `dotnet build Source/Game.csproj -c
+      Editor.Windows.Debug` 0 errors. The audio itself is unplayed until the editor check in Part E.
 - [ ] **Part D — Validation, audit and docs.** Reachability and cycle warnings, the suite audit over
       `GameFiles/**/*.dialog`, the tag rows in `keywords.html`, `WordRegistry` rows for the two words,
       and a `DESIGN.md` §9 entry recording that dialogue files carry no event words. An `@if` whose
