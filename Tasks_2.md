@@ -3371,10 +3371,35 @@ when message "close dialogue" arrives
       reads a line. 56 new checks -> **3117 passed, 3 failed**; the three failures are the
       in-flight RPG sheet checks (`RPG_Temp` drops, hero E5 attributes) in a working tree this part
       never touched.
-- [ ] **Part B — `talk to` and the runner.** `Runtime/DialogueRunner.cs` (cursor, jump, `-> end`),
+- [x] **Part B — `talk to` and the runner.** `Runtime/DialogueRunner.cs` (cursor, jump, `-> end`),
       `EventRuntime.TalkTo` / `EnsureDialogue`, the `.dialog` file index and its near-miss warning,
       hot reload of a changed file, the second-`talk to`-replaces rule, and `when dialogue ends`
-      classification plus broadcast.
+      classification plus broadcast. Shipped 2026-11-28: `TalkNode` + the parser row and both
+      `WordRegistry`/`keywords.html` rows (`talk to "<name>"`, `when dialogue ends`), so the
+      word audit stays two-directional; `TriggerKind.DialogueEnds` classifies the bare trigger.
+      `Events/DialogueFiles.cs` reads `*.dialog` recursively (so a `Dialogue/` subfolder works),
+      `Runtime/DialogueLibrary.cs` is the index — case-insensitive `Find`, `Suggest` at distance 2,
+      `MissingMessage` naming the near-miss and the folder, and the `Load` rule that a broken save
+      keeps the tree that parsed and reports its error. `Runtime/DialogueRunner.cs` is the cursor:
+      it waits on `Typewriter.IsTypingFor` for the label it started, never on `wait`, so
+      click-to-skip and a speed change behave exactly as in a hand-written sheet; entering a node
+      runs its `@flag` statements, a finished line jumps in the same tick, `-> end` runs its
+      `clear dialogue` then raises `when dialogue ends` **once** on the sheet that talked, a node
+      that runs out closes the same way, a second `talk to` replaces the conversation without an
+      ending (its choice buttons are hidden so a click cannot answer the wrong tree), and a
+      jump-only chain is capped at 16 hops with one warning. Choices are drawn only after the last
+      line finishes, numbered through `ChoiceManager`, and a pick jumps the tree — the branch a
+      tree needs to be a tree; `my picked choice` / `when choice picked` are untouched. The
+      runtime side is `EventRuntime.RunStatements` (hands a compiled list to the ordinary
+      statement path, which is what keeps Task 35's finishing behaviour), `TalkTo`,
+      `EnsureDialogue` and the `PickChoice` / `RemoveSheet` hooks; `Tick` pumps every conversation
+      right after `AdvanceTyping`, so a line that finishes and the ending it causes land in the
+      same tick. Hot reload compares `DialogueFiles.Signatures` on the existing 0.25 s watcher;
+      a running conversation swaps to the new tree on its next tick, keeping its node and
+      clamping its line index. 38 new checks in `Tests/Domains/DialogueRunnerTests.cs` ->
+      **3155 passed, 3 failed** (the same three pre-existing `RpgDataTests` sheet checks);
+      `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0 errors. Voice-over, the editor
+      play-check and the shipped `Innkeeper.dialog` are Parts C–E.
 - [ ] **Part C — Choices, backlog and closing.** Choices shown only once the last line finishes,
       numbering through `ChoiceManager` so `my picked choice` / `when choice picked` are unchanged,
       each line added to the backlog (`speaker: text`), `clear dialogue` on `-> end`, the jump-hop

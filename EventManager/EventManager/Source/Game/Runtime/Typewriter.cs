@@ -75,6 +75,18 @@ namespace Game
         /// <summary>True while any line is still revealing.</summary>
         public bool IsTyping => sessions.Count > 0;
 
+        /// <summary>True while that actor's line in that label is still revealing (Task 50
+        /// Part B): how a dialogue cursor knows the line it started has not finished yet.</summary>
+        public bool IsTypingFor(object actor, string thing)
+        {
+            foreach (var session in sessions)
+            {
+                if (ReferenceEquals(session.Actor, actor) && session.Thing == thing)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>Starts (or restarts) the line on <paramref name="thing"/>. The caller checks
         /// <see cref="TypingSession.Done"/> for the instant case and announces it.</summary>
         public TypingSession Start(object actor, EventContext context, string thing, string text, double speed)

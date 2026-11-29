@@ -26,6 +26,7 @@ RunMarqueeTests();
 RunCursorTests();
 RunDialogueTests();
 RunDialogueFileTests();
+RunDialogueRunnerTests();
 RunUiListTests();
 RunGameFileTests();
 

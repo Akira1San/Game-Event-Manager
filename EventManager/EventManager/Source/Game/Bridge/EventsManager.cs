@@ -29,6 +29,11 @@ namespace Game
         private readonly Dictionary<string, bool> _gamepadLast = new Dictionary<string, bool>();
         private string _gameFilesFolder;
         private readonly Dictionary<string, string> _fileSignatures = new Dictionary<string, string>();
+        /// <summary>Every `.dialog` file's last-write time, so a save swaps the conversation the
+        /// next time it is valid (Task 50 Part B).</summary>
+        private Dictionary<string, string> _dialogueSignatures = new Dictionary<string, string>();
+        /// <summary>One logged problem per conversation file, so a broken save logs once.</summary>
+        private readonly Dictionary<string, string> _shownDialogueProblems = new Dictionary<string, string>();
         private readonly Dictionary<string, string> _shownErrors = new Dictionary<string, string>();
         private readonly HashSet<string> _missingShown = new HashSet<string>();
         private readonly List<EventSheet> _components = new List<EventSheet>();
@@ -265,6 +270,11 @@ namespace Game
             // Saves live under the project root, not under Content (Task 30 Part E): the same
             // walk that found GameFiles goes up once more to the folder holding Content+Source.
             Runtime.SaveProjectFolder = EventFiles.LocateProjectFolder(_gameFilesFolder) ?? "";
+            // Conversations live beside the sheets (Task 50 Part B): every `.dialog` file under
+            // GameFiles, searched recursively, so a `Dialogue/` subfolder works. A file that does
+            // not parse keeps the tree that did, and its error is logged once.
+            ShowDialogueWarnings(Runtime.Dialogues.Load(_gameFilesFolder));
+            _dialogueSignatures = DialogueFiles.Signatures(_gameFilesFolder);
             // The resource list is read before the other sheets are parsed, so a resource name or
             // spelling a game declares here is understood by every sheet it writes. Orphan
             // resource names simply stay global variables, so this never breaks a scene.
@@ -376,10 +386,53 @@ namespace Game
                 changed = true;
                 break;
             }
-            if (!changed)
+            if (changed)
+            {
+                RememberSignatures(programs);
+                ApplyReload(programs);
+            }
+            CheckDialogueChanges();
+        }
+
+        /// <summary>
+        /// Re-reads the project's `.dialog` files when one was saved (Task 50 Part B). The trees
+        /// are compiled data, so nothing is re-attached: a running conversation swaps to the new
+        /// tree on its next tick if the file is valid, and keeps the old one when it is not.
+        /// </summary>
+        private void CheckDialogueChanges()
+        {
+            if (_gameFilesFolder == null)
                 return;
-            RememberSignatures(programs);
-            ApplyReload(programs);
+            Dictionary<string, string> signatures = DialogueFiles.Signatures(_gameFilesFolder);
+            if (signatures.Count == _dialogueSignatures.Count)
+            {
+                bool same = true;
+                foreach (var pair in signatures)
+                {
+                    if (!_dialogueSignatures.TryGetValue(pair.Key, out string known) || known != pair.Value)
+                    {
+                        same = false;
+                        break;
+                    }
+                }
+                if (same)
+                    return;
+            }
+            _dialogueSignatures = signatures;
+            ShowDialogueWarnings(Runtime.Dialogues.Load(_gameFilesFolder));
+        }
+
+        /// <summary>Logs each conversation problem once, so a broken file cannot fill the log.</summary>
+        private void ShowDialogueWarnings(List<string> warnings)
+        {
+            foreach (string warning in warnings)
+            {
+                string key = warning.Split('\n')[0];
+                if (_shownDialogueProblems.TryGetValue(key, out string previous) && previous == warning)
+                    continue;
+                _shownDialogueProblems[key] = warning;
+                Debug.LogWarning("Dialogue file: " + warning);
+            }
         }
 
         private void ApplyReload(List<EventFileResult> programs)

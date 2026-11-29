@@ -184,6 +184,16 @@ namespace Game
     }
 
     /// <summary>
+    /// <c>talk to "&lt;name&gt;"</c> — runs that conversation (a <c>.dialog</c> file, Task 50) on
+    /// this sheet. The dialogue file holds the words; the sheet keeps the words that decide
+    /// <em>when</em> someone talks, and `when dialogue ends` answers it when the tree closes.
+    /// </summary>
+    public class TalkNode : StatementNode
+    {
+        public ValueNode Value = new TextValue();
+    }
+
+    /// <summary>
     /// The compiled form of a dialogue file's <c>@voice &lt;name&gt;</c> (Task 50 Part A): the clip
     /// for the lines below it, resolved by the same name lookup as <c>play sound</c>. One voice
     /// channel — a new line, a skip or the close cuts whatever is playing — which the runner owns

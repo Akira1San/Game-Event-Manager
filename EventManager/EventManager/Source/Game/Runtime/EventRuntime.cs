@@ -372,7 +372,7 @@ namespace Game
         public double AnchorTime;
     }
 
-    public class EventRuntime
+    public partial class EventRuntime
     {
         public EventVariables Variables = new EventVariables();
         public IEventWorld World = new DefaultEventWorld();
@@ -716,6 +716,7 @@ namespace Game
             sheets.Clear();
             Typing.Clear();
             Choices.Clear();
+            Runner.Clear();
             Dialogue.Clear();
             Skills.Clear();
             spawnSources.Clear();
@@ -740,6 +741,7 @@ namespace Game
             slotItems.Remove(actor);
             Typing.ClearActor(actor);
             Choices.ClearActor(actor);
+            Runner.ClearActor(actor);
             Dialogue.Forget(actor);
             Skills.Forget(actor);
             ForgetSpawned(actor);
@@ -1926,6 +1928,10 @@ namespace Game
             if (typingDelta > 0)
                 AdvanceTyping(typingDelta > 1 ? 1 : typingDelta);
             lastTypingTick = time;
+            // A dialogue line that finished typing pushes its conversation's cursor on before the
+            // push queues are drained, so the next line types (or `when dialogue ends` runs) in
+            // the same tick the line finished (Task 50 Part B).
+            Runner.Tick(this);
             // Sounds are momentary: drop the ones older than the bus's memory before this tick's
             // actions can add new ones, so a shot fired now is heard now and not a minute later.
             Sounds.Expire(Time);
@@ -2858,6 +2864,11 @@ namespace Game
                 {
                     ExecuteShowChoice(context, showChoice);
                 }
+                else if (statement is TalkNode talk)
+                {
+                    // `talk to "<name>"` — the conversation runs on this sheet (Task 50 Part B).
+                    TalkTo(context, context.Evaluate(talk.Value).AsText());
+                }
                 else if (statement is AddBacklogNode addBacklog)
                 {
                     ExecuteAddBacklog(context, addBacklog);
@@ -3360,6 +3371,9 @@ namespace Game
             foreach (var each in set.Options)
                 OnSetChoiceVisible(set.Context, each.Button, false);
             Variables.SetLocal(set.Owner, ChoiceManager.PickedVariable, ValueBox.OfNumber(option.Index));
+            // A conversation listening to this pick jumps its tree to that choice's target; a
+            // hand-written sheet has no conversation here and nothing happens (Task 50 Part B).
+            Runner.Picked(this, set.Owner, option.Index);
             RaisePush(set.Owner, new PushSignal
             {
                 Kind = TriggerKind.Message,

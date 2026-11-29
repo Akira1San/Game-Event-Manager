@@ -73,6 +73,10 @@ namespace Game
         /// <summary><c>when text finishes</c> — a <c>type text</c> line revealed its last
         /// character (Task 35 Part A).</summary>
         TextFinishes,
+        /// <summary><c>when dialogue ends</c> (Task 50 Part B) — the conversation this sheet
+        /// started closed, either at <c>-&gt; end</c> or because a node ran out of lines, choices
+        /// and jumps. Raised on the sheet that ran <c>talk to</c>, exactly once.</summary>
+        DialogueEnds,
         // RTS selection (Task 18 Part A)
         Selected,
         Deselected,
@@ -649,6 +653,10 @@ namespace Game
                 return new TriggerDescriptor { Kind = TriggerKind.TextFinishes };
             if (words.Length >= 4 && words[0] == "text" && words[1] == "of" && words[words.Length - 1] == "finishes")
                 return new TriggerDescriptor { Kind = TriggerKind.TextFinishes, RequireName = Join(trigger, 2, words.Length - 1) };
+            // `when dialogue ends` — the conversation this sheet ran closed (Task 50 Part B). The
+            // signal is raised on that one sheet, so no name is involved.
+            if (words.Length == 2 && words[0] == "dialogue" && words[1] == "ends")
+                return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
             if (words.Length >= 2 && (words[0] == "me" || words[0] == "other"))
                 return PronounDescriptor(trigger, ev);
             int becomesIndex = IndexOf(words, "becomes");

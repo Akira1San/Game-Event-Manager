@@ -552,6 +552,20 @@ namespace Game
                 line.Statement = ParseFillGrid(line);
                 return;
             }
+            // `talk to "<name>"` — runs a `.dialog` conversation on this sheet (Task 50 Part B).
+            // Checked before the action-word table so `talk` is never read as a thing.
+            if (first.Text == "talk" && line.Words.Count >= 2 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "to")
+            {
+                if (line.Words.Count < 3)
+                    throw new ParseException("`talk to` needs the conversation's name — like `talk to \"Innkeeper\"` (a `.dialog` file in GameFiles, without the extension)", line.Line);
+                var talk = new TalkNode { Line = line.Line };
+                int talkIndex = 2;
+                talk.Value = ReadValue(line.Words, ref talkIndex, line.Line);
+                CheckEndOfLine(line.Words, talkIndex, line.Line, "talk to \"<name>\"");
+                line.Statement = talk;
+                return;
+            }
             // `show choice "…"` — numbered dialogue choices (Task 35 Part C). Checked before the
             // action-word table so `choice` is never read as an actor to show.
             if (first.Text == "show" && line.Words.Count >= 2 &&
