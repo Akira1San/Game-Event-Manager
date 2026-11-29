@@ -2361,5 +2361,166 @@ Check(pairEngine.FindSheetFor(enemyB) == null && pairEngine.FindSheetFor(enemyA)
     "RemoveSheet drops exactly that one sheet");
 pairEngine.RemoveSheet(sheetB);
 Check(pairEngine.SheetsUsingSource("Enemy").Count == 1, "removing an already-removed sheet changes nothing");
+
+    // ---------------------------------------------------------------- Task_FPS Phase 6 Part C
+    // The pure move: the cells travel with the item, and a refusal never loses it.
+    var cellGrid = new GridInventory(4, 3);
+    cellGrid.TryPlace("Crate", 0, 0, 2, 2, 1, out _);
+    Check(cellGrid.Move(0, 2) && cellGrid.ItemAt(0) == null && cellGrid.ItemAt(3, 1) != null &&
+          cellGrid.ItemAt(3, 1).X == 2 && cellGrid.ItemAt(3, 1).Y == 0,
+        "`Move` carries a 2x2 item to a new corner and frees the four cells it left");
+    cellGrid.TryPlace("Rock", 0, 2, 1, 1, 1, out _);
+    Check(!cellGrid.Move(2, 8) && cellGrid.LastRefusal == GridRefusal.CellTaken &&
+          cellGrid.ItemAt(2).Name == "Crate" && cellGrid.ItemAt(8).Name == "Rock",
+        "a move onto a taken cell is refused and leaves both items where they were");
+    Check(!cellGrid.Move(0, 0) && cellGrid.LastRefusal == GridRefusal.Empty,
+        "a move from an empty cell reports `Empty`");
+    Check(!cellGrid.Move(2, 3) && cellGrid.LastRefusal == GridRefusal.OutOfBounds &&
+          cellGrid.ItemAt(2).Name == "Crate",
+        "a move that would run a 2x2 item off the edge is refused and nothing moves");
+
+    var mergeGrid = new GridInventory(2, 1);
+    mergeGrid.TryPlace("Potion", 0, 0, 1, 1, 2, out _);
+    mergeGrid.TryPlace("Potion", 1, 0, 1, 1, 2, out _);
+    Check(mergeGrid.Move(1, 0) && mergeGrid.Items.Count == 1 && mergeGrid.CountOf("Potion") == 2 &&
+          mergeGrid.ItemAt(1) == null,
+        "a move onto a same-named stack with room merges into the one cell");
+    var fullStackGrid = new GridInventory(2, 1);
+    fullStackGrid.TryPlace("Potion", 0, 0, 1, 1, 1, out _);
+    fullStackGrid.TryPlace("Potion", 1, 0, 1, 1, 1, out _);
+    Check(!fullStackGrid.Move(1, 0) && fullStackGrid.Items.Count == 2 &&
+          fullStackGrid.LastRefusal == GridRefusal.CellTaken,
+        "a move onto a full stack is refused rather than dropping an item");
+
+    // Cells: the corner carries the name, every covered cell the same picture, dimmed.
+    var cellView = GridManager.CellsOf(cellGrid);
+    Check(cellView.Count == 12 && cellView[2].Text == "Crate" && !cellView[2].Covered &&
+          cellView[3].Covered && cellView[3].Icon == "Crate" && cellView[7].Covered &&
+          cellView[0].Text == "" && !cellView[0].Covered && cellView[0].Icon == "",
+        "`CellsOf` gives one slot per cell: the corner carries the name and the rest are covered");
+
+    // The two click-then-click words.
+    var holdSpec = parser.Parse("when me appears\n  hold inventory slot 3\n");
+    Check(holdSpec.Events[0].Body[0].Statement is HoldInventoryNode holdNode && holdNode.Slot == 3,
+        "`hold inventory slot 3` parses to a HoldInventoryNode");
+    ExpectParseError("when me appears\n  hold inventory\n", "hold inventory slot 3",
+        "`hold` without a slot names the shape");
+    var moveHeldSpec = parser.Parse("when me appears\n  move held item to slot 9\n");
+    Check(moveHeldSpec.Events[0].Body[0].Statement is MoveHeldItemNode moveHeldNode &&
+          moveHeldNode.Slot == 9,
+        "`move held item to slot 9` parses to a MoveHeldItemNode");
+    ExpectParseError("when me appears\n  move held item to slot\n", "move held item to slot 9",
+        "`move held` without a cell names the shape");
+
+    // Runtime: hold, move, refuse, keep holding, and the bag count never changes.
+    var cellEngine = FreshEngine(new FakeWorld());
+    var cellPlayer = new FakeActor("Player");
+    var cellWarnings = new List<string>();
+    int cellPaints = 0;
+    cellEngine.OnRuntimeWarning = message => cellWarnings.Add(message);
+    cellEngine.OnInventoryChanged = actor =>
+    {
+        if (ReferenceEquals(actor, cellPlayer))
+            cellPaints++;
+    };
+    cellEngine.AddSheet(cellPlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+  add Ring to my bag
+when Q is pressed
+  hold inventory slot 1
+when W is pressed
+  move held item to slot 3
+when E is pressed
+  hold inventory slot 2
+when R is pressed
+  move held item to slot 3
+when T is pressed
+  move held item to slot 1
+when Y is pressed
+  move held item to slot 4"));
+    cellEngine.SessionStarted();
+    cellEngine.Tick(0);
+    GridInventory cellInv = cellEngine.InventoryFor(cellPlayer);
+    Check(cellInv != null && cellInv.ItemAt(0).Name == "Sword" && cellInv.ItemAt(1).Name == "Ring" &&
+          cellInv.ItemAt(0, 1).Name == "Sword",
+        "the shipped Sword (1x2) and Ring (1x1) auto-place side by side");
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    cellEngine.Tick(1);
+    Check(cellEngine.HeldCell(cellPlayer) == 1, "`hold inventory slot 1` holds that cell");
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "W" });
+    cellEngine.Tick(2);
+    Check(cellInv.ItemAt(0) == null && cellInv.ItemAt(2).Name == "Sword" &&
+          cellInv.ItemAt(2, 1).Name == "Sword" && cellEngine.HeldCell(cellPlayer) == 0 &&
+          cellEngine.BagCount(cellPlayer, "Sword") == 1,
+        "`move held item to slot 3` moves the sword's two cells and leaves the bag count alone");
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+    cellEngine.Tick(3);
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "R" });
+    cellEngine.Tick(4);
+    Check(cellEngine.HeldCell(cellPlayer) == 2 && cellWarnings.Count == 1 &&
+          cellWarnings[0].Contains("was refused") && cellInv.ItemAt(1).Name == "Ring",
+        "a move onto a taken cell warns once, keeps holding and leaves the item alone");
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "T" });
+    cellEngine.Tick(5);
+    Check(cellInv.ItemAt(0).Name == "Ring" && cellInv.ItemAt(1) == null &&
+          cellEngine.HeldCell(cellPlayer) == 0,
+        "the next click moves the ring into the freed cell");
+    cellEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Y" });
+    cellEngine.Tick(6);
+    Check(cellWarnings.Count == 2 && cellWarnings[1].Contains("needs a held item"),
+        "a click with nothing held warns once instead of moving the wrong item");
+    // The 2-D block is the painter's: a sheet word that names it is refused, so two sheets can
+    // never take turns overwriting one block (Task_FPS Phase 6 Part C decision).
+    var ownerEngine = FreshEngine(new FakeWorld());
+    var ownerPlayer = new FakeActor("Player");
+    var ownerWarnings = new List<string>();
+    ownerEngine.OnRuntimeWarning = message => ownerWarnings.Add(message);
+    ownerEngine.AddSheet(ownerPlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+when Q is pressed
+  fill grid InventoryGrid from my bag
+when W is pressed
+  set slot 1 of grid InventoryGrid to Ring
+when E is pressed
+  clear grid InventoryGrid"));
+    ownerEngine.SessionStarted();
+    ownerEngine.Tick(0);
+    ownerEngine.PaintInventory(ownerPlayer);
+    Check(ownerEngine.Grids.CellsAuthored("InventoryGrid") &&
+          ownerEngine.Grids.CountOf("InventoryGrid") == EventRuntime.DefaultInventoryWidth *
+              EventRuntime.DefaultInventoryHeight &&
+          ownerEngine.Grids.SlotsFor("InventoryGrid")[0].Text == "Sword",
+        "the 2-D painter owns `InventoryGrid`: one slot per cell, the sword on the first one");
+    ownerEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    ownerEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "W" });
+    ownerEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+    ownerEngine.Tick(1);
+    Check(ownerWarnings.Count == 3 && ownerWarnings[0].Contains("2-D inventory") &&
+          ownerEngine.Grids.CountOf("InventoryGrid") == 40 &&
+          ownerEngine.Grids.SlotsFor("InventoryGrid")[0].Text == "Sword",
+        "`fill grid`, `set slot` and `clear grid` on that block warn once and change nothing");
+
+    // The flat stack list keeps its own block, so both sheets can live in one scene.
+    var flatEngine = FreshEngine(new FakeWorld());
+    var flatPlayer = new FakeActor("Player");
+    flatEngine.AddSheet(flatPlayer, parser.Parse(@"
+when game starts
+  add Sword to my bag
+  add Sword to my bag
+  fill grid BagGrid from my bag"));
+    flatEngine.SessionStarted();
+    flatEngine.Tick(0);
+    Check(flatEngine.Grids.SlotsFor("BagGrid").Count == 1 &&
+          flatEngine.Grids.SlotsFor("BagGrid")[0].Text == "Sword x2",
+        "`fill grid BagGrid from my bag` still writes its own flat block beside the 2-D one");
+
+    // The shipped Part C content parses as written: the key, both crates and two triggers per cell.
+    var inventorySheet = parser.Parse(File.ReadAllText("Source/Game/GameFiles/Inventory.events"));
+    Check(inventorySheet.Events.Count == 85,
+        "`Inventory.events` parses: the open key, both crates and a pair of triggers for each cell");
+    Check(cellPaints == 4,
+        "each bag add and each successful move repaints the grid once, a refusal never does");
     }
 }

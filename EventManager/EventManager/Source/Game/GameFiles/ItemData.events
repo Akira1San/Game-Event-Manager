@@ -46,3 +46,13 @@ when game starts
   set SwordWidth to 1
   set SwordHeight to 2
   set SwordMaxStack to 1
+
+  # A crate is a 2x2 block, so it covers four inventory cells and is the item Part C's test scene
+  # uses to show one item owning several slots (Task_FPS Phase 6 Part C).
+  set CrateSlot to ""
+  set CrateDamage to 0
+  set CrateArmor to 0
+  set CrateItemLevel to 1
+  set CrateWidth to 2
+  set CrateHeight to 2
+  set CrateMaxStack to 1

@@ -12,6 +12,10 @@ namespace Game
         /// keeps this as the bare item name, so a stack's row can read `Sword x2` and still
         /// find the `Sword` picture.</summary>
         public string Icon = "";
+        /// <summary>True for a cell a multi-cell item covers other than the one its name sits
+        /// on, so the painter tints it instead of writing a second label (Task_FPS Phase 6
+        /// Part C).</summary>
+        public bool Covered;
     }
 
     /// <summary>One filled grid (Task 34 Part B): its slots, first slot first.</summary>
@@ -32,6 +36,15 @@ namespace Game
     {
         private readonly Dictionary<string, GridModel> grids =
             new Dictionary<string, GridModel>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Grids whose cells are authored one per cell rather than one per stack: the
+        /// 2-D inventory (Task_FPS Phase 6 Part C). A cell of one of these answers a click even
+        /// when it is blank, because a blank cell is where a move lands.</summary>
+        private readonly HashSet<string> cellGrids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>True when this grid was filled one slot per cell, so every cell it holds is a
+        /// real target rather than a gap.</summary>
+        public bool CellsAuthored(string name)
+            => name != null && cellGrids.Contains(name);
 
         /// <summary>The slots of a grid, first slot first. An unknown grid reads empty rather
         /// than creating one.</summary>
@@ -74,6 +87,8 @@ namespace Game
         public void Clear(string name)
         {
             GetOrCreate(name)?.Slots.Clear();
+            if (name != null)
+                cellGrids.Remove(name);
         }
 
         /// <summary>
@@ -121,10 +136,69 @@ namespace Game
             }
         }
 
+        /// <summary>
+        /// Fills a grid one slot per cell, row by row, and remembers that it is a cell grid
+        /// (Task_FPS Phase 6 Part C). `fill grid … from my bag` stays one slot per stack; this is
+        /// the 2-D inventory's shape, where position is the information.
+        /// </summary>
+        public void FillCells(string name, IReadOnlyList<GridSlot> slots)
+        {
+            var model = GetOrCreate(name);
+            if (model == null)
+                return;
+            model.Slots.Clear();
+            if (slots != null)
+            {
+                foreach (var slot in slots)
+                {
+                    model.Slots.Add(slot == null
+                        ? new GridSlot()
+                        : new GridSlot { Text = slot.Text ?? "", Icon = slot.Icon ?? "", Covered = slot.Covered });
+                }
+            }
+            cellGrids.Add(name);
+        }
+
+        /// <summary>
+        /// One slot per cell of a 2-D grid, row by row (Task_FPS Phase 6 Part C): the item's
+        /// top-left carries its name (and count), every other cell it covers is
+        /// <see cref="GridSlot.Covered"/> with the same icon, and a free cell is blank. That is
+        /// what lets a 2x2 crate cover four authored slots from one paint.
+        /// </summary>
+        public static List<GridSlot> CellsOf(GridInventory grid)
+        {
+            var cells = new List<GridSlot>();
+            if (grid == null)
+                return cells;
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    GridItem item = grid.ItemAt(x, y);
+                    if (item == null)
+                    {
+                        cells.Add(new GridSlot());
+                        continue;
+                    }
+                    bool corner = item.X == x && item.Y == y;
+                    cells.Add(new GridSlot
+                    {
+                        Text = corner
+                            ? (item.Count > 1 ? item.Name + " x" + item.Count : item.Name)
+                            : "",
+                        Icon = item.Name,
+                        Covered = !corner,
+                    });
+                }
+            }
+            return cells;
+        }
+
         /// <summary>Forgets every grid (a new game, or a test).</summary>
         public void ClearAll()
         {
             grids.Clear();
+            cellGrids.Clear();
         }
     }
 }

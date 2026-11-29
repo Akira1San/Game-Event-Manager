@@ -1,0 +1,360 @@
+# --- Inventory.events (Task_FPS Phase 6 Part C) ---
+#
+# The 2-D inventory. The authored cell block named by the `InventoryGrid` global (default
+# `InventoryGrid`) paints itself from the player's grid every time the bag changes, so there is no
+# `fill grid` line here: a 2x2 item covers four slots and the top-left one carries the name, while
+# the cells it covers show the same picture dimmed.
+#
+# Moving is click-then-click: the first click on a slot holds that cell (`my HeldCell`), the second
+# click on any slot — an empty one included, which is why the 2-D block answers blank cells — moves
+# the item there. A refused move (a taken corner, an edge too narrow for the item) warns once and
+# keeps holding, so a mistyped click changes nothing.
+#
+# The two pickups are the crates the scene authors: `CrateLong` holds a 1x2 sword and `CrateWide` a
+# 2x2 crate, so one pickup shows a tall item and the other covers four cells.
+
+when scene starts
+  hide group bag
+  set my Credits to 120
+  set text of ItemsLabel to my bag
+  set text of CreditsLabel to my Credits
+
+when I is pressed
+  unless BagPanel is shown
+  show BagPanel
+  show group bag
+
+when I is pressed
+  BagPanel is shown
+  hide BagPanel
+  hide group bag
+
+when CrateLong is clicked
+  add Sword to my bag
+  hide CrateLong
+  set text of ItemsLabel to my bag
+
+when CrateWide is clicked
+  add Crate to my bag
+  hide CrateWide
+  set text of ItemsLabel to my bag
+
+when slot 1 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 1
+
+when slot 1 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 1
+
+when slot 2 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 2
+
+when slot 2 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 2
+
+when slot 3 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 3
+
+when slot 3 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 3
+
+when slot 4 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 4
+
+when slot 4 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 4
+
+when slot 5 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 5
+
+when slot 5 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 5
+
+when slot 6 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 6
+
+when slot 6 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 6
+
+when slot 7 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 7
+
+when slot 7 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 7
+
+when slot 8 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 8
+
+when slot 8 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 8
+
+when slot 9 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 9
+
+when slot 9 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 9
+
+when slot 10 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 10
+
+when slot 10 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 10
+
+when slot 11 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 11
+
+when slot 11 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 11
+
+when slot 12 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 12
+
+when slot 12 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 12
+
+when slot 13 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 13
+
+when slot 13 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 13
+
+when slot 14 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 14
+
+when slot 14 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 14
+
+when slot 15 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 15
+
+when slot 15 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 15
+
+when slot 16 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 16
+
+when slot 16 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 16
+
+when slot 17 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 17
+
+when slot 17 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 17
+
+when slot 18 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 18
+
+when slot 18 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 18
+
+when slot 19 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 19
+
+when slot 19 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 19
+
+when slot 20 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 20
+
+when slot 20 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 20
+
+when slot 21 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 21
+
+when slot 21 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 21
+
+when slot 22 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 22
+
+when slot 22 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 22
+
+when slot 23 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 23
+
+when slot 23 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 23
+
+when slot 24 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 24
+
+when slot 24 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 24
+
+when slot 25 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 25
+
+when slot 25 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 25
+
+when slot 26 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 26
+
+when slot 26 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 26
+
+when slot 27 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 27
+
+when slot 27 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 27
+
+when slot 28 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 28
+
+when slot 28 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 28
+
+when slot 29 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 29
+
+when slot 29 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 29
+
+when slot 30 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 30
+
+when slot 30 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 30
+
+when slot 31 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 31
+
+when slot 31 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 31
+
+when slot 32 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 32
+
+when slot 32 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 32
+
+when slot 33 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 33
+
+when slot 33 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 33
+
+when slot 34 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 34
+
+when slot 34 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 34
+
+when slot 35 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 35
+
+when slot 35 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 35
+
+when slot 36 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 36
+
+when slot 36 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 36
+
+when slot 37 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 37
+
+when slot 37 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 37
+
+when slot 38 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 38
+
+when slot 38 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 38
+
+when slot 39 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 39
+
+when slot 39 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 39
+
+when slot 40 of grid InventoryGrid is clicked
+  unless my HeldCell is 0
+  move held item to slot 40
+
+when slot 40 of grid InventoryGrid is clicked
+  my HeldCell is 0
+  hold inventory slot 40

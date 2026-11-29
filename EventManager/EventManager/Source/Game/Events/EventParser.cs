@@ -545,6 +545,21 @@ namespace Game
                 line.Statement = ParseFillList(line);
                 return;
             }
+            // `hold inventory slot <n>` / `move held item to slot <n>` — click-then-click moves
+            // (Task_FPS Phase 6 Part C). Checked before the action-word table because `hold` and
+            // `move` are already movement words.
+            if (first.Text == "hold" && line.Words.Count >= 2 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "inventory")
+            {
+                line.Statement = ParseHoldInventory(line);
+                return;
+            }
+            if (first.Text == "move" && line.Words.Count >= 2 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "held")
+            {
+                line.Statement = ParseMoveHeldItem(line);
+                return;
+            }
             // `fill grid <thing> from my bag` — the same one fill word for a grid (Task 34 Part B).
             if (first.Text == "fill" && line.Words.Count >= 2 &&
                 line.Words[1].Type == TokenType.Word && line.Words[1].Text == "grid")
@@ -1778,6 +1793,40 @@ namespace Game
                 throw new ParseException($"`fill grid` looks like this: `{shape}`", line.Line);
             CheckEndOfLine(words, 6, line.Line, shape);
             return new FillGridNode { Line = line.Line, Thing = words[2].Text };
+        }
+
+        /// <summary><c>hold inventory slot 3</c>: names the cell a move starts from.</summary>
+        private StatementNode ParseHoldInventory(BodyLineNode line)
+        {
+            var words = line.Words;
+            const string shape = "hold inventory slot 3";
+            if (words.Count != 4 || words[2].Type != TokenType.Word || words[2].Text != "slot" ||
+                words[3].Type != TokenType.Number)
+                throw new ParseException($"`hold` looks like this: `{shape}`", line.Line);
+            int slot = (int)System.Math.Round(words[3].Number);
+            if (slot < 1)
+                throw new ParseException(
+                    "inventory slots are numbered from 1 — `hold inventory slot 3`", line.Line);
+            CheckEndOfLine(words, 4, line.Line, shape);
+            return new HoldInventoryNode { Line = line.Line, Slot = slot };
+        }
+
+        /// <summary><c>move held item to slot 9</c>: the second click of a click-then-click move.</summary>
+        private StatementNode ParseMoveHeldItem(BodyLineNode line)
+        {
+            var words = line.Words;
+            const string shape = "move held item to slot 9";
+            if (words.Count != 6 || words[2].Type != TokenType.Word || words[2].Text != "item" ||
+                words[3].Type != TokenType.Word || words[3].Text != "to" ||
+                words[4].Type != TokenType.Word || words[4].Text != "slot" ||
+                words[5].Type != TokenType.Number)
+                throw new ParseException($"`move held` looks like this: `{shape}`", line.Line);
+            int slot = (int)System.Math.Round(words[5].Number);
+            if (slot < 1)
+                throw new ParseException(
+                    "inventory slots are numbered from 1 — `move held item to slot 9`", line.Line);
+            CheckEndOfLine(words, 6, line.Line, shape);
+            return new MoveHeldItemNode { Line = line.Line, Slot = slot };
         }
 
         private StatementNode ParseFillList(BodyLineNode line)

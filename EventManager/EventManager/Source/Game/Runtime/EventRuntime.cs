@@ -70,6 +70,11 @@ namespace Game
             if (name.StartsWith(EventRuntime.BagCountPrefix, StringComparison.OrdinalIgnoreCase))
                 return ValueBox.OfNumber(Runtime.BagCount(
                     Me, name.Substring(EventRuntime.BagCountPrefix.Length).Trim()));
+            // `my HeldCell` (Task_FPS Phase 6 Part C): the cell `hold inventory slot 3` put in
+            // hand, 0 when nothing is held, so a click block can tell the first click from the
+            // second without a mirrored variable.
+            if (string.Equals(name, "HeldCell", StringComparison.OrdinalIgnoreCase))
+                return ValueBox.OfNumber(Runtime.HeldCell(Me));
             if (name == "state")
             {
                 var sheet = Runtime.FindSheetFor(Me);
@@ -448,6 +453,9 @@ namespace Game
         /// the bag: the bag is the store and these cells are where its items sit.</summary>
         private readonly Dictionary<object, GridInventory> inventories =
             new Dictionary<object, GridInventory>();
+        /// <summary>actor -> the cell `hold inventory slot 3` put in hand, 1-based; absent means
+        /// nothing is held (Task_FPS Phase 6 Part C).</summary>
+        private readonly Dictionary<object, int> heldCells = new Dictionary<object, int>();
 
         /// <summary>The global `my cursor` reads and `when cursor changes` watches (Task 48
         /// Part E). The bridge writes the resolved name here every frame.</summary>
@@ -804,6 +812,10 @@ namespace Game
             // (Task 34 Part B).
             foreach (string gridName in Grids.Names())
                 OnGridChanged(gridName, Grids.SlotsFor(gridName));
+            // The 2-D inventory repaints the same way, so a bag window comes back with its items
+            // in their own cells after a scene change (Task_FPS Phase 6 Part C).
+            foreach (object owner in new List<object>(inventories.Keys))
+                OnInventoryChanged(owner);
         }
 
         /// <summary>Pushes <c>when scene starts</c> to the sheets of the actors that just arrived
@@ -1803,6 +1815,47 @@ namespace Game
             return owner != null && inventories.TryGetValue(owner, out GridInventory grid) ? grid : null;
         }
 
+        /// <summary>The authored cell block the 2-D inventory paints onto (Task_FPS Phase 6 Part
+        /// C), from the `InventoryGrid` global so a project can rename its panel; `BagGrid` when
+        /// the project sets nothing. Read without a read-before-set warning, like the grid size.</summary>
+        public const string InventoryGridVariable = "InventoryGrid";
+        /// <summary>The 2-D block's own name, deliberately not `BagGrid`: that one belongs to the
+        /// flat stack list `fill grid … from my bag` paints (`Bag.events`), so a scene can load
+        /// both sheets without two painters on one block (Task_FPS Phase 6 Part C decision).</summary>
+        public const string DefaultInventoryGrid = "InventoryGrid";
+
+        public string InventoryGridName
+        {
+            get
+            {
+                if (!Variables.HasGlobal(InventoryGridVariable))
+                    return DefaultInventoryGrid;
+                string name = Variables.GetGlobal(InventoryGridVariable).AsText();
+                return string.IsNullOrWhiteSpace(name) ? DefaultInventoryGrid : name.Trim();
+            }
+        }
+
+        /// <summary>The cell this actor is holding (Task_FPS Phase 6 Part C), 1-based, or 0.</summary>
+        public int HeldCell(object owner)
+        {
+            return owner != null && heldCells.TryGetValue(owner, out int cell) ? cell : 0;
+        }
+
+        /// <summary>
+        /// Paints this actor's 2-D inventory into the authored cell block: one slot per cell, the
+        /// item's top-left carrying the name and every covered cell tinted (Task_FPS Phase 6 Part
+        /// C). Returns the block's slots for the bridge, or null when the actor has no grid, so
+        /// merely opening a window never builds one.
+        /// </summary>
+        public IReadOnlyList<GridSlot> PaintInventory(object owner)
+        {
+            GridInventory grid = InventoryFor(owner);
+            if (grid == null)
+                return null;
+            Grids.FillCells(InventoryGridName, GridManager.CellsOf(grid));
+            return Grids.SlotsFor(InventoryGridName);
+        }
+
         /// <summary>Forgets an actor's grid. A load rebuilds it by auto-place from the bag, which
         /// is the save hand-off Phase 6 Part B decided (see Phase 8).</summary>
         public void ForgetInventory(object owner)
@@ -2653,6 +2706,13 @@ namespace Game
             string prefix = descriptor.Cell == ClickedCell.List ? "Row" : "Slot";
             if (!IsCellActor(signal.Other, descriptor.RequireName, prefix, descriptor.CellIndex))
                 return false;
+            // A 2-D inventory cell answers even when it is blank, because a blank cell is where a
+            // move lands (Task_FPS Phase 6 Part C). A bag grid still needs text: there an empty
+            // cell is a gap, not a cell.
+            if (descriptor.Cell == ClickedCell.Grid &&
+                Grids.CellsAuthored(descriptor.RequireName) &&
+                descriptor.CellIndex <= Grids.CountOf(descriptor.RequireName))
+                return true;
             return CellValue(descriptor).Length > 0;
         }
 
@@ -2986,6 +3046,14 @@ namespace Game
                 else if (statement is RemoveInventoryNode removeInventory)
                 {
                     ExecuteRemoveInventory(context, removeInventory);
+                }
+                else if (statement is HoldInventoryNode holdInventory)
+                {
+                    ExecuteHoldInventory(context, holdInventory);
+                }
+                else if (statement is MoveHeldItemNode moveHeld)
+                {
+                    ExecuteMoveHeldItem(context, moveHeld);
                 }
                 else if (statement is EquipNode equip)
                 {
@@ -3386,10 +3454,29 @@ namespace Game
             OnListChanged(node.Thing, Lists.RowsFor(node.Thing));
         }
 
+        /// <summary>
+        /// True when a sheet word names the 2-D inventory's block, which <see cref="PaintInventory"/>
+        /// owns: writing it would be undone by the next bag change, so the word is refused once with
+        /// a warning that names the fix (Task_FPS Phase 6 Part C decision). The test is the block's
+        /// name, not whether it has been painted yet — ownership exists before the first paint, or a
+        /// sheet could write the block once and have it silently overwritten later.
+        /// </summary>
+        private bool RefuseInventoryGridWrite(string shape, string thing)
+        {
+            if (string.IsNullOrEmpty(thing) ||
+                !string.Equals(thing.Trim(), InventoryGridName, StringComparison.OrdinalIgnoreCase))
+                return false;
+            OnRuntimeWarning(
+                $"`{shape}` cannot write the grid \u201C{thing}\u201D \u2014 it is the 2-D inventory's block, painted from `my bag` on every change. Give the sheet its own grid name, or move items with `add \u2026 to my inventory`.");
+            return true;
+        }
+
         /// <summary><c>clear grid &lt;thing&gt;</c> — Task 34 Part B. Empties every slot; the
         /// bridge paints the authored slots empty but keeps their frames on screen.</summary>
         private void ExecuteClearGrid(ClearGridNode node)
         {
+            if (RefuseInventoryGridWrite($"clear grid {node.Thing}", node.Thing))
+                return;
             Grids.Clear(node.Thing);
             OnGridChanged(node.Thing, Grids.SlotsFor(node.Thing));
         }
@@ -3402,6 +3489,8 @@ namespace Game
         /// </summary>
         private void ExecuteSetGridSlot(EventContext context, SetGridSlotNode node)
         {
+            if (RefuseInventoryGridWrite($"set slot {node.Index} of grid {node.Thing}", node.Thing))
+                return;
             if (node.IsEmpty)
             {
                 if (!Grids.Empty(node.Thing, node.Index))
@@ -3443,6 +3532,8 @@ namespace Game
         /// </summary>
         private void ExecuteFillGrid(EventContext context, FillGridNode node)
         {
+            if (RefuseInventoryGridWrite($"fill grid {node.Thing} from my bag", node.Thing))
+                return;
             var slots = new List<GridSlot>();
             foreach (string name in BagNames(context.Me))
             {
@@ -3926,6 +4017,50 @@ namespace Game
         /// and the same stack out of the bag. A slot that holds another item, or nothing, warns
         /// once and changes nothing, so a mistyped slot can never eat an item.
         /// </summary>
+        /// <summary>
+        /// <c>hold inventory slot 3</c> (Task_FPS Phase 6 Part C): remembers the cell the click
+        /// started on, so the next click on a slot can move what is there. An empty cell holds
+        /// nothing and says so once — the click trigger already refuses blank slots, but a sheet
+        /// can also write this line by hand.
+        /// </summary>
+        private void ExecuteHoldInventory(EventContext context, HoldInventoryNode node)
+        {
+            GridInventory grid = InventoryOf(context.Me);
+            GridItem item = grid.ItemAt(node.Slot - 1);
+            if (item == null)
+            {
+                OnRuntimeWarning($"slot {node.Slot} of my inventory is empty \u2014 nothing to hold.");
+                return;
+            }
+            heldCells[context.Me] = node.Slot;
+        }
+
+        /// <summary>
+        /// <c>move held item to slot 9</c> (Task_FPS Phase 6 Part C): the second click. The move
+        /// is <see cref="GridInventory.Move"/>, so a taken cell warns once and keeps holding,
+        /// while a success clears `my HeldCell` and repaints. The bag is never touched — a move
+        /// changes cells, not counts.
+        /// </summary>
+        private void ExecuteMoveHeldItem(EventContext context, MoveHeldItemNode node)
+        {
+            GridInventory grid = InventoryOf(context.Me);
+            int held = HeldCell(context.Me);
+            if (held < 1)
+            {
+                OnRuntimeWarning(
+                    $"`move held item to slot {node.Slot}` needs a held item first \u2014 `hold inventory slot 3`.");
+                return;
+            }
+            if (!grid.Move(held - 1, node.Slot - 1))
+            {
+                OnRuntimeWarning(
+                    $"`move held item to slot {node.Slot}` was refused \u2014 {GridInventory.Describe(grid.LastRefusal)}. It stays in slot {held}.");
+                return;
+            }
+            heldCells.Remove(context.Me);
+            OnInventoryChanged(context.Me);
+        }
+
         private void ExecuteRemoveInventory(EventContext context, RemoveInventoryNode node)
         {
             GridInventory grid = InventoryOf(context.Me);

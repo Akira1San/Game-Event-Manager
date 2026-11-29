@@ -322,11 +322,17 @@ namespace Game
                 var icon = FindSlotIcon(actors[i], out Actor iconActor);
                 if (icon != null)
                 {
-                    var texture = has && slot != null && !string.IsNullOrEmpty(slot.Icon)
-                        ? LoadTexture(slot.Icon)
-                        : null;
+                    // A cell of a multi-cell item keeps its picture but no label, dimmed, so one
+                    // 2x2 crate reads as one item across four slots (Task_FPS Phase 6 Part C).
+                    string sprite = slot == null ? "" : slot.Icon;
+                    var texture = !string.IsNullOrEmpty(sprite) ? LoadTexture(sprite) : null;
                     if (texture != null)
+                    {
                         icon.Brush = new FlaxEngine.GUI.TextureBrush { Texture = texture };
+                        icon.Color = slot.Covered
+                            ? new FlaxEngine.Color(1f, 1f, 1f, 0.45f)
+                            : new FlaxEngine.Color(1f, 1f, 1f, 1f);
+                    }
                     if (iconActor != null)
                         iconActor.IsActive = texture != null;
                 }

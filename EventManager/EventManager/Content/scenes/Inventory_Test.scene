@@ -1,0 +1,9729 @@
+{
+	"ID": "debf5264908d467f88d09981460e70df",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7014,
+	"Data": [
+		{
+			"ID": "583b8a7641b742faac98e19d2da0ab02",
+			"TypeName": "FlaxEngine.Scene",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "e1a0212947b9aab0377711bbf6c3f796",
+			"TypeName": "FlaxEngine.DirectionalLight",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Sun",
+			"Transform": {
+				"Translation": {
+					"X": 40.0,
+					"Y": 160.0,
+					"Z": 0.0
+				},
+				"Orientation": {
+					"X": 0.3826834559440613,
+					"Y": 0.0,
+					"Z": 0.0,
+					"W": 0.9238795042037964
+				}
+			}
+		},
+		{
+			"ID": "bd3b8011453b0fea0e8a5fb76db83e40",
+			"TypeName": "FlaxEngine.Sky",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Sky",
+			"Transform": {
+				"Translation": {
+					"X": 40.0,
+					"Y": 150.0,
+					"Z": 0.0
+				}
+			},
+			"Sun": "e1a0212947b9aab0377711bbf6c3f796"
+		},
+		{
+			"ID": "ffb4daac49d3c175cc20fabcfe78eea2",
+			"TypeName": "FlaxEngine.SkyLight",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "SkyLight",
+			"Brightness": 2.5,
+			"CustomTexture": "c54410104ff39427bc11e5bc761d66b0"
+		},
+		{
+			"ID": "09a718884f642a98e6f5e587850dad9e",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Floor",
+			"Transform": {
+				"Scale": {
+					"X": 4.0,
+					"Y": 0.5,
+					"Z": 4.0
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "1771b53343d461faacdf2c8581b1fdbb",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "754b04544c08219ad11a8e9ff90749f3",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Camera",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 150.0,
+					"Z": -300.0
+				}
+			}
+		},
+		{
+			"ID": "d5bbaa984fb82208624e6f84d090c2ff",
+			"TypeName": "FlaxEngine.AudioListener",
+			"ParentID": "754b04544c08219ad11a8e9ff90749f3",
+			"Name": "Audio Listener"
+		},
+		{
+			"ID": "903ee14c43f9c57628f66a929d6ddf7f",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Game"
+		},
+		{
+			"ID": "db1f6c5a4395d75ae4608a84d8f6e0de",
+			"TypeName": "Game.EventsManager",
+			"ParentID": "903ee14c43f9c57628f66a929d6ddf7f",
+			"V": {
+				"Runtime": {
+					"Variables": {
+						"OnWarning": {}
+					},
+					"World": {
+						"$type": "Game.DefaultEventWorld, Game.CSharp"
+					},
+					"Selection": {},
+					"Construction": {},
+					"Production": {},
+					"Research": {},
+					"LiftOff": {},
+					"Orders": {},
+					"Fog": {},
+					"Buffs": {},
+					"Cooldowns": {},
+					"Terrain": {},
+					"Wander": {},
+					"Steering": {},
+					"Input": {},
+					"Sounds": {},
+					"Audio": {},
+					"Weapons": {},
+					"Spells": {},
+					"Targeting": {},
+					"Typing": {},
+					"Choices": {},
+					"Dialogue": {},
+					"Backlog": {},
+					"Lists": {},
+					"Grids": {},
+					"CursorStack": {},
+					"Affixes": {},
+					"Levels": {}
+				},
+				"Cursors": {}
+			}
+		},
+		{
+			"ID": "d91256d641eae612ffc59f83dd41fdbf",
+			"TypeName": "FlaxEngine.UICanvas",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "UICanvas",
+			"Transform": {
+				"Orientation": {
+					"X": 1.0,
+					"Y": 4.371138828673793e-08,
+					"Z": 4.371138828673793e-08,
+					"W": 1.910685465164705e-15
+				}
+			},
+			"V": {}
+		},
+		{
+			"ID": "03a6002a4b3465c40c3ed787b83af606",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d91256d641eae612ffc59f83dd41fdbf",
+			"Name": "BagPanel",
+			"Tag": "bag",
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 240.0,
+					"Top": 0.0,
+					"Bottom": 200.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.24074072,
+					"G": 0.24074072,
+					"B": 0.24074072,
+					"A": 1.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "03a6002a4b3465c40c3ed787b83af606",
+			"Name": "InventoryGrid",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 222.0,
+					"Top": 0.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "b45cb68f4e5d7c4c247f36b7485c2754",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "03a6002a4b3465c40c3ed787b83af606",
+			"Name": "SelectedLabel",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 150.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 240.0,
+					"Top": 150.0,
+					"Bottom": 170.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "e50b470f476aa1297ef77b8f307cfa1f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "03a6002a4b3465c40c3ed787b83af606",
+			"Name": "BagButton",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 180.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Button",
+			"Data": {
+				"BackgroundColorHighlighted": {
+					"R": 0.32941177,
+					"G": 0.32941177,
+					"B": 0.36078432,
+					"A": 1.0
+				},
+				"BackgroundColorSelected": {
+					"R": 0.0,
+					"G": 0.47843137,
+					"B": 0.8,
+					"A": 1.0
+				},
+				"HasBorder": true,
+				"BorderThickness": 1.0,
+				"BorderColor": {
+					"R": 0.32941177,
+					"G": 0.32941177,
+					"B": 0.36078432,
+					"A": 1.0
+				},
+				"BorderColorHighlighted": {
+					"R": 0.41568628,
+					"G": 0.41568628,
+					"B": 0.45882353,
+					"A": 1.0
+				},
+				"BorderColorSelected": {
+					"R": 0.10980392,
+					"G": 0.5921569,
+					"B": 0.91764706,
+					"A": 1.0
+				},
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 120.0,
+					"Top": 180.0,
+					"Bottom": 204.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.24705882,
+					"G": 0.24705882,
+					"B": 0.27450982,
+					"A": 1.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": true
+			}
+		},
+		{
+			"ID": "a0aa206245607e0f7011c8912797b538",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "Player"
+		},
+		{
+			"ID": "443e88df4076ada877e791a7e1557815",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "a0aa206245607e0f7011c8912797b538",
+			"V": {
+				"EventFile": "Bag"
+			}
+		},
+		{
+			"ID": "5fc227014a0cb32033b1089c13b47d1d",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "CrateLong",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 109.27779388427734
+				}
+			}
+		},
+		{
+			"ID": "cd12553d4e42559e47a32eaa91e3838f",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "5fc227014a0cb32033b1089c13b47d1d",
+			"Name": "Cube",
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "3b2d1872401b2174bb5284b9ef978ec8",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "cd12553d4e42559e47a32eaa91e3838f",
+			"Name": "CrateLong",
+			"Center": {
+				"X": 0.0,
+				"Y": 0.0,
+				"Z": 7.62939453125e-06
+			},
+			"Size": {
+				"X": 100.0,
+				"Y": 100.0,
+				"Z": 100.00000762939453
+			}
+		},
+		{
+			"ID": "92a01af64f6aa3ac4f336e926ae2e05e",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "583b8a7641b742faac98e19d2da0ab02",
+			"Name": "CrateWide",
+			"Transform": {
+				"Translation": {
+					"X": 146.7777557373047,
+					"Y": 0.0,
+					"Z": 74.4059829711914
+				}
+			}
+		},
+		{
+			"ID": "378b4c0445e51cb4db4a27801a626da5",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "92a01af64f6aa3ac4f336e926ae2e05e",
+			"Name": "Cube",
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "00000000000000000000000000000000",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "1594be834ac47e73aa4cb090a8705a8f",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "378b4c0445e51cb4db4a27801a626da5",
+			"Name": "CrateWide"
+		},
+		{
+			"ID": "2d495d0418674ea1be4cf777a3a47268",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot1",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 26.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "6b5d2274149e4fa5b4add346b182e5a9",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "2d495d0418674ea1be4cf777a3a47268",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "9a20997dddf7488eb800bed186ccff28",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "2d495d0418674ea1be4cf777a3a47268",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "38ab146bee0942fd93a9939206b85cbd",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot2",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 28.0,
+					"Right": 54.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "807b043f18e44c58aa12955c95af8b9e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "38ab146bee0942fd93a9939206b85cbd",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "ae856a2a6737490ebdfc1798ceb16197",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "38ab146bee0942fd93a9939206b85cbd",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "c6478a82f3694bccaf4f62d8b76e8b74",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot3",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 56.0,
+					"Right": 82.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "fc8fc7356ad747fdb44da983534ecab0",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "c6478a82f3694bccaf4f62d8b76e8b74",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "764e64c13ae64e39aed80c6bed9a94b3",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "c6478a82f3694bccaf4f62d8b76e8b74",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "b9f48cf4566b40f7acbb7670cf12489c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot4",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 84.0,
+					"Right": 110.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "355d06e8f6e14bb9b49debc2b29f44e6",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "b9f48cf4566b40f7acbb7670cf12489c",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "6f89b8b7c7d7407a85dfd3cdcdf85410",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "b9f48cf4566b40f7acbb7670cf12489c",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "7c812d484cee4362b9452f7ce841706a",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot5",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 112.0,
+					"Right": 138.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5721fa64e517416a81d8f350cc03d765",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7c812d484cee4362b9452f7ce841706a",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f374adc8459f4bfb83e90e9ccd381ac0",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7c812d484cee4362b9452f7ce841706a",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "39b095a3704e4c9dae6fe984ff2914de",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot6",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 140.0,
+					"Right": 166.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "17c3a76395bb4e958a3970f65d9e923b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "39b095a3704e4c9dae6fe984ff2914de",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "102e4c4ebd8d405286454dcb4d67c5c5",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "39b095a3704e4c9dae6fe984ff2914de",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "8db1f2bc5c704e4a9c053a3ceddd6c42",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot7",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 168.0,
+					"Right": 194.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "adb307d9fa134b2a870aee045335eadf",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "8db1f2bc5c704e4a9c053a3ceddd6c42",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "0e6ad9efa7af41a68684d27d996d0956",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "8db1f2bc5c704e4a9c053a3ceddd6c42",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "88b97a87c9ab419c912c995ef33a6d6f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot8",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 196.0,
+					"Right": 222.0,
+					"Top": 0.0,
+					"Bottom": 26.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "a59a022da8c34ce686d48e50695f633f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "88b97a87c9ab419c912c995ef33a6d6f",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "69e4efff5d9d48b1ba34414468cc453c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "88b97a87c9ab419c912c995ef33a6d6f",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "265e1630c4e94d639ddac97d8b29b621",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot9",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 26.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "408af739734e4e22ab854f91764dd19b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "265e1630c4e94d639ddac97d8b29b621",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5600f01725e043fe9040b7512b201836",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "265e1630c4e94d639ddac97d8b29b621",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "1ee6f979f5534aeaa21c304e1a2fb4a4",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot10",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 28.0,
+					"Right": 54.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "75037dd5123e4b6f9a606861a6e89812",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "1ee6f979f5534aeaa21c304e1a2fb4a4",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "bb44a5b74a5d4bd0be3b8a0ba8e82aa9",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "1ee6f979f5534aeaa21c304e1a2fb4a4",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "f2612bcda50a485cb06367bab416a099",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot11",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 56.0,
+					"Right": 82.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "610187cb899e480c86cad3cf78548770",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "f2612bcda50a485cb06367bab416a099",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "207633fd53b045b7a6dca593e1845b7f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "f2612bcda50a485cb06367bab416a099",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "6a069a68e9634914bfdaa6d7d8492a66",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot12",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 84.0,
+					"Right": 110.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "886f6cc2fabb4c01a4606290f396eb92",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "6a069a68e9634914bfdaa6d7d8492a66",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "8040c36fc9aa47988dd39532540a47d4",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "6a069a68e9634914bfdaa6d7d8492a66",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "73a2df3555544e779bea448f940b9779",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot13",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 112.0,
+					"Right": 138.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "8285295ea88843b69e2c23e15c8dfae0",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "73a2df3555544e779bea448f940b9779",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "a1d8f91bce8c4f86b34db9d9048c8958",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "73a2df3555544e779bea448f940b9779",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "a4ac3f570f3047ae935943209f57f240",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot14",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 140.0,
+					"Right": 166.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "8c22c0778ae94ac7b661e21563723deb",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "a4ac3f570f3047ae935943209f57f240",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "642ce32b04a84da493db97037aeb5135",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "a4ac3f570f3047ae935943209f57f240",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "8208c9acd6044fb7941ba1fbfa46924d",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot15",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 168.0,
+					"Right": 194.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f95fbf02818e4a659ec7319f0ae6b57e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "8208c9acd6044fb7941ba1fbfa46924d",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f5b140ef4c19438ea41da9a7bbc8a471",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "8208c9acd6044fb7941ba1fbfa46924d",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "e51725fdc34241e1b3f417f57be9ce77",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot16",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 196.0,
+					"Right": 222.0,
+					"Top": 28.0,
+					"Bottom": 54.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "ae57cfde9ffd45048c6182c7de3a765e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "e51725fdc34241e1b3f417f57be9ce77",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "e2120c3fe6a54ebaad177653f3d922ee",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "e51725fdc34241e1b3f417f57be9ce77",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "d4952a8dddf946b29d85244839500142",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot17",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 26.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "50cf2016fabe408ea8e58ca66205f384",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d4952a8dddf946b29d85244839500142",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "15a33e04f0534222b601ebea26b8b99e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d4952a8dddf946b29d85244839500142",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "4f7c82d68580496188ce40ef1d57f9d1",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot18",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 28.0,
+					"Right": 54.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "283aa308c5cc45a6bb3fe1117d46dddb",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "4f7c82d68580496188ce40ef1d57f9d1",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "8c62ec16283e4b29bf50bd9e87ae06ab",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "4f7c82d68580496188ce40ef1d57f9d1",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "74741773147c42c4875048700efdf913",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot19",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 56.0,
+					"Right": 82.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "91e75ebf4b624ecbae1f8b8cae834eee",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "74741773147c42c4875048700efdf913",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "d23e9b3643ca44d88d47300032c0a16b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "74741773147c42c4875048700efdf913",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "829ba74294ac41a38d5d6ac5797720c7",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot20",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 84.0,
+					"Right": 110.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "9bc2db493b324583bfa7c46254376624",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "829ba74294ac41a38d5d6ac5797720c7",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "91a638b9921640caa730412ba635988b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "829ba74294ac41a38d5d6ac5797720c7",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "36c44f65e2e24612bf8f0e67ee02f01b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot21",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 112.0,
+					"Right": 138.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "e0209d655f2a41b5b2df959cff49267f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "36c44f65e2e24612bf8f0e67ee02f01b",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "71c31d28f3ce43ddbdc15074709e1336",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "36c44f65e2e24612bf8f0e67ee02f01b",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "540895673de541988f2c3a1db972b48c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot22",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 140.0,
+					"Right": 166.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "b9015a67a60f4f4c9b59937c7aae2552",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "540895673de541988f2c3a1db972b48c",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5c0d6d00cb91454d8dcd16d3a1d9b557",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "540895673de541988f2c3a1db972b48c",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "55976966580b40bca4de892c5d069168",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot23",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 168.0,
+					"Right": 194.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "3ec8041c15314288bacc2e18b234fe32",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "55976966580b40bca4de892c5d069168",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "51299787d8ec4279aa8e8c202cebb65c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "55976966580b40bca4de892c5d069168",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "7ed3df8c41494d22832d5781e82b810b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot24",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 196.0,
+					"Right": 222.0,
+					"Top": 56.0,
+					"Bottom": 82.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f7924b1c68a34392b5d11bd1d5eb5208",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7ed3df8c41494d22832d5781e82b810b",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "355d07dbbd0f4c9fb3914fd0eb684a5a",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7ed3df8c41494d22832d5781e82b810b",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "d49577b61a37463ea7278bda2cedd446",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot25",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 26.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "0d1f5b61ba924ba9a3b70e8be6106630",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d49577b61a37463ea7278bda2cedd446",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "7ea4d97ba4c3450fa103e553b974945e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "d49577b61a37463ea7278bda2cedd446",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "544a6f95460643ef9c2ecd5d5dd2e86f",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot26",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 28.0,
+					"Right": 54.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "eeb7ea9106534465a19074cb662e17ce",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "544a6f95460643ef9c2ecd5d5dd2e86f",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "3a536750b7584a309c7635d9ef5b00c8",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "544a6f95460643ef9c2ecd5d5dd2e86f",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "5b12b3d005a348528c7a5170ef09b338",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot27",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 56.0,
+					"Right": 82.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "0fc9c80b40df4365aee5d1f3822bcfd3",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5b12b3d005a348528c7a5170ef09b338",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f3b35bf1f00745cf8b1f04f2fb375fdf",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5b12b3d005a348528c7a5170ef09b338",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "85d9660c0fae4acf8934fb1a18140712",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot28",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 84.0,
+					"Right": 110.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "9b209615abdf4a79815076b23a2f413d",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "85d9660c0fae4acf8934fb1a18140712",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "368f87a328f048718fc270d9171466b2",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "85d9660c0fae4acf8934fb1a18140712",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "86a662f2d41d4ef7a104f055c79746eb",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot29",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 112.0,
+					"Right": 138.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "2173acdc9ae54ee6b2b485960301a9be",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "86a662f2d41d4ef7a104f055c79746eb",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "c7a430ba650d4364ad86b025671818c9",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "86a662f2d41d4ef7a104f055c79746eb",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "5adbcde35c1a47bea98aef0dd3f59675",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot30",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 140.0,
+					"Right": 166.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "bdf2ce3acb4741e995f134afb7e4a869",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5adbcde35c1a47bea98aef0dd3f59675",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "de07d8f999dd436b9a8fbde5ecdee97c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5adbcde35c1a47bea98aef0dd3f59675",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "ff49c1a3482d4a9fb2a8ab862828c31c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot31",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 168.0,
+					"Right": 194.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "dcd6a67d312b4c8c864422fb787e516e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "ff49c1a3482d4a9fb2a8ab862828c31c",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "93bade4feede46cc94996dd68c2c7f8b",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "ff49c1a3482d4a9fb2a8ab862828c31c",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "7ad6d6e3874841d28f2b48ee9e099240",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot32",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 196.0,
+					"Right": 222.0,
+					"Top": 84.0,
+					"Bottom": 110.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "73fa8303087b4d05a938d946af91f9cb",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7ad6d6e3874841d28f2b48ee9e099240",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "456715070f9e47419c9229dfa49ae4e2",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "7ad6d6e3874841d28f2b48ee9e099240",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "4627136bb8304f75a1358d1c36d0b272",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot33",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 26.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "45482815fe754bf2811e099fa7ade399",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "4627136bb8304f75a1358d1c36d0b272",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5d071eac43854cd6b87c45428f775208",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "4627136bb8304f75a1358d1c36d0b272",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "adb61589c0d0484288f963f99f896720",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot34",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 28.0,
+					"Right": 54.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f817c09efb5b4250847e319cc1774cce",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "adb61589c0d0484288f963f99f896720",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "7a703351e1924019b86650718ca6bb78",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "adb61589c0d0484288f963f99f896720",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "f5807afc3e734c1a9f58fbfda4bb95d8",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot35",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 56.0,
+					"Right": 82.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "259dbdd2f89c47f7ac94c777f0eccb37",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "f5807afc3e734c1a9f58fbfda4bb95d8",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "7ad8046cdf6348479f889b11789a29c3",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "f5807afc3e734c1a9f58fbfda4bb95d8",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "facbb83212ed47bf9fd6e3f738be2dab",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot36",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 84.0,
+					"Right": 110.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "9c51a543b663442aa0d456568d899d5a",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "facbb83212ed47bf9fd6e3f738be2dab",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "a6d154a42e10482abdd051c81e9b8d33",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "facbb83212ed47bf9fd6e3f738be2dab",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "fe14f615e6c742fc8e777c875fa28aa9",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot37",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 112.0,
+					"Right": 138.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "d0fd60351c634875abe69ee2496a41ea",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "fe14f615e6c742fc8e777c875fa28aa9",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "91a706870154455aac0bebee4c8d89b6",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "fe14f615e6c742fc8e777c875fa28aa9",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "2c9b8ce80b31414681c1ca150590908c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot38",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 140.0,
+					"Right": 166.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "de456c0d095e44a1811b197f639b8ab8",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "2c9b8ce80b31414681c1ca150590908c",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "821e699b022c4de1a58ec1b5f6da097a",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "2c9b8ce80b31414681c1ca150590908c",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "83406ef81de04565b0225687e9605d4c",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot39",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 168.0,
+					"Right": 194.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "f5024b75d241424a8144f3ca1b9399e8",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "83406ef81de04565b0225687e9605d4c",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "7fcb969d9efe4fdf8000f0f7c8739d93",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "83406ef81de04565b0225687e9605d4c",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "62ae7e90d55d4ac6b1f83992fd766336",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "cc674d3c42090f7a9c90adbddde84cdb",
+			"Name": "InventoryGridSlot40",
+			"Control": "FlaxEngine.GUI.ContainerControl",
+			"Data": {
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 196.0,
+					"Right": 222.0,
+					"Top": 112.0,
+					"Bottom": 138.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 0.15
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5e3c372e846440cfbd71c02857fb29e1",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "62ae7e90d55d4ac6b1f83992fd766336",
+			"Name": "Itemz",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 34.0,
+					"Right": 100.0,
+					"Top": 0.0,
+					"Bottom": 20.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "68a9f327519e4e4ab20ac5d1f33dffc1",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "62ae7e90d55d4ac6b1f83992fd766336",
+			"Name": "Icon",
+			"Control": "FlaxEngine.GUI.Image",
+			"Data": {
+				"Brush": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"Color": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"MouseOverColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"DisabledTint": {
+					"R": 0.5019608,
+					"G": 0.5019608,
+					"B": 0.5019608,
+					"A": 1.0
+				},
+				"KeepAspectRatio": true,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 2.0,
+					"Right": 24.0,
+					"Top": 2.0,
+					"Bottom": 24.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": false,
+				"AutoFocus": false
+			},
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "56130c4046c34642ae24eeb4cc4d568e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "03a6002a4b3465c40c3ed787b83af606",
+			"Name": "ItemsLabel",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 240.0,
+					"Top": 200.0,
+					"Bottom": 218.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "03f153af260246ff9d29750331d1718e",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "03a6002a4b3465c40c3ed787b83af606",
+			"Name": "CreditsLabel",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 0.0,
+					"Z": 0.0
+				}
+			},
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 1,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 9.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"AutoFitTextRange": {
+					"X": 0.1,
+					"Y": 100.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 0.0,
+					"Right": 240.0,
+					"Top": 220.0,
+					"Bottom": 238.0
+				},
+				"Scale": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Pivot": {
+					"X": 0.5,
+					"Y": 0.5
+				},
+				"Shear": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Rotation": 0.0,
+				"BackgroundColor": {
+					"R": 0.0,
+					"G": 0.0,
+					"B": 0.0,
+					"A": 0.0
+				},
+				"BackgroundBrush": null,
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		}
+	]
+}

@@ -664,19 +664,47 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 > holds a cell.
 
 ### Part C — Grid UI, `Inventory.events` and the test scene (bridge + content)
-- [ ] `Bridge/FlaxActions`: paint the grid from `GridInventory` on the authored slot actors — a
-      multi-cell item tints its covered slots, the icon goes through the same loose texture path
-      as `fill grid`, tooltips and selection reuse `set tooltip of …` / `tween` / `set color`.
-      An item bigger than the authored block warns once and names the block to enlarge.
-- [ ] Moving an item is click-then-click: `when slot <n> of grid BagGrid is clicked` stores the
-      source cell in `my HeldCell`, the next click on a slot attempts `TryPlace` and clears it.
-      No drag word — that stays parked.
-- [ ] `Source/Game/GameFiles/Inventory.events` — open on I, `fill grid BagGrid from my bag`, the
-      held-cell move, pickup blocks per crate, credits and count labels.
-- [ ] `Content/scenes/Inventory_Test.scene` — panel with an authored 8×5 slot block, one vendor
-      NPC, two loot crates, the player.
+- [x] `Bridge/FlaxActions`: the grid paints from `GridInventory` on the authored slot actors —
+      a multi-cell item tints its covered slots (same picture, dimmed, no second label), and the
+      icon goes through the same loose texture path as `fill grid`, so tooltips and selection stay
+      authored words. `GridManager.CellsOf` turns a grid into one slot per cell (row by row) and
+      `GridSlot.Covered` marks the cells a 2×2 item covers. The block is named by the
+      `InventoryGrid` global (default `InventoryGrid`), painted on every change and on a scene load.
+      An item bigger than the authored block still goes through `SetGrid`'s warning, which names
+      the block and the next slot to add.
+- [x] Moving an item is click-then-click: `hold inventory slot <n>` stores the cell in
+      `my HeldCell` (read back as a number, 0 when nothing is held) and
+      `move held item to slot <n>` calls `GridInventory.Move` and clears it. A refusal warns once
+      and keeps holding, so a mistyped click cannot lose the item; a successful move never touches
+      the bag. No drag word — that stays parked. A 2-D block answers a click on a *blank* cell
+      (`GridManager.CellsAuthored`), because a blank cell is where a move lands; a bag grid still
+      needs text in the cell, exactly as before.
+- [x] `Source/Game/GameFiles/Inventory.events` — open on I, `hide group bag`, the 40-cell
+      held-cell move (two triggers per slot: move when holding, hold when not), pickup blocks for
+      the two crates (`CrateLong` = 1×2 Sword, `CrateWide` = 2×2 Crate base in `ItemData.events`),
+      and the credits / bag-text labels. No `fill grid BagGrid from my bag` line: the block paints
+      itself from the grid, and two painters on one block would fight.
+- [x] `Content/scenes/Inventory_Test.scene` — the bag scene re-authored: an 8×5 block (40 slots,
+      each with a `Label` and an `Icon`), the `BagPanel` tagged `bag`, two loot crates
+      (`CrateLong`, `CrateWide`), `ItemsLabel`, `CreditsLabel` and the player. Built from
+      `UI_Bag.scene` by script, so every node is a serialised shape the editor already writes; ids,
+      parents and offsets were checked (144 nodes, no dangling `ParentID`), but the scene has
+      **not been opened in the editor**, so its layout and click routing are unverified.
 - [ ] Editor check: pick up a 2×2 crate item, watch it cover four cells, click-move it to a free
-      corner, try an occupied corner and get a refusal.
+      corner, try an occupied corner and get a refusal. (Needs the editor: this part was built and
+      unit-tested headlessly, so the painted cells and clicks are the one thing left to look at.)
+
+> **Phase 6 Part C decision — one block, one painter (2026-11-29):** the 2-D inventory owns the
+> block named by the `InventoryGrid` global, which defaults to **`InventoryGrid`** rather than
+> `BagGrid`, because `BagGrid` is already the flat stack list that `fill grid … from my bag` paints
+> in `Bag.events`. Two names, one owner each: a scene that loads both sheets shows a stack list
+> and a 2-D grid without either overwriting the other, and a project that wants a single bag window
+> drops `Bag.events` and keeps the 2-D block.
+> The ownership is enforced, not just written down: `fill grid … from my bag`,
+> `set slot … of grid …` and `clear grid` on a 2-D block warn once and change nothing, because the
+> next bag change would repaint the block anyway — a silent overwrite is exactly the failure this
+> rule exists to prevent. The check lives in `GridManager.CellsAuthored`, the same flag that makes
+> a blank cell answer a click, so "this block belongs to the inventory" is one fact in one place.
 
 ### Part D — Credits and vendors (one word pair, one data file)
 - [ ] `ItemData.events` gains `<Base>Value` (the default price); `VendorData.events` is rows of

@@ -123,6 +123,20 @@ namespace Game
         public int Slot = 1;
     }
 
+    /// <summary><c>hold inventory slot 3</c>: the cell a click-then-click move starts from
+    /// (Task_FPS Phase 6 Part C). Read back as <c>my HeldCell</c>.</summary>
+    public class HoldInventoryNode : StatementNode
+    {
+        public int Slot = 1;
+    }
+
+    /// <summary><c>move held item to slot 9</c>: puts the held item's top-left on that cell and
+    /// clears the hold.</summary>
+    public class MoveHeldItemNode : StatementNode
+    {
+        public int Slot = 1;
+    }
+
     public class EquipNode : StatementNode
     {
         public string Thing = "";

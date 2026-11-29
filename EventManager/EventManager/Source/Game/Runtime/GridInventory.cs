@@ -244,6 +244,62 @@ namespace Game
             return false;
         }
 
+        /// <summary>
+        /// Moves the item under <paramref name="fromCell"/> so its top-left lands on
+        /// <paramref name="toCell"/> (Task_FPS Phase 6 Part C: click an item, click a cell). A
+        /// same-named stack with room at the target takes the stack instead, so two potions do not
+        /// become two cells; any other item already there is a refusal and the item stays exactly
+        /// where it was, cells included. The bag is untouched: a move changes cells, not counts.
+        /// </summary>
+        public bool Move(int fromCell, int toCell)
+        {
+            GridItem item = ItemAt(fromCell);
+            if (item == null)
+            {
+                LastRefusal = GridRefusal.Empty;
+                return false;
+            }
+            if (toCell < 0 || toCell >= CellCount)
+            {
+                LastRefusal = GridRefusal.OutOfBounds;
+                return false;
+            }
+            int x = toCell % Width;
+            int y = toCell / Width;
+            if (x == item.X && y == item.Y)
+            {
+                LastRefusal = GridRefusal.None;
+                return true;
+            }
+            GridItem under = ItemAt(x, y);
+            if (under != null && !ReferenceEquals(under, item))
+            {
+                if (!SameName(under.Name, item.Name) || under.Width != item.Width ||
+                    under.Height != item.Height || under.Count + item.Count > under.MaxStack)
+                {
+                    LastRefusal = GridRefusal.CellTaken;
+                    return false;
+                }
+                under.Count += item.Count;
+                Free(item);
+                LastRefusal = GridRefusal.None;
+                return true;
+            }
+            int count = item.Count;
+            Free(item);
+            if (!TryPlace(item.Name, x, y, item.Width, item.Height, item.MaxStack, out GridItem placed))
+            {
+                // Put it back exactly where it was, so a refused move cannot lose an item.
+                GridRefusal why = LastRefusal;
+                item.Count = count;
+                Occupy(item);
+                LastRefusal = why;
+                return false;
+            }
+            placed.Count = count;
+            return true;
+        }
+
         /// <summary>Empties every cell, for a new game or a test.</summary>
         public void Clear()
         {

@@ -244,6 +244,15 @@ namespace Game
             Runtime.OnListChanged = (name, rows) => FlaxActions.SetList(name, rows);
             // Runtime grids are painted into their own authored slots (Task 34 Part B).
             Runtime.OnGridChanged = (name, slots) => FlaxActions.SetGrid(name, slots);
+            // The 2-D inventory is one slot per cell on the block `InventoryGrid` names (default
+            // `BagGrid`), painted through that same path so icons resolve the one way
+            // (Task_FPS Phase 6 Part C).
+            Runtime.OnInventoryChanged = actor =>
+            {
+                var slots = Runtime.PaintInventory(actor);
+                if (slots != null)
+                    FlaxActions.SetGrid(Runtime.InventoryGridName, slots);
+            };
             Runtime.OnSetControlColor = (context, thing, color) =>
                 FlaxActions.SetControlColor(thing, color);
             Runtime.OnSetProgress = (context, thing, value, reveal) =>
