@@ -270,5 +270,185 @@ Check(notWords.Entry.Lines.Count == 1 &&
       notWords.Entry.Lines[0].Text == "set my Gold to 5" &&
       notWords.Entry.Statements.Count == 2,
     "an event word written in a `.dialog` file is just spoken text — dialogue files carry no words of their own");
+
+// ------------------------------------------------------------------
+// Task 50 Part D: reachability, jump circles and the gate variables
+// ------------------------------------------------------------------
+
+var cleanAudit = ParseDialog("== a ==\n> Stay. -> a\n> Leave. -> end\n");
+Check(DialogueAudit.Warnings(cleanAudit).Count == 0,
+    "a conversation whose nodes all lead somewhere audits clean");
+
+var leftoverAudit = ParseDialog("== a ==\nHello.\n-> end\n\n== leftover ==\nNobody comes here.\n-> end\n");
+List<string> leftoverWarnings = DialogueAudit.Warnings(leftoverAudit);
+Check(leftoverWarnings.Count == 1 && leftoverWarnings[0].Contains("leftover"),
+    $"an unreachable node warns by name instead of failing the load -> {string.Join(" | ", leftoverWarnings)}");
+Check(DialogueAudit.Unreachable(leftoverAudit).Count == 1 &&
+      DialogueAudit.Unreachable(leftoverAudit)[0].Name == "leftover",
+    "the audit names the nodes no path reaches, so an editor can point at them");
+
+var circleAudit = ParseDialog("== a ==\n-> b\n\n== b ==\n-> a\n");
+List<string> circleWarnings = DialogueAudit.Warnings(circleAudit);
+Check(circleWarnings.Count == 1 && circleWarnings[0].Contains("a -> b -> a"),
+    $"a jump-only circle is warned about once at load, as the loop it is -> {string.Join(" | ", circleWarnings)}");
+Check(DialogueAudit.Warnings(ParseDialog("== a ==\n-> b\n\n== b ==\nLast words.\n-> end\n")).Count == 0,
+    "a jump chain that ends at `end` is not a circle");
+Check(DialogueAudit.JumpCycles(ParseDialog("== a ==\n> Back. -> a\n> Leave. -> end\n")).Count == 0,
+    "a choice back to a node already seen is a conversation loop, not a jump circle");
+
+var gateAudit = ParseDialog(
+    "== a ==\n" +
+    "@if my RentedRoom is true\n" +
+    "The room is yours.\n" +
+    "> Pay. if my Gold is higher than 2 -> end\n");
+List<string> gateNames = DialogueAudit.GateVariables(gateAudit);
+Check(gateNames.Count == 2 && gateNames.Contains("RentedRoom") && gateNames.Contains("Gold"),
+    $"the audit reads which `my` values a conversation's gates ask about -> {string.Join(", ", gateNames)}");
+List<string> unknownGates = DialogueAudit.UnknownGateVariables(gateAudit, new[] { "RentedRoom" });
+Check(unknownGates.Count == 1 && unknownGates[0] == "Gold",
+    $"a gate over a `my` value nothing sets is the one reported, like a typo'd word -> {string.Join(", ", unknownGates)}");
+Check(DialogueAudit.GateVariables(ParseDialog("== a ==\n@if me is on ground\nJumping is easy.\n")).Count == 0,
+    "a gate that is not about a `my` value is not a variable the audit can check");
+
+// The load surfaces those warnings beside the file they came from, and still plays the tree.
+string auditFolder = Path.Combine(Path.GetTempPath(), "event-manager-dialog-audit-" + Guid.NewGuid().ToString("N"));
+try
+{
+    Directory.CreateDirectory(auditFolder);
+    File.WriteAllText(Path.Combine(auditFolder, "Orphan.dialog"),
+        "== a ==\nHello.\n-> end\n\n== leftover ==\nNobody.\n-> end\n");
+    File.WriteAllText(Path.Combine(auditFolder, "Neat.dialog"), "== only ==\nHello.\n-> end\n");
+    var auditLibrary = new DialogueLibrary();
+    List<string> loadWarnings = auditLibrary.Load(auditFolder);
+    Check(loadWarnings.Count == 1 && loadWarnings[0].Contains("Orphan") &&
+          loadWarnings[0].Contains("leftover"),
+        $"a load reports an unreachable node once, naming the file -> {string.Join(" | ", loadWarnings)}");
+    Check(auditLibrary.Find("Orphan") != null && auditLibrary.Find("Neat") != null &&
+          auditLibrary.ErrorFor("Orphan").Length == 0,
+        "a conversation with only audit warnings still loads and can be talked to");
+}
+finally
+{
+    if (Directory.Exists(auditFolder))
+        Directory.Delete(auditFolder, true);
+}
+
+// An `@if` that cannot parse is an error naming the file, the line and the node.
+try
+{
+    new DialogueFileParser().Parse("== greet ==\nHello.\n@if +\nHi.\n", "Innkeeper.dialog");
+    failed++;
+    Console.WriteLine("FAIL  an `@if` that cannot parse names the file, the line and the node (no error was thrown)");
+}
+catch (DialogueParseException e)
+{
+    Check(e.Message.StartsWith("Innkeeper.dialog line 3 (node greet): ", StringComparison.Ordinal) &&
+          e.Message.Contains("condition", StringComparison.Ordinal) &&
+          e.Message.Contains("@if my RentedRoom is true", StringComparison.Ordinal),
+        $"an `@if` that cannot parse names the file, the line and the node -> {e.Message}");
+}
+
+// ------------------------------------------------------------------
+// Task 50 Part D: the docs audit over the tag set, and the shipped files
+// ------------------------------------------------------------------
+
+string dialogueReferencePath = Path.Combine("..", "..", "keywords.html");
+string dialogueReferenceHtml = File.Exists(dialogueReferencePath) ? File.ReadAllText(dialogueReferencePath) : "";
+string dialogueReferenceText = System.Net.WebUtility.HtmlDecode(dialogueReferenceHtml);
+var missingTagRows = new List<string>();
+foreach (DialogueTag tag in DialogueTags.All)
+{
+    if (!dialogueReferenceText.Contains("@" + DialogueTags.Name(tag), StringComparison.Ordinal))
+        missingTagRows.Add("@" + DialogueTags.Name(tag));
+}
+Check(missingTagRows.Count == 0,
+    $"every tag in the closed set has a row in the dialogue-file section of keywords.html -> {string.Join(", ", missingTagRows)}");
+
+var tagExampleSpans = new System.Text.RegularExpressions.Regex(
+    "<span class=\"tag-example\">(.*?)</span>",
+    System.Text.RegularExpressions.RegexOptions.Singleline);
+var documentedTags = new List<string>();
+foreach (System.Text.RegularExpressions.Match span in tagExampleSpans.Matches(dialogueReferenceHtml))
+{
+    string sample = System.Net.WebUtility.HtmlDecode(span.Groups[1].Value).Trim();
+    if (sample.Length > 0 && !documentedTags.Contains(sample))
+        documentedTags.Add(sample);
+}
+Check(documentedTags.Count == DialogueTags.All.Length,
+    $"the reference prints one example per tag ({documentedTags.Count} of {DialogueTags.All.Length})");
+var brokenTagExamples = new List<string>();
+foreach (string sample in documentedTags)
+{
+    try
+    {
+        new DialogueFileParser().Parse("== a ==\n" + sample + "\nHello.\n", "Docs.dialog");
+    }
+    catch (DialogueParseException e)
+    {
+        brokenTagExamples.Add(sample + " -> " + e.Message);
+    }
+}
+foreach (string broken in brokenTagExamples)
+    Console.WriteLine("  BROKEN TAG EXAMPLE: " + broken);
+Check(brokenTagExamples.Count == 0,
+    "every tag example keywords.html prints is a tag the dialogue parser accepts");
+
+string shippedGameFilesFolder = Path.Combine(Path.GetDirectoryName(FindUpward("DESIGN.md"))!,
+    "EventManager", "EventManager", "Source", "Game", "GameFiles");
+List<DialogueFileResult> shippedDialogs = DialogueFiles.LoadAll(shippedGameFilesFolder);
+var shippedDialogErrors = new List<string>();
+foreach (DialogueFileResult shipped in shippedDialogs)
+{
+    if (!string.IsNullOrEmpty(shipped.Error))
+        shippedDialogErrors.Add($"{shipped.Name}: {shipped.Error}");
+}
+foreach (string error in shippedDialogErrors)
+    Console.WriteLine("  SHIPPED DIALOG: " + error);
+Check(shippedDialogErrors.Count == 0,
+    $"every shipped GameFiles .dialog file parses, compiles and validates ({shippedDialogs.Count} conversation(s))");
+
+// What the shipped sheets actually set, so a gate over a `my` value nothing writes is caught the
+// way a typo'd word is: a flag a conversation sets counts, and so does any `set my … to …`.
+var setMyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+foreach (string sheetPath in Directory.GetFiles(shippedGameFilesFolder, "*.events", SearchOption.AllDirectories))
+{
+    foreach (string line in File.ReadAllLines(sheetPath))
+    {
+        int at = line.IndexOf("set my ", StringComparison.Ordinal);
+        if (at < 0)
+            continue;
+        string rest = line.Substring(at + "set my ".Length).Trim();
+        int to = rest.LastIndexOf(" to ", StringComparison.Ordinal);
+        if (to > 0)
+            setMyNames.Add(rest.Substring(0, to).Trim());
+    }
+}
+foreach (DialogueFileResult shipped in shippedDialogs)
+{
+    if (shipped.Program == null)
+        continue;
+    foreach (DialogueNodeDef shippedNode in shipped.Program.Nodes)
+        foreach (string flag in shippedNode.Flags)
+            setMyNames.Add(flag);
+}
+var unknownShippedGates = new List<string>();
+var shippedAuditWarnings = new List<string>();
+foreach (DialogueFileResult shipped in shippedDialogs)
+{
+    if (shipped.Program == null)
+        continue;
+    foreach (string note in DialogueAudit.Warnings(shipped.Program))
+        shippedAuditWarnings.Add(shipped.Name + ": " + note);
+    foreach (string name in DialogueAudit.UnknownGateVariables(shipped.Program, setMyNames))
+        unknownShippedGates.Add($"{shipped.Name}: my {name}");
+}
+foreach (string warning in shippedAuditWarnings)
+    Console.WriteLine("  SHIPPED AUDIT: " + warning);
+foreach (string gate in unknownShippedGates)
+    Console.WriteLine("  UNSET GATE: " + gate);
+Check(shippedAuditWarnings.Count == 0,
+    "no shipped conversation has an unreachable node or a jump circle");
+Check(unknownShippedGates.Count == 0,
+    $"no shipped conversation gates on a `my` value no shipped sheet ever sets -> {string.Join(", ", unknownShippedGates)}");
     }
 }

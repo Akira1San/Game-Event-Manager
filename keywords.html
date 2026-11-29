@@ -636,6 +636,60 @@
     </div>
   </section>
 
+  <section id="dialogue-files">
+    <h2>Dialogue files — <code>.dialog</code></h2>
+    <p>A conversation is one <code>.dialog</code> file in <code>Source/Game/GameFiles</code> (a <code>Dialogue/</code> subfolder is fine), and the file's name is the name <code>talk to "…"</code> takes. A file is <code>== node ==</code> blocks of spoken lines, numbered choices (<code>&gt; text -&gt; target</code>), one jump per node (<code>-&gt; target</code>, or <code>-&gt; end</code>) and the seven presentation tags below. The first node in the file is where the conversation starts, and every spoken line joins the backlog as <code>speaker: text</code> for free.</p>
+    <p><b>A dialogue file holds no event words.</b> Words stay in <code>.events</code>: <code>talk to "&lt;name&gt;"</code> starts a conversation and <code>when dialogue ends</code> ends it. That is why a tag table is all this file can do — a file that also held arbitrary words would be a second language nobody audits.</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:26%">Tag</th><th style="width:44%">What it does</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="kw">@label</span> <span class="placeholder">&lt;thing&gt;</span></td><td>The label this node types into. Reset to <code>DialogLabel</code> at every node, because scene wiring belongs to the node.</td><td><span class="tag-example">@label DialogLabel</span></td></tr>
+        <tr><td><span class="kw">@speed</span> <span class="placeholder">&lt;n&gt;</span></td><td>Characters per second for this node, default 40, <code>0</code> for the whole line at once. Reset at every node.</td><td><span class="tag-example">@speed 0</span></td></tr>
+        <tr><td><span class="kw">@speaker</span> <span class="placeholder">&lt;name&gt;</span></td><td>The speaker from here on, carried across nodes like <code>set speaker to</code>. <code>@speaker</code> alone clears it.</td><td><span class="tag-example">@speaker Innkeeper</span></td></tr>
+        <tr><td><span class="kw">@portrait</span> <span class="placeholder">&lt;thing&gt; &lt;sprite&gt;</span></td><td>The portrait from here on, carried across nodes. <code>@portrait</code> alone clears the sprite and keeps the actor.</td><td><span class="tag-example">@portrait PortraitBox innkeeper</span></td></tr>
+        <tr><td><span class="kw">@flag</span> <span class="placeholder">&lt;name&gt;</span></td><td>Sets <code>my &lt;name&gt;</code> true when the node is entered — a story flag, so a later visit or the same tree can ask about it.</td><td><span class="tag-example">@flag RentedRoom</span></td></tr>
+        <tr><td><span class="kw">@if</span> <span class="placeholder">&lt;condition&gt;</span></td><td>Gates the lines and choices below it until the next <code>@if</code> or the node's end. Any ordinary condition works. A gated line is skipped, a gated choice is not drawn.</td><td><span class="tag-example">@if my RentedRoom is true</span></td></tr>
+        <tr><td><span class="kw">@voice</span> <span class="placeholder">&lt;name&gt;</span></td><td>Voice-over for the lines below it, resolved by the same clip lookup as <code>play sound</code>. One channel: a new clip replaces the old one, and a click-to-skip, <code>clear dialogue</code> or the close cuts it.</td><td><span class="tag-example">@voice innkeeper_greet</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Gotchas</h3>
+    <div class="how-it-works">
+      <ol>
+        <li><b>Choices appear only after the last line finishes</b> and number through <code>ChoiceManager</code>, so <code>my picked choice</code> and a hand-written <code>when choice picked</code> beside the file both keep working.</li>
+        <li><b>A typo'd target, an unknown tag or a duplicate node is an error</b> naming the file, the line and the node. An unreachable node or a jump-only circle warns at load and plays anyway.</li>
+        <li><b>Hot reload works like <code>.events</code>:</b> saving a valid file swaps the running conversation on its next line; a broken file keeps the tree that was playing and reports one error per problem.</li>
+        <li><b>A choice whose target is <code>end</code>, and a node that simply runs out</b>, both close the conversation and fire <code>when dialogue ends</code>.</li>
+      </ol>
+    </div>
+
+    <h3>Quick example</h3>
+    <div class="syntax-box">
+      <span class="alt"># --- Innkeeper.dialog ---</span><br>
+      <span class="kw">== greet ==</span><br>
+      <span class="kw">@speaker Innkeeper</span><br>
+      <span class="kw">@voice innkeeper_greet</span><br>
+      A warm room, three coins a night. Interested?<br>
+      <span class="kw">&gt; I'll take it. -&gt; rent</span><br>
+      <span class="kw">&gt; Just looking. -&gt; end</span><br>
+      <br>
+      <span class="kw">== rent ==</span><br>
+      <span class="kw">@flag RentedRoom</span><br>
+      Third door on the left. Sleep well.<br>
+      <span class="kw">-&gt; end</span><br>
+      <br>
+      <span class="alt"># --- Innkeeper.events: the two words that run it ---</span><br>
+      <span class="kw">when me is clicked</span><br>
+      &nbsp;&nbsp;<span class="kw">talk to "Innkeeper"</span><br>
+      <br>
+      <span class="kw">when dialogue ends</span><br>
+      &nbsp;&nbsp;<span class="kw">hide DialogPanel</span>
+    </div>
+  </section>
+
   <section id="structural">
     <h2>Structural words</h2>
     <p>These words appear at the top level of events files, not inside a verb.</p>

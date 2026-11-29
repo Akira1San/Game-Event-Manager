@@ -1099,6 +1099,16 @@ window around a broken runtime.
 
 ## 9. Open Questions (log, not blockers)
 
+- **Dialogue files carry no event words (Task 50, decided):** a `.dialog` file is the *spoken*
+  half of a conversation — `== node ==` blocks of lines, choices, jumps and a closed set of seven
+  presentation tags (`@label`, `@speed`, `@speaker`, `@portrait`, `@flag`, `@if`, `@voice`). Logic
+  stays in `.events`, where the two words `talk to "<name>"` and `when dialogue ends` start and end
+  it. The reason is the audit, not taste: a file that could also contain arbitrary words would be a
+  second language, and `WordRegistry` / `keywords.html` / the parse-the-examples test would stop
+  covering it. The tags get the audit's treatment without becoming words — every tag in
+  `DialogueTags.All` needs a row in the dialogue-file section of `keywords.html`, and each
+  documented tag example is parsed by the suite. Writing an event word in a `.dialog` file is
+  therefore not an error but prose: it types out as a spoken line.
 - **`or`-chains:** skip in v0.1 (use two `when` blocks) â€” revisit with real usage data.
 - **Physics vs. kinematic movement (decided in Task 4 C, extended by Task 12 A):** transform move
   stays the default. Physics-native movement is a per-actor opt-in (`EventSheet` → *Use Physics

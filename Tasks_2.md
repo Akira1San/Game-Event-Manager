@@ -3422,11 +3422,32 @@ when message "close dialogue" arrives
       means a line that starts a *new* clip. 13 new checks -> **3168 passed, 3 failed** (the same
       three pre-existing `RpgDataTests` sheet checks); `dotnet build Source/Game.csproj -c
       Editor.Windows.Debug` 0 errors. The audio itself is unplayed until the editor check in Part E.
-- [ ] **Part D — Validation, audit and docs.** Reachability and cycle warnings, the suite audit over
+- [x] **Part D — Validation, audit and docs.** Reachability and cycle warnings, the suite audit over
       `GameFiles/**/*.dialog`, the tag rows in `keywords.html`, `WordRegistry` rows for the two words,
       and a `DESIGN.md` §9 entry recording that dialogue files carry no event words. An `@if` whose
       condition does not parse is an error naming the file, line and node; a gate over a `my` value no
       shipped sheet ever sets warns, since it is usually a typo.
+      Shipped 2026-11-28: `Runtime/DialogueAudit.cs` is the pure audit — `Unreachable` (BFS from the
+      entry node over jumps and choice targets), `JumpCycles` (jump-only chains, each circle reported
+      once as `a -> b -> a`; a choice back to a seen node is a conversation loop, not a circle),
+      `GateVariables` and `UnknownGateVariables` (the `my` names a conversation's `@if` gates and
+      gated choices read, from `ConditionNode.Owner`/`Name`), and `Warnings` folding the first two
+      into the strings `DialogueLibrary.Load` shows beside the file that produced them — a file that
+      only has audit warnings still loads and still plays. The two words already had both
+      `WordRegistry`/`keywords.html` rows from Part B, so this part adds the *tag* half of the docs:
+      `keywords.html` gains a dialogue-file section with one row and one `tag-example` per tag in
+      `DialogueTags.All` (no `example` span, so the events-example audit never tries to parse a tag
+      as a word), and the suite asserts both directions — every tag has a row, and every documented
+      tag example parses through `DialogueFileParser`. `DESIGN.md` §9 records the "no event words"
+      rule with the audit as its reason. The shipped-file audit loads every `GameFiles/**/*.dialog`,
+      fails on any error, and fails on an unreachable node, a jump circle or a gate over a `my` value
+      no shipped sheet sets (scanned from `set my … to …` and the conversations' own `@flag`s) —
+      today it reads the zero files that exist, so it is the rail Part E's `Innkeeper.dialog` runs on;
+      that file must gate only on values `Innkeeper.events` sets (`my RentedRoom`, `my MetInnkeeper`)
+      or the suite will name the offender, so the spec example's `my InnkeeperDisposition` needs the
+      sheet to set it before it ships. 18 new checks -> **3186 passed, 3 failed** (the same three
+      pre-existing `RpgDataTests` sheet checks); `dotnet build Source/Game.csproj -c
+      Editor.Windows.Debug` 0 errors.
 - [ ] **Part E — Tests and the shipped example.** `Innkeeper.dialog` beside `Innkeeper.events`, both
       played by the same conversation checks (greeting, both branches, the flag, the backlog, the
       close, click-to-skip), the shipped-file audit, and the editor play-check note.
