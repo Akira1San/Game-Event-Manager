@@ -1084,13 +1084,16 @@ Check(enemyTargetsNearest, "Enemy.events sees `player`, the group that matches P
 
 // ---- Task 16 input follow-ups: per-player keys, gamepad buttons, rebinding ----
 
-// The default map: player 1 on the arrows, player 2 on WASD.
-var defaultInput = new PlayerInput();
+// The default map is the shipped Keyboard.events data: player 1 on the arrows, player 2 on WASD.
+var keyboardWorld = new FakeWorld();
+var keyboardEngine = FreshEngine(keyboardWorld);
+LoadShippedKeyboard(keyboardEngine, keyboardWorld);
+var defaultInput = keyboardEngine.Input;
 Check(defaultInput.KeyFor(1, "Turn Left") == "Left Arrow" && defaultInput.KeyFor(1, "Shoot") == "Space" &&
       defaultInput.KeyFor(2, "Turn Left") == "A" && defaultInput.KeyFor(2, "Shoot") == "Left Ctrl",
     "player 1 turns with the arrows and shoots with Space; player 2 uses A/D and Left Ctrl");
 Check(PlayerInput.TryReadAction("forward", out string shortForward) && shortForward == "Move Forward" &&
-      PlayerInput.TryActionFor("Left Arrow", out string arrowAction) && arrowAction == "Turn Left",
+      defaultInput.TryActionFor("Left Arrow", out string arrowAction) && arrowAction == "Turn Left",
     "an action reads by name or by short form, and a default key names its action");
 Check(defaultInput.Resolve(2, "Left Arrow") == "A" && defaultInput.Resolve(1, "Left Arrow") == "Left Arrow" &&
       defaultInput.Resolve(2, "P") == "P" && defaultInput.Resolve(2, "shoot") == "Left Ctrl",
@@ -1107,6 +1110,7 @@ inWorld.AddActor(inP1);
 inWorld.AddActor(inP2);
 inWorld.AddActor(inGame);
 var inEngine = FreshEngine(inWorld);
+LoadShippedKeyboard(inEngine, inWorld);
 inEngine.AddSheet(inGame, variantParser.Parse("when P is pressed\n  add 1 to Pauses\nwhen 1 is pressed\n  add 1 to GlobalDigits"));
 inEngine.AddSheet(inP1, variantParser.Parse(@"
 when Left Arrow is pressed
@@ -1174,6 +1178,7 @@ var optWorld = new FakeWorld();
 var optActor = new FakeActor("Options");
 optWorld.AddActor(optActor);
 var optEngine = FreshEngine(optWorld);
+LoadShippedKeyboard(optEngine, optWorld);
 optEngine.AddSheet(optActor, variantParser.Parse(@"
 when me appears
   rebind player 2 Shoot
@@ -1207,6 +1212,7 @@ var rbP2 = new FakeActor("Player2");
 rbWorld.AddActor(rbOptions);
 rbWorld.AddActor(rbP2);
 var rbEngine = FreshEngine(rbWorld);
+LoadShippedKeyboard(rbEngine, rbWorld);
 rbEngine.AddSheet(rbOptions, variantParser.Parse(@"
 when me appears
   rebind player 2 Shoot
@@ -1291,6 +1297,7 @@ var optMenuWorld = new FakeWorld();
 var optMenu = new FakeActor("TK4Options");
 optMenuWorld.AddActor(optMenu);
 var optMenuEngine = FreshEngine(optMenuWorld);
+LoadShippedKeyboard(optMenuEngine, optMenuWorld);
 optMenuEngine.AddSheet(optMenu, optionsEvents);
 optMenuEngine.Tick(0);
 Check(optMenuEngine.Input.KeyFor(1, "Move Forward") == "Up Arrow" &&

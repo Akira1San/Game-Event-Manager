@@ -152,6 +152,19 @@ partial class Program
         return engine;
     }
 
+    // Task 57: the factory key bindings are data, not C#. Runs the shipped Keyboard.events
+    // `when game starts` block the way the game does, then reads its globals into the map.
+    static void LoadShippedKeyboard(EventRuntime engine, FakeWorld world)
+    {
+        var keyboard = new FakeActor("Keyboard");
+        world.AddActor(keyboard);
+        engine.AddSheet(keyboard, new EventParser().Parse(
+            File.ReadAllText(Path.Combine("Source", "Game", "GameFiles", "Keyboard.events"))));
+        engine.SessionStarted();
+        engine.Tick(0);
+        engine.Input.LoadFrom(engine.Variables);
+    }
+
     // Clears the self-test bookkeeping between cases.
     static void ResetSelfTest()
     {

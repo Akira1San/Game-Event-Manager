@@ -4228,6 +4228,101 @@ when 2 is pressed
 
 ---
 
+## Task 57 — Keyboard: Player Key Bindings `[ ]`
+
+Goal: `Player1` answers arrows / Space / Shift / R / 1-3 and `Player2` answers WASD / Ctrl / Alt / Q / 4-6 today because `PlayerInput.cs:36-50` hardcodes both tables in C#. The per-player binding map already exists (`rebind player 2 Shoot`, `save bindings`, `load bindings`), but its factory defaults are compiled in. Move those factory defaults into a `.events` file so a project can change P1/P2 keys by editing data, and add an optional `.ini` file that stores in-game rebinds so a user can change keys without the settings menu or a rebuild.
+
+This is **not** a second binding system. `PlayerInput` keeps owning the map; only the source of the factory values changes, and `.ini` is just a runtime override store. `rebind`, `save bindings`, `load bindings` and `Player1 ShootKey` globals keep working exactly as before.
+
+Depends on Task 16. **Mixed (P1)** — engine-free runtime changes plus a `.ini` store, tested without Flax.
+
+### No new words
+
+No parser word is added. Keys are set with the existing words:
+- Factory defaults: a `.events` file sets `PlayerN <Action>Key` globals (the same globals `save bindings` writes), which `Input.LoadFrom` already reads at `EventRuntime.cs:769`.
+- In-game changes: `rebind player <n> <action>` + `save bindings`, but persisted to `.ini` instead of (or in addition to) globals.
+
+### Where the keys live today
+
+`PlayerInput.cs:36-50` — ten actions × two players:
+- Player 1: `Turn Left` ← Left Arrow, `Turn Right` ← Right Arrow, `Move Forward` ← Up Arrow, `Move Backward` ← Down Arrow, `Shoot` ← Space, `Sprint` ← Left Shift, `Reload` ← R, `Weapon 1` ← 1, `Weapon 2` ← 2, `Weapon 3` ← 3
+- Player 2: `Turn Left` ← A, `Turn Right` ← D, `Move Forward` ← W, `Move Backward` ← S, `Shoot` ← Left Ctrl, `Sprint` ← Left Alt, `Reload` ← Q, `Weapon 1` ← 4, `Weapon 2` ← 5, `Weapon 3` ← 6
+
+Hardcoded keys outside this table that a full fix should also note: camera pan reads `"Left Arrow" || "A"` directly (`EventsManager.cs:1008-1011`), Shift/Ctrl append is `KeyboardKeys.Shift`/`KeyboardKeys.Control` (`EventsManager.cs:1439,1723`), and menu navigation keys live in `Content/Settings/Input Settings.json`. This task owns the player table; the camera pan is optional Part D.
+
+### The two sources
+
+**1. Factory defaults via `.events` (data, editable).**  
+Create `Source/Game/GameFiles/Keyboard.events` that sets the defaults as globals, e.g.:
+
+```text
+# Factory player bindings — edit this file, not C#.
+set Player1 TurnLeftKey to Left Arrow
+set Player1 TurnRightKey to Right Arrow
+set Player1 ForwardKey to Up Arrow
+set Player1 BackKey to Down Arrow
+set Player1 ShootKey to Space
+set Player1 SprintKey to Left Shift
+set Player1 ReloadKey to R
+set Player1 Weapon1Key to 1
+set Player1 Weapon2Key to 2
+set Player1 Weapon3Key to 3
+
+set Player2 TurnLeftKey to A
+set Player2 TurnRightKey to D
+set Player2 ForwardKey to W
+set Player2 BackKey to S
+set Player2 ShootKey to Left Ctrl
+set Player2 SprintKey to Left Alt
+set Player2 ReloadKey to Q
+set Player2 Weapon1Key to 4
+set Player2 Weapon2Key to 5
+set Player2 Weapon3Key to 6
+```
+
+The names `Player1 ShootKey` etc. are exactly what `PlayerInput.SettingName` produces (`PlayerInput.cs:122-127`), so `Input.LoadFrom(Variables)` reads them straight into the per-player map.
+
+**2. In-game overrides via `.ini` (runtime, no settings menu).**  
+A plain INI file (default `Saves/keyboard.ini`, or the project root) holds user rebinds:
+
+```ini
+[player1]
+shoot = F
+weapon 1 = R
+
+[player2]
+shoot = J
+```
+
+Read after the `.events` defaults at startup so an in-game change survives relaunch; written by `rebind`/`save bindings` when the user changes a key in play.
+
+### Parts
+
+- **[x] Part A — Remove hardcoded defaults from `PlayerInput.cs`.** Drop `DefaultKeys` from `InputAction` (keep Id, Name, Button — the catalogue). The constructor no longer seeds the map; it starts empty and is filled by the two sources below. The compiled values above become the shipped `Keyboard.events`, not C#.
+
+- **[ ] Part B — Load `.events` defaults at startup.** Before `Input.LoadFrom(Variables)` (`EventRuntime.cs:769`), run `Keyboard.events` so its `set PlayerN XKey` lines populate the globals that `LoadFrom` reads into the map. A missing/broken `Keyboard.events` warns once and leaves the map empty (keys behave as unbound until `rebind` or `save bindings`).
+
+- **[ ] Part C — `.ini` override store.** New engine-free `KeyboardFile.cs` (plain `System.IO`, like `DialogueFiles.cs`): locate `keyboard.ini` (project root first, then `GameFiles`, then `Saves/`), parse `[playerN]` sections with `action = key`, warn (never throw) on unknown action (`PlayerInput.ActionNames()`) or unknown key, and apply through `PlayerInput.SetBinding`. Startup order: `.events` factory defaults → `LoadFrom` (saved globals) → `.ini` overrides, so the user's last in-game choice wins. `rebind` writes to `.ini` as well as (or instead of) globals so the change persists without the settings menu.
+
+- **[ ] Part D — Tests and docs.** New `Tests/Domains/KeyboardFileTests.cs`: `.events` defaults load into the map, `.ini` overrides them, unknown action/key warns and is skipped, missing files degrade gracefully, `rebind` → `.ini` round-trips. Keep `AbilityFeedbackTests` (`~1095-1250`) green by preserving the same default *values* (now in `Keyboard.events`). Add `keywords.html` rows, record the decision in `DESIGN.md` §9, add a Session Log row.
+
+### Done-when
+
+- `Keyboard.events` sets P1/P2's ten keys each, and editing it changes the defaults with no recompile.
+- A fresh game without `.ini` still uses the same keys it uses today.
+- Changing a key in-game (`rebind player 1 shoot to F`) writes `keyboard.ini` and survives relaunch.
+- `rebind player 2 Shoot`, `save bindings` and `load bindings` still work exactly as before.
+- `dotnet build Source/Game.csproj` → 0 errors; the test suite stays green.
+
+### Edge cases / parks
+
+- **Left/Right modifier sides.** Flax folds both shifts into one `Shift`, so neither `.events` nor `.ini` can give P1 Left Shift and P2 Right Shift — same limit as today (`ActionWords.cs:347-351`).
+- **Unknown keys.** A typo'd key warns once at load and is dead at poll time; it never crashes or silently substitutes another key.
+- **Scan-set openness.** `InputEdges` polls only `ActionWords.KeyNamesForScanning` (`EventsManager.cs:1300`), so an `.ini` key outside that list (F1, Home, numpad…) would bind and never fire. The first version warns on such keys; opening the scan set is a clean follow-up.
+- **Camera pan.** `UpdateCameraPan`'s arrows/WASD (`EventsManager.cs:1008-1011`) stay hardcoded for now — optional Part D routes them through `[camera]` keys.
+
+---
+
 ## Suggested execution order
 
 Do not run these by number. The dependency-friendly order is:

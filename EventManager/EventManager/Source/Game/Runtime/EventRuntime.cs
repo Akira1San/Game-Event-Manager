@@ -1420,7 +1420,7 @@ namespace Game
             if (World.IsKeyHeld(ResolveKeyForSheet(sheet, writtenKey)))
                 return true;
             int player = sheet == null ? 0 : sheet.Player;
-            if (player <= 0 || !PlayerInput.TryActionFor(writtenKey, out string action))
+            if (player <= 0 || !Input.TryActionFor(writtenKey, out string action))
                 return false;
             string button = Input.ButtonFor(player, action);
             return button.Length > 0 && World.IsGamepadButtonHeld(PlayerInput.GamepadFor(player), button);

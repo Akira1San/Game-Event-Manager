@@ -1,0 +1,37 @@
+# ---------------- Keyboard.events (Task 57: factory player key bindings) ----------------
+# The factory bindings for the two local players, as data instead of C#. Every line writes
+# the same global `save bindings` writes (`Player1 ShootKey`), so the runtime's per-player
+# map reads them back through `Input.LoadFrom` — edit a line here, not `PlayerInput.cs`.
+#
+#   Player 1: arrows, Space, Left Shift, R, 1/2/3
+#   Player 2: A/D/W/S, Left Ctrl, Left Alt, Q, 4/5/6
+#
+# Flax folds both shifts into one `Shift` key, so player 2 sprints with Alt instead: two
+# players can hold sprint at the same time.
+#
+# Keys are quoted because each one is a `set` value; an unquoted `Left Arrow` would be read
+# as a variable. The action ids are the ones `PlayerInput.SettingName` produces, so an
+# options menu binding `Player2 ShootKey` shows whatever this file (or a rebind) wrote.
+
+when game starts
+  set Player1 TurnLeftKey to "Left Arrow"
+  set Player1 TurnRightKey to "Right Arrow"
+  set Player1 ForwardKey to "Up Arrow"
+  set Player1 BackKey to "Down Arrow"
+  set Player1 ShootKey to "Space"
+  set Player1 SprintKey to "Left Shift"
+  set Player1 ReloadKey to "R"
+  set Player1 Weapon1Key to "1"
+  set Player1 Weapon2Key to "2"
+  set Player1 Weapon3Key to "3"
+
+  set Player2 TurnLeftKey to "A"
+  set Player2 TurnRightKey to "D"
+  set Player2 ForwardKey to "W"
+  set Player2 BackKey to "S"
+  set Player2 ShootKey to "Left Ctrl"
+  set Player2 SprintKey to "Left Alt"
+  set Player2 ReloadKey to "Q"
+  set Player2 Weapon1Key to "4"
+  set Player2 Weapon2Key to "5"
+  set Player2 Weapon3Key to "6"

@@ -3,15 +3,13 @@ using System.Collections.Generic;
 
 namespace Game
 {
-    /// <summary>One bindable control: an action word pair, its per-player keys and its gamepad button.</summary>
+    /// <summary>One bindable control: an action word pair and its gamepad button.</summary>
     public class InputAction
     {
         /// <summary>Compact id used in settings variables (<c>Player1 ShootKey</c>).</summary>
         public string Id;
         /// <summary>What an event writes: <c>when turn left is held</c>, <c>when shoot is pressed</c>.</summary>
         public string Name;
-        /// <summary>The default key per player, written the way events write keys.</summary>
-        public string[] DefaultKeys;
         /// <summary>Flax's <c>GamepadButton</c> name for this action (see <see cref="PlayerInput.ButtonFor"/>).</summary>
         public string Button;
     }
@@ -19,11 +17,17 @@ namespace Game
     /// <summary>
     /// Per-player input bindings for local two-player (Task 16 "input" follow-ups).
     ///
-    /// Player 1 answers to the arrows, Space, Shift, R and 1-3; player 2 to WASD, Ctrl, Right
-    /// Shift, Q and 4-6. A player's sheet can therefore be written once — <c>when Left Arrow is
-    /// held</c> means "that player's turn-left key", so Player2 turns with A without a second
-    /// sheet. Actions also work by name (<c>when turn left is held</c>), which is what the
-    /// options menu binds.
+    /// The keys themselves are data, not C# (Task 57 Part A): the factory table lives in
+    /// <c>GameFiles/Keyboard.events</c>, whose <c>set PlayerN &lt;Action&gt;Key</c> lines write
+    /// the same globals <c>save bindings</c> writes, and <see cref="LoadFrom"/> reads them into
+    /// the map. A project changes P1/P2's keys by editing that file; an in-game rebind changes
+    /// a player's entry through <see cref="SetBinding"/>.
+    ///
+    /// Player 1 answers to the arrows, Space, Shift, R and 1-3; player 2 to WASD, Ctrl, Alt, Q
+    /// and 4-6. A player's sheet can therefore be written once — <c>when Left Arrow is held</c>
+    /// means "that player's turn-left key", so Player2 turns with A without a second sheet.
+    /// Actions also work by name (<c>when turn left is held</c>), which is what the options menu
+    /// binds.
     ///
     /// The map is engine-free: keys and buttons are plain names, so the routing rules are
     /// unit-testable. <c>save bindings</c> writes one global per action (<c>Player1 ShootKey</c>),
@@ -33,20 +37,20 @@ namespace Game
     {
         public const int MaxPlayers = 2;
 
+        /// <summary>The catalogue of bindable actions. The keys they start on are data
+        /// (<c>GameFiles/Keyboard.events</c>), not part of this table.</summary>
         public static readonly InputAction[] Actions =
         {
-            new InputAction { Id = "TurnLeft", Name = "Turn Left", DefaultKeys = new[] { "Left Arrow", "A" }, Button = "LeftStickLeft" },
-            new InputAction { Id = "TurnRight", Name = "Turn Right", DefaultKeys = new[] { "Right Arrow", "D" }, Button = "LeftStickRight" },
-            new InputAction { Id = "Forward", Name = "Move Forward", DefaultKeys = new[] { "Up Arrow", "W" }, Button = "LeftStickUp" },
-            new InputAction { Id = "Back", Name = "Move Backward", DefaultKeys = new[] { "Down Arrow", "S" }, Button = "LeftStickDown" },
-            new InputAction { Id = "Shoot", Name = "Shoot", DefaultKeys = new[] { "Space", "Left Ctrl" }, Button = "A" },
-            // Flax maps both shifts to one `Shift` key, so player 2 sprints with Alt instead —
-            // two players can hold sprint at the same time.
-            new InputAction { Id = "Sprint", Name = "Sprint", DefaultKeys = new[] { "Left Shift", "Left Alt" }, Button = "B" },
-            new InputAction { Id = "Reload", Name = "Reload", DefaultKeys = new[] { "R", "Q" }, Button = "X" },
-            new InputAction { Id = "Weapon1", Name = "Weapon 1", DefaultKeys = new[] { "1", "4" }, Button = "DPadLeft" },
-            new InputAction { Id = "Weapon2", Name = "Weapon 2", DefaultKeys = new[] { "2", "5" }, Button = "DPadUp" },
-            new InputAction { Id = "Weapon3", Name = "Weapon 3", DefaultKeys = new[] { "3", "6" }, Button = "DPadRight" },
+            new InputAction { Id = "TurnLeft", Name = "Turn Left", Button = "LeftStickLeft" },
+            new InputAction { Id = "TurnRight", Name = "Turn Right", Button = "LeftStickRight" },
+            new InputAction { Id = "Forward", Name = "Move Forward", Button = "LeftStickUp" },
+            new InputAction { Id = "Back", Name = "Move Backward", Button = "LeftStickDown" },
+            new InputAction { Id = "Shoot", Name = "Shoot", Button = "A" },
+            new InputAction { Id = "Sprint", Name = "Sprint", Button = "B" },
+            new InputAction { Id = "Reload", Name = "Reload", Button = "X" },
+            new InputAction { Id = "Weapon1", Name = "Weapon 1", Button = "DPadLeft" },
+            new InputAction { Id = "Weapon2", Name = "Weapon 2", Button = "DPadUp" },
+            new InputAction { Id = "Weapon3", Name = "Weapon 3", Button = "DPadRight" },
         };
 
         /// <summary>Words that mean an action, including the short forms people write.</summary>
@@ -69,7 +73,8 @@ namespace Game
             { "weapon 3", "Weapon 3" },
         };
 
-        /// <summary>player → action → the key it answers to.</summary>
+        /// <summary>player → action → the key it answers to. A player starts with no bindings;
+        /// <c>GameFiles/Keyboard.events</c> fills them (Task 57).</summary>
         private readonly Dictionary<int, Dictionary<string, string>> keys = new Dictionary<int, Dictionary<string, string>>();
         /// <summary>player → action → gamepad button, when the options menu captured one.</summary>
         private readonly Dictionary<int, Dictionary<string, string>> buttons = new Dictionary<int, Dictionary<string, string>>();
@@ -77,12 +82,7 @@ namespace Game
         public PlayerInput()
         {
             for (int player = 1; player <= MaxPlayers; player++)
-            {
-                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (InputAction action in Actions)
-                    map[action.Name] = action.DefaultKeys[player - 1];
-                keys[player] = map;
-            }
+                keys[player] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
         public static InputAction Find(string action)
@@ -154,14 +154,15 @@ namespace Game
             return true;
         }
 
+        /// <summary>The key this player answers to for an action, or "" while nothing is bound.</summary>
         public string KeyFor(int player, string action)
         {
             InputAction entry = Find(action);
             if (entry == null)
                 return "";
             if (!keys.TryGetValue(player, out var map))
-                return entry.DefaultKeys[Math.Max(0, Math.Min(player - 1, entry.DefaultKeys.Length - 1))];
-            return map.TryGetValue(entry.Name, out string key) ? key : entry.DefaultKeys[0];
+                return "";
+            return map.TryGetValue(entry.Name, out string key) ? key : "";
         }
 
         /// <summary>Binds <paramref name="action"/> to <paramref name="key"/> for one player.</summary>
@@ -181,8 +182,8 @@ namespace Game
         /// <summary>
         /// Turns what an event wrote into the physical key this player listens to. A written
         /// action (<c>when shoot is pressed</c>) reads that player's binding; a written key
-        /// (<c>when Left Arrow is held</c>) reads the binding of the action it is the default
-        /// for. Anything else (P, Escape, …) stays itself and behaves globally.
+        /// (<c>when Left Arrow is held</c>) reads the binding of the action player 1 has it on.
+        /// Anything else (P, Escape, …) stays itself and behaves globally.
         /// </summary>
         public string Resolve(int player, string written)
         {
@@ -190,25 +191,27 @@ namespace Game
                 return written;
             if (TryReadAction(written, out string action))
                 return KeyFor(player, action);
+            string physical = written.Trim();
             foreach (InputAction entry in Actions)
-                if (string.Equals(entry.DefaultKeys[0], written.Trim(), StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(KeyFor(1, entry.Name), physical, StringComparison.OrdinalIgnoreCase))
                     return KeyFor(player, entry.Name);
             return written;
         }
 
         /// <summary>
         /// Reads the action a written key trigger stands for: the action's name / alias, or the
-        /// key that is its default for player 1 (<c>when Left Arrow is held</c> → Turn Left).
+        /// key that is its binding for player 1 (<c>when Left Arrow is held</c> → Turn Left).
         /// </summary>
-        public static bool TryActionFor(string written, out string action)
+        public bool TryActionFor(string written, out string action)
         {
             if (TryReadAction(written, out action))
                 return true;
             if (!string.IsNullOrWhiteSpace(written))
             {
+                string physical = written.Trim();
                 foreach (InputAction entry in Actions)
                 {
-                    if (!string.Equals(entry.DefaultKeys[0], written.Trim(), StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(KeyFor(1, entry.Name), physical, StringComparison.OrdinalIgnoreCase))
                         continue;
                     action = entry.Name;
                     return true;
@@ -218,8 +221,8 @@ namespace Game
             return false;
         }
 
-        /// <summary>True when <paramref name="written"/> is an action or an action's default key.</summary>
-        public static bool NamesAction(string written)
+        /// <summary>True when <paramref name="written"/> is an action or a key one of them uses.</summary>
+        public bool NamesAction(string written)
         {
             return TryActionFor(written, out _);
         }
@@ -298,7 +301,8 @@ namespace Game
                     variables.SetGlobal(SettingName(player, entry.Name), ValueBox.OfText(KeyFor(player, entry.Name)));
         }
 
-        /// <summary>Reads bindings back from the globals a previous save wrote. Missing ones stay at their default.</summary>
+        /// <summary>Reads bindings back from the globals a previous save (or the shipped
+        /// <c>Keyboard.events</c> factory table) wrote. Missing ones stay unbound.</summary>
         public void LoadFrom(EventVariables variables)
         {
             if (variables == null)
@@ -310,18 +314,6 @@ namespace Game
                     if (variables.HasGlobal(name))
                         SetBinding(player, entry.Name, variables.GetGlobal(name).AsText());
                 }
-        }
-
-        /// <summary>Restores the factory bindings for one player (or both with 0).</summary>
-        public void Reset(int player)
-        {
-            for (int number = 1; number <= MaxPlayers; number++)
-            {
-                if (player != 0 && player != number)
-                    continue;
-                foreach (InputAction entry in Actions)
-                    SetBinding(number, entry.Name, entry.DefaultKeys[number - 1]);
-            }
         }
     }
 }
