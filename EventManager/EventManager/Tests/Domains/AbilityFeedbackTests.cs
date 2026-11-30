@@ -1130,6 +1130,41 @@ Check(brokenKeyboardWarnings.Count == 1 && brokenKeyboardWarnings[0].Contains("d
       brokenKeyboardEngine.Input.KeyFor(1, "Shoot") == "",
     "a broken Keyboard.events warns with the parse error and does not throw");
 Directory.Delete(brokenKeyboardFolder, true);
+
+// Part C: keyboard.ini overrides the factory table, and a bad line warns instead of binding.
+string keyboardIniFolder = Path.Combine(Path.GetTempPath(), "eventmanager-keyboard-ini-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(keyboardIniFolder);
+File.WriteAllText(Path.Combine(keyboardIniFolder, "keyboard.ini"),
+    "[player1]\nshoot = F\nweapon 1 = R\n\n[player2]\nshoot = J\nnonsense = K\nshoot = F1\n");
+// The same folder supplies the factory sheet, so startup is factory -> ini.
+File.Copy(Path.Combine("Source", "Game", "GameFiles", "Keyboard.events"),
+    Path.Combine(keyboardIniFolder, "Keyboard.events"));
+var iniEngine = FreshEngine(new FakeWorld());
+iniEngine.GameFilesFolder = keyboardIniFolder;
+var iniWarnings = new List<string>();
+iniEngine.OnRuntimeWarning = iniWarnings.Add;
+iniEngine.SessionStarted();
+Check(iniEngine.Input.KeyFor(1, "Shoot") == "F" && iniEngine.Input.KeyFor(1, "Weapon 1") == "R" &&
+      iniEngine.Input.KeyFor(2, "Shoot") == "J" && iniEngine.Input.KeyFor(2, "Turn Left") == "A",
+    "keyboard.ini overrides the keys it names and leaves the rest of the factory table alone");
+Check(iniWarnings.Any(message => message.Contains("nonsense")) &&
+      iniWarnings.Any(message => message.Contains("F1")),
+    "an unknown action or unscanned key in keyboard.ini warns and is skipped");
+
+// `rebind` writes the changed key to keyboard.ini as well as the PlayerN globals.
+var iniWriteWorld = new FakeWorld();
+var iniWriteEngine = FreshEngine(iniWriteWorld);
+iniWriteEngine.GameFilesFolder = keyboardIniFolder;
+iniWriteEngine.SessionStarted();
+var iniOptions = new FakeActor("Options");
+iniWriteWorld.AddActor(iniOptions);
+iniWriteEngine.AddSheet(iniOptions, variantParser.Parse("when me appears\n  rebind player 2 Shoot"));
+iniWriteEngine.Tick(0);
+iniWriteEngine.TryCompleteCapture("K", null);
+string writtenIni = File.ReadAllText(Path.Combine(keyboardIniFolder, "keyboard.ini"));
+Check(writtenIni.Contains("[player2]") && writtenIni.Contains("shoot = K"),
+    "`rebind` writes the captured key to keyboard.ini");
+Directory.Delete(keyboardIniFolder, true);
 Check(PlayerInput.TryReadAction("forward", out string shortForward) && shortForward == "Move Forward" &&
       defaultInput.TryActionFor("Left Arrow", out string arrowAction) && arrowAction == "Turn Left",
     "an action reads by name or by short form, and a default key names its action");

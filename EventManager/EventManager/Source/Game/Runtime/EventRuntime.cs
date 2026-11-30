@@ -516,6 +516,9 @@ namespace Game
         /// <summary>True once `SessionStarted` has tried the factory key table, so a missing or
         /// broken file warns exactly once per session.</summary>
         private bool keyboardDefaultsSettled;
+        /// <summary>True once `SessionStarted` has applied the optional `keyboard.ini` overrides
+        /// (Task 57 Part C).</summary>
+        private bool keyboardOverridesSettled;
         /// <summary>The level `next level` asked for, loaded at the end of the tick so the
         /// `when level completes` events queued with it still run first.</summary>
         private string pendingLevel = "";
@@ -800,6 +803,9 @@ namespace Game
             LoadKeyboardDefaults();
             // Bindings saved by the options menu come back before any gameplay key is polled.
             Input.LoadFrom(Variables);
+            // The player's own overrides come last, so an in-game rebind beats both sources
+            // above (Task 57 Part C).
+            LoadKeyboardOverrides();
             foreach (var sheet in sheets)
                 sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.GameStart });
         }
@@ -829,6 +835,44 @@ namespace Game
                 OnRuntimeWarning(
                     $"`{KeyboardDefaults.FileName}.events` has no `set PlayerN <Action>Key` lines, " +
                     "so player keys start unbound until `rebind` or `save bindings`.");
+        }
+
+        /// <summary>
+        /// Applies `keyboard.ini` over the factory and saved bindings once per session, so a key
+        /// a player changed in game is back on the next run (Task 57 Part C). A missing file is
+        /// no overrides; each bad line warns and is skipped.
+        /// </summary>
+        private void LoadKeyboardOverrides()
+        {
+            if (keyboardOverridesSettled)
+                return;
+            keyboardOverridesSettled = true;
+            string path = KeyboardOverridePath();
+            if (string.IsNullOrEmpty(path))
+                return;
+            foreach (string warning in KeyboardFile.Load(path, Input))
+                OnRuntimeWarning(warning);
+        }
+
+        /// <summary>Where `keyboard.ini` is read from and written to (Task 57 Part C).</summary>
+        private string KeyboardOverridePath()
+        {
+            string project = SaveProjectFolder;
+            if (string.IsNullOrEmpty(project) && !string.IsNullOrEmpty(GameFilesFolder))
+                project = EventFiles.LocateProjectFolder(GameFilesFolder) ?? "";
+            return KeyboardFile.Locate(project, GameFilesFolder);
+        }
+
+        /// <summary>Writes the current map to `keyboard.ini` after a rebind (Task 57 Part C), so
+        /// the choice survives a relaunch without the settings menu.</summary>
+        private void PersistKeyboardOverrides()
+        {
+            string path = KeyboardOverridePath();
+            if (string.IsNullOrEmpty(path))
+                return;
+            string error = KeyboardFile.Save(path, Input);
+            if (!string.IsNullOrEmpty(error))
+                OnRuntimeWarning(error);
         }
 
         /// <summary>
@@ -1509,6 +1553,7 @@ namespace Game
 
             // Persist immediately, so a `bind` label on the options menu refreshes itself.
             Input.SaveTo(Variables);
+            PersistKeyboardOverrides();
             string shown = !string.IsNullOrEmpty(key) ? key : button;
             Variables.SetLocal(rebindSheet.Actor, "LastBoundKey", ValueBox.OfText(shown));
             Variables.SetLocal(rebindSheet.Actor, "LastBoundAction", ValueBox.OfText(rebindAction));
