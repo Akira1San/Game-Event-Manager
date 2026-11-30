@@ -4228,7 +4228,7 @@ when 2 is pressed
 
 ---
 
-## Task 57 — Keyboard: Player Key Bindings `[ ]`
+## Task 57 — Keyboard: Player Key Bindings `[x]`
 
 Goal: `Player1` answers arrows / Space / Shift / R / 1-3 and `Player2` answers WASD / Ctrl / Alt / Q / 4-6 today because `PlayerInput.cs:36-50` hardcodes both tables in C#. The per-player binding map already exists (`rebind player 2 Shoot`, `save bindings`, `load bindings`), but its factory defaults are compiled in. Move those factory defaults into a `.events` file so a project can change P1/P2 keys by editing data, and add an optional `.ini` file that stores in-game rebinds so a user can change keys without the settings menu or a rebuild.
 
@@ -4304,7 +4304,7 @@ Read after the `.events` defaults at startup so an in-game change survives relau
 
 - **[x] Part C — `.ini` override store.** New engine-free `KeyboardFile.cs` (plain `System.IO`, like `DialogueFiles.cs`): locate `keyboard.ini` (project root first, then `GameFiles`, then `Saves/`), parse `[playerN]` sections with `action = key`, warn (never throw) on unknown action (`PlayerInput.ActionNames()`) or unknown key, and apply through `PlayerInput.SetBinding`. Startup order: `.events` factory defaults → `LoadFrom` (saved globals) → `.ini` overrides, so the user's last in-game choice wins. `rebind` writes to `.ini` as well as (or instead of) globals so the change persists without the settings menu.
 
-- **[ ] Part D — Tests and docs.** New `Tests/Domains/KeyboardFileTests.cs`: `.events` defaults load into the map, `.ini` overrides them, unknown action/key warns and is skipped, missing files degrade gracefully, `rebind` → `.ini` round-trips. Keep `AbilityFeedbackTests` (`~1095-1250`) green by preserving the same default *values* (now in `Keyboard.events`). Add `keywords.html` rows, record the decision in `DESIGN.md` §9, add a Session Log row.
+- **[x] Part D — Tests and docs.** New `Tests/Domains/KeyboardFileTests.cs`: `.events` defaults load into the map, `.ini` overrides them, unknown action/key warns and is skipped, missing files degrade gracefully, `rebind` → `.ini` round-trips. Keep `AbilityFeedbackTests` (`~1095-1250`) green by preserving the same default *values* (now in `Keyboard.events`). Add `keywords.html` rows, record the decision in `DESIGN.md` §9, add a Session Log row.
 
 ### Done-when
 

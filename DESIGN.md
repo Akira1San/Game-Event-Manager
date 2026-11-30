@@ -2293,6 +2293,21 @@ window around a broken runtime.
   the line's `for`, else the vendor row, else the item's `<Base>Value` — because a price is data
   while the pool a sheet spends is ordinary state it can already read and write.
 
+- **Key bindings are data, and the player's own file wins (Task 57, decided):** the factory table
+  is `GameFiles/Keyboard.events` — `set Player1 ShootKey to "Space"`, one line per player action —
+  not C#. `PlayerInput` keeps the map and the catalogue (`Id`, `Name`, gamepad `Button`); its
+  constructor starts empty. A session runs the sheet's `when game starts` block into the same
+  `PlayerN <Action>Key` globals `save bindings` writes, then reads them, then applies the optional
+  `keyboard.ini` (`[player1]` / `[player2]`, `action = key`), so the player's last in-game choice
+  beats both the project's defaults and an older save. `rebind` writes the whole `keyboard.ini`
+  after a capture, so a key change needs neither the settings menu nor a rebuild. Parsing is
+  forgiving by design: an unknown section, action or key — only keys in
+  `ActionWords.KeyNamesForScanning` are accepted, because a bound-but-unpolled key would never
+  fire — and a malformed line each warn once and are skipped; a missing or broken
+  `Keyboard.events` warns once and leaves the keys unbound instead of failing the session. A
+  project that never edits either file behaves exactly as before: the shipped file carries the
+  same values that used to be compiled in, and saved bindings still win over it.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game
