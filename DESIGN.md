@@ -2246,6 +2246,29 @@ window around a broken runtime.
   and the unequip that follows clamps a skill level at zero instead of subtracting the same level
   twice and leaving -1. Put the rune back on and it grants its +1 again in the reset build.
 
+- **Weapon hotbar: one variable, no `equip in slot <n>` (Phase 6 Part F, decided):** `equip` already
+  writes `my <Slot>Slot` from the item's `<Base>Slot` in `ItemData.events` (`Sword` → `my
+  WeaponSlot`), and `set weapon to` already accepts a variable, so the whole hotbar is
+  `when 2 is pressed` → `set weapon to my WeaponSlot`. Four variables (`my Weapon1`…`my Weapon4`,
+  written by `equip`) were rejected because the bag and the 2-D grid (Phase 6 Parts B/C) are
+  already the store that holds every weapon: a second per-slot store would duplicate it, and a
+  load would have to re-derive it from the bag like the grid does. `equip in slot <n>` stays
+  unbuilt — the Part C scene authors no weapon buttons, so the word never had a chance to prove
+  itself better than `equip` plus the key line, and the shipped TK/Melee/hero sheets already
+  author the keys as `set weapon to "<name>"`.
+- **Ammo stays per weapon, per actor (Phase 6 Part F, decided):** the count lives in the actor's own
+  `<Weapon>Ammo` (`PistolAmmo`, `ShotgunAmmo`), the data supplies the starting number
+  (`<Weapon>Ammo` in `WeaponData.events`), and `my Ammo` / `ammo my Weapon` read whichever weapon
+  is held. A shared pool (`<Weapon>AmmoType` plus one `my <Type>Ammo`) was rejected: it would make
+  two players who pick up the same gun share one magazine, and it only earns its keep when ammo is
+  bought and carried by calibre, which no shipped sheet does. `WeaponData.events` therefore gains
+  no `AmmoType` field — a data field nothing reads would be a claim, not a feature.
+- **Consumables stay hand-written (Phase 6 Part F, decided):** a potion is `my bag has Potion` →
+  `remove Potion from my bag` → `add 20 to my Health`, three lines any sheet already reads, and the
+  gate *is* the refusal — no potion, no heal, no warning. `use <thing>` was not added: it would
+  either invent per-item effects the data does not carry or become an alias of `remove` whose heal
+  is hard-coded where the caller cannot see it.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

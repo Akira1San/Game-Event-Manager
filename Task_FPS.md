@@ -757,20 +757,25 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       want" message and warn-once are covered too, and `RecipeData.events` parses as written.)
 
 ### Part F — Weapon slots, ammo types & consumables (a decision part, mostly reuse)
-- [ ] Weapon slots: `equip` already routes through `ItemData.events`' `Slot` into `my WeaponSlot`,
-      and swapping is `set weapon to`. Decide "hotbar = four variables (`my Weapon1`…`my Weapon4`
-      written by `equip`, `set weapon to my Weapon2` on key 2)" **before** adding
-      `equip in slot <n>`; only add that word if the authored shape proves clumsy in the Part C
-      scene. Record whichever wins in `DESIGN.md §9`.
-- [ ] Ammo types: today ammo is per weapon and per actor (`my <Weapon>Ammo`, `my Ammo`). Decide
-      between that and a shared pool (`WeaponData.events` `<Weapon>AmmoType` + one
-      `my <Type>Ammo`), and implement whichever the scene needs; if per-weapon wins, close this
-      bullet as "no change" with the test that proves two weapons keep separate counts.
-- [ ] Consumables: today a potion is the hand-written `my bag has Potion` → `remove` → heal block.
-      Decide whether that is enough (likely yes) or whether `use <thing>` earns its place; do not
-      add it speculatively.
-- [ ] Tests: the chosen hotbar path switches `my Weapon`, the chosen ammo model spends the right
-      pool, and a refused `use` (not carried) changes nothing.
+- [x] Weapon slots: the hotbar is the one variable `equip` already writes — `my WeaponSlot`, from
+      the item's `<Base>Slot`, selected by `set weapon to my WeaponSlot` on the key. Neither
+      `my Weapon1`…`my Weapon4` nor `equip in slot <n>` was added: the bag/grid is already the
+      store that holds every weapon, and the Part C scene authors no weapon buttons, so the
+      authored shape never proved clumsy. One wart fixed on the way: `EquippedInSlot` read
+      `my <Slot>Slot` through `GetLocal` before anything was worn, so the first `equip` warned
+      "read before it was ever set" — an unworn slot now reads empty. Recorded in `DESIGN.md §9`.
+- [x] Ammo types: kept as they are — per weapon and per actor (`my <Weapon>Ammo`, seeded from
+      `<Weapon>Ammo` in `WeaponData.events`) — and closed as **no change**. A shared
+      `<Weapon>AmmoType` pool would make two players' pickups share one magazine and no shipped
+      sheet buys ammo by calibre, so `WeaponData.events` gains no field nothing reads. Recorded in
+      `DESIGN.md §9`.
+- [x] Consumables: closed as **no change** — `my bag has Potion` → `remove Potion from my bag` →
+      `add 20 to my Health` is the whole feature and the gate is the refusal. `use <thing>` was not
+      added speculatively. Recorded in `DESIGN.md §9`.
+- [x] Tests: `equip Sword` then `set weapon to my WeaponSlot` switches `my Weapon`; the pistol and
+      the shotgun keep separate counts through two shots and a weapon switch; the sword holds no
+      rounds so the ammo gate skips it; the potion block heals once and then changes nothing.
+      (`InventoryTests.cs`.)
 
 ### Part G — Docs, keywords and the acceptance sweep
 - [ ] `keywords.html` rows for the three words left in D/E (nothing for the dropped rows), plus
@@ -793,7 +798,7 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 - [ ] D: buying deducts credits and places the item; selling pays and removes it; short credits and
       empty stock change nothing.
 - [x] E: `combine` consumes one of each input and places the output; a missing input refuses.
-- [ ] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
+- [x] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
 - [ ] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
       `when … is clicked` — the six new words are the whole vocabulary change.
 

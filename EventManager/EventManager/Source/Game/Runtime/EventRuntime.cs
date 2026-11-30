@@ -2068,7 +2068,12 @@ namespace Game
             if (slotItems.TryGetValue(wearer, out var map) &&
                 map.TryGetValue(slotVariable, out string held) && !string.IsNullOrEmpty(held))
                 return held;
-            return Variables.GetLocal(wearer, slotVariable).AsText();
+            // The slot variable is only written once something is worn, so a fresh actor reading
+            // its own `my WeaponSlot` here is empty rather than a read-before-set mistake — which
+            // is what the first `equip` would otherwise warn about (Task_FPS Phase 6 Part F).
+            return Variables.HasLocal(wearer, slotVariable)
+                ? Variables.GetLocal(wearer, slotVariable).AsText()
+                : "";
         }
 
         /// <summary>Records what the wearer now wears in a slot and writes `my &lt;Slot&gt;Slot`.</summary>

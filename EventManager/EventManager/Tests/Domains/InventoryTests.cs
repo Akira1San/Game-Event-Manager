@@ -2781,5 +2781,86 @@ when Q is pressed
     // The shipped crafting content parses as written.
     Check(parser.Parse(File.ReadAllText("Source/Game/GameFiles/RecipeData.events")).Events.Count == 1,
         "`RecipeData.events` parses as one `when game starts` block of recipes");
+
+    // ---------------------------------------------------------------- Task_FPS Phase 6 Part F
+    // The hotbar is the one variable `equip` already writes: the item's slot holds the weapon and
+    // the key's `set weapon to` line selects it. No `my Weapon1`...`my Weapon4`, no `equip in slot`.
+    // The weapon names come from the shipped table (Sword is a row there, not a built-in).
+    WeaponData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/WeaponData.events")));
+    var hotbarEngine = FreshEngine(new FakeWorld());
+    var hotbarPlayer = new FakeActor("Player");
+    var hotbarWarnings = new List<string>();
+    hotbarEngine.OnRuntimeWarning = message => hotbarWarnings.Add(message);
+    hotbarEngine.AddSheet(hotbarPlayer, parser.Parse(@"
+when game starts
+  set InventoryWidth to 8
+  set InventoryHeight to 5
+  add Sword to my bag
+  add Potion to my bag
+  set my Health to 100
+  set weapon to ""Pistol""
+when E is pressed
+  equip Sword
+when 2 is pressed
+  set weapon to my WeaponSlot
+when Space is pressed
+  unless ammo my Weapon is 0
+  add -1 to ammo my Weapon
+when Q is pressed
+  set weapon to ""Shotgun""
+when P is pressed
+  set weapon to ""Pistol""
+when H is pressed
+  my bag has Potion
+  remove Potion from my bag
+  add 20 to my Health"));
+    hotbarEngine.SessionStarted();
+    hotbarEngine.Tick(0);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "Weapon").AsText() == "Pistol" &&
+          hotbarWarnings.Count == 0,
+        "the hotbar sheet starts on the pistol, which every number key can swap");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Space" });
+    hotbarEngine.Tick(1);
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    hotbarEngine.Tick(2);
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Space" });
+    hotbarEngine.Tick(3);
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "P" });
+    hotbarEngine.Tick(4);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "PistolAmmo").AsNumber() == 24 &&
+          hotbarEngine.Variables.GetLocal(hotbarPlayer, "ShotgunAmmo").AsNumber() == 7,
+        "ammo stays per weapon per actor: the pistol's 24 and the shotgun's 7 share no pool");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+    hotbarEngine.Tick(5);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "WeaponSlot").AsText() == "Sword" &&
+          !hotbarEngine.BagHas(hotbarPlayer, "Sword"),
+        "`equip Sword` writes `my WeaponSlot` and takes the sword out of the bag");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "2" });
+    hotbarEngine.Tick(6);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "Weapon").AsText() == "Sword" &&
+          hotbarWarnings.Count == 0,
+        "`set weapon to my WeaponSlot` on the 2 key selects the equipped weapon with no new word");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Space" });
+    hotbarEngine.Tick(7);
+    Check(!hotbarEngine.Variables.HasLocal(hotbarPlayer, "SwordAmmo") &&
+          hotbarEngine.Variables.GetLocal(hotbarPlayer, "PistolAmmo").AsNumber() == 24,
+        "the sword holds no rounds, so the ammo gate skips it and the pistol keeps its 24");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "H" });
+    hotbarEngine.Tick(8);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "Health").AsNumber() == 120 &&
+          !hotbarEngine.BagHas(hotbarPlayer, "Potion"),
+        "the hand-written potion block spends the potion and heals 20");
+
+    hotbarEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "H" });
+    hotbarEngine.Tick(9);
+    Check(hotbarEngine.Variables.GetLocal(hotbarPlayer, "Health").AsNumber() == 120,
+        "with no potion left the same block changes nothing, so `use <thing>` was not needed");
+    // Leave the weapon table as the rest of the suite expects it (built-ins only).
+    WeaponData.LoadData(null);
     }
 }
