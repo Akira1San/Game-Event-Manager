@@ -25,7 +25,7 @@
   td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
   tr:last-child td { border-bottom: none; }
   tr:hover { background: #243447; }
-  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; white-space: nowrap; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
   .example { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #2dd4bf; font-size: 13px; }
   .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
   .badge-trigger { background: #1e3a5f; color: #bfdbfe; }
@@ -97,9 +97,9 @@
     <h2>Triggers — <code>when …</code></h2>
     <p>Triggers start an event block. A <code>when</code> line gathers its trigger words, then the indented lines underneath are the body that runs when the trigger fires.</p>
 
-    <table>
+    <table style="table-layout: fixed">
       <thead>
-        <tr><th>type</th><th style="width:34%">Keyword shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
+        <tr><th style="width:100px">type</th><th style="width:34%">Keyword shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Input</span></td><td><span class="kw">when</span> <span class="placeholder">&lt;key&gt;</span> <span class="kw">is pressed</span></td><td><span class="badge badge-trigger">trigger</span></td><td><span class="example">when W is pressed</span></td></tr>
@@ -204,9 +204,9 @@
     <h2>Conditions — <code>unless</code> / <code>if</code> lines inside <code>when</code> blocks</h2>
     <p>Condition marks: <span class="kw">is</span> <span class="kw">has</span> <span class="kw">becomes</span> <span class="kw">changes</span> <span class="kw">exists</span> <span class="kw">does</span> <span class="kw">near</span> <span class="kw">chance</span> <span class="kw">afford</span> <span class="kw">enough</span> <span class="kw">under</span>. Use <code>unless</code> to gate on a condition (runs only while true), or <code>if</code> for the same line read positively. Two or more condition lines stacked one under another are one block and must all pass. <code>otherwise</code> (alias <code>else</code>) opens a block that runs when the condition line right above it was false; it sits at the same 2-space indent, and a body may hold several <code>if</code>/<code>otherwise</code> pairs. Conditions are re-checked each tick for polled events.</p>
 
-    <table>
+    <table style="table-layout: fixed">
       <thead>
-        <tr><th>type</th><th style="width:34%">Condition shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
+        <tr><th style="width:100px">type</th><th style="width:34%">Condition shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Game/General</span></td><td><span class="placeholder">&lt;var&gt;</span> <span class="kw">is</span> <span class="placeholder">&lt;value&gt;</span></td><td><span class="badge badge-condition">condition</span></td><td><span class="example">Score is 3</span></td></tr>
@@ -289,9 +289,9 @@
     <h2>Actions — verbs inside <code>when</code> bodies</h2>
     <p>Action lines are the indented lines under a <code>when</code> (or after <code>unless</code> / <code>if</code>, and after <code>otherwise</code>). Multiple actions in one block run top-to-bottom, in order.</p>
 
-    <table>
+    <table style="table-layout: fixed">
       <thead>
-        <tr><th>type</th><th style="width:30%">Verb</th><th style="width:30%">Syntax</th><th>Example</th></tr>
+        <tr><th style="width:100px">type</th><th style="width:30%">Verb</th><th style="width:30%">Syntax</th><th>Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Movement</span></td><td><span class="kw">move</span></td><td><span class="kw">move forward speed 5</span> / <span class="kw">move back speed 5</span> / <span class="kw">move left speed 5</span> / <span class="kw">move right speed 5</span> / <span class="kw">move toward Player speed 2</span> / <span class="kw">move toward Player speed 60 around walls</span> / <span class="kw">move toward Player speed 60 around walls facing forward</span></td><td><span class="example">move forward speed 5</span><br><span class="alt">speed defaults to 5 · physics: <a href="#physics">velocity or swept move</a> · <code>around walls</code> (a <code>move toward</code> chase only) corner-samples around what blocks the straight line: no NavMesh, no new word, but the walls need colliders (the same requirement <code>me sees</code> has) · <code>facing forward</code> turns the body onto the heading it walks, so a chase never slides sideways · a plain chase is still a straight line</span></td></tr>
