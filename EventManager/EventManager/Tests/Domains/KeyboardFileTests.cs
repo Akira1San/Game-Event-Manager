@@ -58,6 +58,23 @@ partial class Program
                 "keyboard.ini overrides the keys it names, the project-root copy wins, and the rest stay factory");
             Check(overrideWarnings.Count == 0, "a well-formed keyboard.ini warns nothing");
 
+            // The applied keys are also the `Player1 ShootKey` globals, so the options menu's
+            // scene-start `load bindings` reads the hand-edited file back instead of undoing it.
+            var menuWorld = new FakeWorld();
+            var menuEngine = FreshEngine(menuWorld);
+            menuEngine.GameFilesFolder = overrideGameFiles;
+            menuEngine.SaveProjectFolder = overrideRoot;
+            menuEngine.SessionStarted();
+            var menuActor = new FakeActor("Options");
+            menuWorld.AddActor(menuActor);
+            menuEngine.AddSheet(menuActor, new EventParser().Parse("when me appears\n  load bindings"));
+            menuEngine.Tick(0);
+            Check(menuEngine.Variables.GetGlobal("Player1 ShootKey").AsText() == "F" &&
+                  menuEngine.Variables.GetGlobal("Player2 ShootKey").AsText() == "J" &&
+                  menuEngine.Input.KeyFor(1, "Shoot") == "F" &&
+                  menuEngine.Input.KeyFor(2, "Shoot") == "J",
+                "keyboard.ini keys reach the PlayerN <Action>Key globals, so `load bindings` keeps them");
+
             // A project with no root copy reads the Saves/ fallback.
             string savesRoot = Path.Combine(root, "saves-project");
             Directory.CreateDirectory(Path.Combine(savesRoot, "Saves"));

@@ -54,8 +54,13 @@ namespace Game
         /// Returns one message per line it skipped, so the caller can warn without the session
         /// failing: an unknown section, an unknown action, an unknown key (outside the input
         /// scan set, so it could never fire) or a malformed line.
+        ///
+        /// When <paramref name="variables"/> is given, each applied key is also written to its
+        /// <c>PlayerN &lt;Action&gt;Key</c> global. Without that, a hand-edited file would only
+        /// reach the map, and the options menu's <c>load bindings</c> (which reads those globals)
+        /// would put the stale saved keys back for the rest of the session.
         /// </summary>
-        public static List<string> Load(string path, PlayerInput input)
+        public static List<string> Load(string path, PlayerInput input, EventVariables variables = null)
         {
             var warnings = new List<string>();
             if (input == null || string.IsNullOrEmpty(path) || !File.Exists(path))
@@ -115,6 +120,8 @@ namespace Game
                     continue;
                 }
                 input.SetBinding(player, action, key);
+                if (variables != null)
+                    variables.SetGlobal(PlayerInput.SettingName(player, action), ValueBox.OfText(key.Trim()));
             }
             return warnings;
         }

@@ -840,7 +840,9 @@ namespace Game
         /// <summary>
         /// Applies `keyboard.ini` over the factory and saved bindings once per session, so a key
         /// a player changed in game is back on the next run (Task 57 Part C). A missing file is
-        /// no overrides; each bad line warns and is skipped.
+        /// no overrides; each bad line warns and is skipped. Applied keys also go back to the
+        /// `PlayerN <Action>Key` globals, so a later `load bindings` (the options menu runs one
+        /// on scene start) reads the same keys instead of undoing a hand-edited file.
         /// </summary>
         private void LoadKeyboardOverrides()
         {
@@ -850,7 +852,7 @@ namespace Game
             string path = KeyboardOverridePath();
             if (string.IsNullOrEmpty(path))
                 return;
-            foreach (string warning in KeyboardFile.Load(path, Input))
+            foreach (string warning in KeyboardFile.Load(path, Input, Variables))
                 OnRuntimeWarning(warning);
         }
 
