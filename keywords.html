@@ -99,7 +99,7 @@
 
     <table style="table-layout: fixed">
       <thead>
-        <tr><th style="width:100px">type</th><th style="width:34%">Keyword shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
+        <tr><th style="width:10%">type</th><th style="width:20%">Keyword shape</th><th style="width:20%">Kind</th><th style="width:50%">Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Input</span></td><td><span class="kw">when</span> <span class="placeholder">&lt;key&gt;</span> <span class="kw">is pressed</span></td><td><span class="badge badge-trigger">trigger</span></td><td><span class="example">when W is pressed</span></td></tr>
@@ -206,7 +206,7 @@
 
     <table style="table-layout: fixed">
       <thead>
-        <tr><th style="width:100px">type</th><th style="width:34%">Condition shape</th><th style="width:26%">Kind</th><th>Example</th></tr>
+        <tr><th style="width:10%">type</th><th style="width:20%">Condition shape</th><th style="width:20%">Kind</th><th style="width:50%">Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Game/General</span></td><td><span class="placeholder">&lt;var&gt;</span> <span class="kw">is</span> <span class="placeholder">&lt;value&gt;</span></td><td><span class="badge badge-condition">condition</span></td><td><span class="example">Score is 3</span></td></tr>
@@ -291,7 +291,7 @@
 
     <table style="table-layout: fixed">
       <thead>
-        <tr><th style="width:90px">type</th><th style="width:22%">Verb</th><th style="width:22%">Syntax</th><th>Example</th></tr>
+        <tr><th style="width:10%">type</th><th style="width:20%">Verb</th><th style="width:20%">Syntax</th><th style="width:50%">Example</th></tr>
       </thead>
       <tbody>
         <tr><td><span class="badge badge-type">Movement</span></td><td><span class="kw">move</span></td><td><span class="kw">move forward speed 5</span> / <span class="kw">move back speed 5</span> / <span class="kw">move left speed 5</span> / <span class="kw">move right speed 5</span> / <span class="kw">move toward Player speed 2</span> / <span class="kw">move toward Player speed 60 around walls</span> / <span class="kw">move toward Player speed 60 around walls facing forward</span></td><td><span class="example">move forward speed 5</span><br><span class="alt">speed defaults to 5 · physics: <a href="#physics">velocity or swept move</a> · <code>around walls</code> (a <code>move toward</code> chase only) corner-samples around what blocks the straight line: no NavMesh, no new word, but the walls need colliders (the same requirement <code>me sees</code> has) · <code>facing forward</code> turns the body onto the heading it walks, so a chase never slides sideways · a plain chase is still a straight line</span></td></tr>
