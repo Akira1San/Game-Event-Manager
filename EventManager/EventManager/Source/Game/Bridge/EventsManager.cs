@@ -283,6 +283,8 @@ namespace Game
             // Saves live under the project root, not under Content (Task 30 Part E): the same
             // walk that found GameFiles goes up once more to the folder holding Content+Source.
             Runtime.SaveProjectFolder = EventFiles.LocateProjectFolder(_gameFilesFolder) ?? "";
+            // The runtime reads the factory key table from here at session start (Task 57 Part B).
+            Runtime.GameFilesFolder = _gameFilesFolder;
             // Conversations live beside the sheets (Task 50 Part B): every `.dialog` file under
             // GameFiles, searched recursively, so a `Dialogue/` subfolder works. A file that does
             // not parse keeps the tree that did, and its error is logged once.

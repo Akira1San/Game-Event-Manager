@@ -4300,7 +4300,7 @@ Read after the `.events` defaults at startup so an in-game change survives relau
 
 - **[x] Part A — Remove hardcoded defaults from `PlayerInput.cs`.** Drop `DefaultKeys` from `InputAction` (keep Id, Name, Button — the catalogue). The constructor no longer seeds the map; it starts empty and is filled by the two sources below. The compiled values above become the shipped `Keyboard.events`, not C#.
 
-- **[ ] Part B — Load `.events` defaults at startup.** Before `Input.LoadFrom(Variables)` (`EventRuntime.cs:769`), run `Keyboard.events` so its `set PlayerN XKey` lines populate the globals that `LoadFrom` reads into the map. A missing/broken `Keyboard.events` warns once and leaves the map empty (keys behave as unbound until `rebind` or `save bindings`).
+- **[x] Part B — Load `.events` defaults at startup.** Before `Input.LoadFrom(Variables)` (`EventRuntime.cs:769`), run `Keyboard.events` so its `set PlayerN XKey` lines populate the globals that `LoadFrom` reads into the map. A missing/broken `Keyboard.events` warns once and leaves the map empty (keys behave as unbound until `rebind` or `save bindings`).
 
 - **[ ] Part C — `.ini` override store.** New engine-free `KeyboardFile.cs` (plain `System.IO`, like `DialogueFiles.cs`): locate `keyboard.ini` (project root first, then `GameFiles`, then `Saves/`), parse `[playerN]` sections with `action = key`, warn (never throw) on unknown action (`PlayerInput.ActionNames()`) or unknown key, and apply through `PlayerInput.SetBinding`. Startup order: `.events` factory defaults → `LoadFrom` (saved globals) → `.ini` overrides, so the user's last in-game choice wins. `rebind` writes to `.ini` as well as (or instead of) globals so the change persists without the settings menu.
 

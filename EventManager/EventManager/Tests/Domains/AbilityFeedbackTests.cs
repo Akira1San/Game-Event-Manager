@@ -1084,14 +1084,52 @@ Check(enemyTargetsNearest, "Enemy.events sees `player`, the group that matches P
 
 // ---- Task 16 input follow-ups: per-player keys, gamepad buttons, rebinding ----
 
-// The default map is the shipped Keyboard.events data: player 1 on the arrows, player 2 on WASD.
-var keyboardWorld = new FakeWorld();
-var keyboardEngine = FreshEngine(keyboardWorld);
-LoadShippedKeyboard(keyboardEngine, keyboardWorld);
+// The default map is the shipped Keyboard.events data, applied by SessionStarted:
+// player 1 on the arrows, player 2 on WASD.
+var keyboardEngine = FreshEngine(new FakeWorld());
+keyboardEngine.SessionStarted();
 var defaultInput = keyboardEngine.Input;
 Check(defaultInput.KeyFor(1, "Turn Left") == "Left Arrow" && defaultInput.KeyFor(1, "Shoot") == "Space" &&
       defaultInput.KeyFor(2, "Turn Left") == "A" && defaultInput.KeyFor(2, "Shoot") == "Left Ctrl",
     "player 1 turns with the arrows and shoots with Space; player 2 uses A/D and Left Ctrl");
+var expectedDefaults = new (string Action, string P1, string P2)[]
+{
+    ("Turn Left", "Left Arrow", "A"), ("Turn Right", "Right Arrow", "D"),
+    ("Move Forward", "Up Arrow", "W"), ("Move Backward", "Down Arrow", "S"),
+    ("Shoot", "Space", "Left Ctrl"), ("Sprint", "Left Shift", "Left Alt"),
+    ("Reload", "R", "Q"), ("Weapon 1", "1", "4"),
+    ("Weapon 2", "2", "5"), ("Weapon 3", "3", "6"),
+};
+bool freshKeysMatch = true;
+foreach (var expected in expectedDefaults)
+{
+    freshKeysMatch &= defaultInput.KeyFor(1, expected.Action) == expected.P1;
+    freshKeysMatch &= defaultInput.KeyFor(2, expected.Action) == expected.P2;
+}
+Check(freshKeysMatch,
+    "a fresh session gets all ten player 1 and all ten player 2 keys from Keyboard.events");
+
+// A missing or broken Keyboard.events warns once and leaves the keys unbound (Part B).
+var noKeysEngine = FreshEngine(new FakeWorld());
+noKeysEngine.GameFilesFolder = Path.Combine(Path.GetTempPath(), "eventmanager-no-keyboard-" + Guid.NewGuid().ToString("N"));
+var noKeyWarnings = new List<string>();
+noKeysEngine.OnRuntimeWarning = noKeyWarnings.Add;
+noKeysEngine.SessionStarted();
+noKeysEngine.SessionStarted();
+Check(noKeyWarnings.Count == 1 && noKeysEngine.Input.KeyFor(1, "Shoot") == "",
+    "a missing Keyboard.events warns once and leaves player keys unbound");
+string brokenKeyboardFolder = Path.Combine(Path.GetTempPath(), "eventmanager-broken-keyboard-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(brokenKeyboardFolder);
+File.WriteAllText(Path.Combine(brokenKeyboardFolder, "Keyboard.events"), "set Player1 ShootKey\n");
+var brokenKeyboardEngine = FreshEngine(new FakeWorld());
+brokenKeyboardEngine.GameFilesFolder = brokenKeyboardFolder;
+var brokenKeyboardWarnings = new List<string>();
+brokenKeyboardEngine.OnRuntimeWarning = brokenKeyboardWarnings.Add;
+brokenKeyboardEngine.SessionStarted();
+Check(brokenKeyboardWarnings.Count == 1 && brokenKeyboardWarnings[0].Contains("doesn't parse") &&
+      brokenKeyboardEngine.Input.KeyFor(1, "Shoot") == "",
+    "a broken Keyboard.events warns with the parse error and does not throw");
+Directory.Delete(brokenKeyboardFolder, true);
 Check(PlayerInput.TryReadAction("forward", out string shortForward) && shortForward == "Move Forward" &&
       defaultInput.TryActionFor("Left Arrow", out string arrowAction) && arrowAction == "Turn Left",
     "an action reads by name or by short form, and a default key names its action");
@@ -1110,7 +1148,7 @@ inWorld.AddActor(inP1);
 inWorld.AddActor(inP2);
 inWorld.AddActor(inGame);
 var inEngine = FreshEngine(inWorld);
-LoadShippedKeyboard(inEngine, inWorld);
+inEngine.SessionStarted();
 inEngine.AddSheet(inGame, variantParser.Parse("when P is pressed\n  add 1 to Pauses\nwhen 1 is pressed\n  add 1 to GlobalDigits"));
 inEngine.AddSheet(inP1, variantParser.Parse(@"
 when Left Arrow is pressed
@@ -1178,7 +1216,7 @@ var optWorld = new FakeWorld();
 var optActor = new FakeActor("Options");
 optWorld.AddActor(optActor);
 var optEngine = FreshEngine(optWorld);
-LoadShippedKeyboard(optEngine, optWorld);
+optEngine.SessionStarted();
 optEngine.AddSheet(optActor, variantParser.Parse(@"
 when me appears
   rebind player 2 Shoot
@@ -1212,7 +1250,7 @@ var rbP2 = new FakeActor("Player2");
 rbWorld.AddActor(rbOptions);
 rbWorld.AddActor(rbP2);
 var rbEngine = FreshEngine(rbWorld);
-LoadShippedKeyboard(rbEngine, rbWorld);
+rbEngine.SessionStarted();
 rbEngine.AddSheet(rbOptions, variantParser.Parse(@"
 when me appears
   rebind player 2 Shoot
@@ -1297,7 +1335,7 @@ var optMenuWorld = new FakeWorld();
 var optMenu = new FakeActor("TK4Options");
 optMenuWorld.AddActor(optMenu);
 var optMenuEngine = FreshEngine(optMenuWorld);
-LoadShippedKeyboard(optMenuEngine, optMenuWorld);
+optMenuEngine.SessionStarted();
 optMenuEngine.AddSheet(optMenu, optionsEvents);
 optMenuEngine.Tick(0);
 Check(optMenuEngine.Input.KeyFor(1, "Move Forward") == "Up Arrow" &&

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace Game
@@ -506,6 +507,15 @@ namespace Game
         /// missing and every save/load as unavailable rather than throwing.
         /// </summary>
         public string SaveProjectFolder = "";
+        /// <summary>
+        /// The GameFiles folder the bridge found, so `SessionStarted` can read the shipped
+        /// `Keyboard.events` factory table (Task 57 Part B). Empty lets the runtime locate it
+        /// from the working directory, which is what the engine-free tests rely on.
+        /// </summary>
+        public string GameFilesFolder = "";
+        /// <summary>True once `SessionStarted` has tried the factory key table, so a missing or
+        /// broken file warns exactly once per session.</summary>
+        private bool keyboardDefaultsSettled;
         /// <summary>The level `next level` asked for, loaded at the end of the tick so the
         /// `when level completes` events queued with it still run first.</summary>
         private string pendingLevel = "";
@@ -784,10 +794,41 @@ namespace Game
 
         public void SessionStarted()
         {
+            // Task 57 Part B: the factory keys are data. Run Keyboard.events into the globals
+            // first, then read every binding, so a saved rebind still wins over the shipped
+            // value and a fresh project starts on exactly the keys the file names.
+            LoadKeyboardDefaults();
             // Bindings saved by the options menu come back before any gameplay key is polled.
             Input.LoadFrom(Variables);
             foreach (var sheet in sheets)
                 sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.GameStart });
+        }
+
+        /// <summary>
+        /// Applies the shipped factory key table once per session (Task 57 Part B). A missing
+        /// folder, a missing file or a broken one warns once and leaves the map empty: keys
+        /// simply start unbound until `rebind` or `save bindings`, instead of the session
+        /// failing to start.
+        /// </summary>
+        private void LoadKeyboardDefaults()
+        {
+            if (keyboardDefaultsSettled)
+                return;
+            keyboardDefaultsSettled = true;
+            string folder = GameFilesFolder;
+            if (string.IsNullOrEmpty(folder))
+                folder = EventFiles.LocateGameFiles(Directory.GetCurrentDirectory()) ??
+                         EventFiles.LocateGameFiles(AppContext.BaseDirectory);
+            ProgramFile keyboard = KeyboardDefaults.Load(folder, out string error);
+            if (keyboard == null)
+            {
+                OnRuntimeWarning(error);
+                return;
+            }
+            if (KeyboardDefaults.Apply(keyboard, Variables) == 0)
+                OnRuntimeWarning(
+                    $"`{KeyboardDefaults.FileName}.events` has no `set PlayerN <Action>Key` lines, " +
+                    "so player keys start unbound until `rebind` or `save bindings`.");
         }
 
         /// <summary>
