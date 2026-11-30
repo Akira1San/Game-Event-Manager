@@ -777,6 +777,84 @@
     </table>
   </section>
 
+  <section id="globals">
+    <h2>Globals &amp; built-in data</h2>
+    <p>Globals are ordinary variables any sheet can read and write — they belong to the game, not to one actor (a <code>my …</code> variable belongs to that actor only). Most globals come from data tables (<code>WeaponData.events</code>, <code>EnemyTypes.events</code>, …): the engine reads each table before any sheet runs, so the numbers exist on the first tick, and a sheet can override them at runtime with ordinary <code>set</code> lines. A live global always wins over the data-file row.</p>
+
+    <p><span class="alt">RTS-flavored globals (resources, supply, matchups, production queue, formations, minimap, fog of war) are written with RTS examples, but they work in any game type — they are just global numbers. A top-down shooter can track <code>Score</code>, an RPG can use <code>Minerals</code> as gold, and a single-player game can still set <code>Formation</code>.</span></p>
+
+    <h3>Data-table globals</h3>
+    <table>
+      <thead>
+        <tr><th style="width:24%">Prefix / shape</th><th style="width:40%">Fields</th><th style="width:22%">Built-ins / defaults</th><th style="width:14%">File</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>&lt;Weapon&gt;&lt;Field&gt;</code></td><td><code>Bullet</code>, <code>Damage</code>, <code>FireRate</code>, <code>Spread</code>, <code>Multiplier</code>, <code>Reload</code>, <code>Sound</code>, <code>Smoke</code>, <code>AmmoPerShot</code>, <code>Ammo</code>, <code>Speed</code>, <code>Knockback</code>, <code>Life</code>, <code>Blast</code>, <code>Bounce</code>, <code>Explosive</code>, <code>Pierce</code><br><span class="example">set ShotgunSpread to 12</span></td><td><span class="badge badge-global">weapon</span> Built-ins: Pistol, Shotgun, Uzi, Rocket, Grenade. Shipped adds Flamer, Sword, Axe</td><td><code>WeaponData.events</code></td></tr>
+        <tr><td><code>&lt;Player&gt; &lt;Weapon&gt;&lt;Field&gt;</code> / <code>&lt;Player&gt; &lt;Weapon&gt;&lt;Field&gt;BonusMultiplier</code></td><td>Numeric weapon fields override the shared base; text and flag fields override plainly. Formula: <code>base × multiplier + bonus</code><br><span class="example">set Player2 PistolDamage to 5</span></td><td><span class="badge badge-global">player</span> per-player tech on top of <code>WeaponData.events</code></td><td>any sheet</td></tr>
+        <tr><td><code>&lt;Type&gt;&lt;Stat&gt;</code></td><td><code>Speed</code>, <code>SightDistance</code>, <code>Health</code>, <code>Weapon</code>, <code>Hostile</code>, <code>ExplosionDeath</code>, <code>Level</code><br><span class="example">set PistolboySightDistance to 200</span></td><td><span class="badge badge-global">enemy</span> Code: Zombie, Turret; shipped adds Pistolboy, ShotgunManiac, UziRebel, Commando, BazookaBoy, Civilian, Punisher, Flamer, Punk, GrenadeGay</td><td><code>EnemyTypes.events</code></td></tr>
+        <tr><td><code>&lt;Spell&gt;&lt;Field&gt;</code></td><td><code>Mana</code>, <code>Cooldown</code>, <code>Damage</code>, <code>Blast</code>, <code>Element</code>, <code>Bullet</code>, <code>Speed</code>, <code>Life</code>, <code>Sound</code><br><span class="example">set FireballCooldown to 1.2</span></td><td><span class="badge badge-global">spell</span> no code defaults; shipped Fireball, StormBolt, Heal</td><td><code>SpellData.events</code></td></tr>
+        <tr><td><code>&lt;Base&gt;&lt;Field&gt;</code></td><td><code>Slot</code>, <code>Damage</code>, <code>Armor</code>, <code>ItemLevel</code>, <code>Value</code>, <code>Width</code>, <code>Height</code>, <code>MaxStack</code><br><span class="example">set SwordWidth to 1</span></td><td><span class="badge badge-global">item</span> <code>Width</code>, <code>Height</code>, <code>MaxStack</code> default 1; <code>Value</code> defaults 0</td><td><code>ItemData.events</code></td></tr>
+        <tr><td><code>&lt;Rarity&gt;MinAffixes</code> / <code>&lt;Rarity&gt;MaxAffixes</code>, <code>&lt;Affix&gt;Stat</code> / <code>Min</code> / <code>Max</code> / <code>ItemLevel</code> / <code>Word</code> / <code>Suffix</code> / <code>Bases</code></td><td>One stat per affix; roll range scales 5 % per level above <code>ItemLevel</code><br><span class="example">set RareMinAffixes to 1</span></td><td><span class="badge badge-global">rarity</span> Common 0, Magic 1–2, Rare 1–3, Unique 3–4</td><td><code>AffixData.events</code></td></tr>
+        <tr><td><code>&lt;Row&gt;Weight</code> / <code>Table</code> / <code>Base</code> / <code>Rarity</code></td><td>Relative weights (50/30/20 = 50 % / 30 % / 20 %)<br><span class="example">set TrinketWeight to 50</span></td><td><span class="badge badge-global">loot</span> item level comes from the dropper's <code>my Level</code>, then the <code>ItemLevel</code> global, then 1</td><td><code>Loot.events</code></td></tr>
+        <tr><td><code>&lt;Item&gt;With</code> / <code>Count</code> / <code>Output</code> / <code>OutputCount</code></td><td>Row is named by the first ingredient<br><span class="example">set RingOutput to "Crate"</span></td><td><span class="badge badge-global">recipe</span> one recipe per item, one order</td><td><code>RecipeData.events</code></td></tr>
+        <tr><td><code>&lt;Item&gt;Stock</code> / <code>Buy</code> / <code>Sell</code></td><td><code>Stock -1</code> means unlimited<br><span class="example">set SwordSell to 55</span></td><td><span class="badge badge-global">vendor</span> price falls back to <code>&lt;Base&gt;Value</code></td><td><code>VendorData.events</code></td></tr>
+        <tr><td><code>&lt;Upgrade&gt;Time</code> / <code>Cost</code> / <code>Requires</code> / <code>Levels</code></td><td>Finishing raises <code>Player&lt;n&gt; &lt;Upgrade&gt;</code> for the building's owner<br><span class="example">set StimPackTime to 30</span></td><td><span class="badge badge-global">research</span> seconds, cost resource, building template, level cap</td><td><code>Upgrades.events</code></td></tr>
+        <tr><td><code>&lt;Skill&gt;Cost</code> / <code>MaxLevel</code> / <code>Prereq</code> / <code>PrereqLevel</code> / <code>Buff</code> / <code>BuffAmount</code> / <code>Stat</code> / <code>Spell</code></td><td>Skill-tree nodes; <code>spend skill point on "&lt;skill&gt;"</code> reads them<br><span class="example">set FireMasteryCost to 1</span></td><td><span class="badge badge-global">skill</span> no code defaults</td><td><code>SkillTree.events</code></td></tr>
+        <tr><td><code>&lt;Attacker&gt;CanAttack&lt;Defender&gt;</code></td><td>Nine booleans, one per unit-type pair<br><span class="example">set LandCanAttackAir to true</span></td><td><span class="badge badge-global">matchup</span> Defaults: land/sea cannot hit air; air hits everything</td><td><code>Matchups.events</code></td></tr>
+        <tr><td><code>Resources</code> / <code>ResourceAliases</code> / <code>SupplyUsedResource</code> / <code>SupplyCapResource</code> / <code>SupplyCapFallbackResource</code> / <code>DefaultCostResource</code></td><td>Declared names and spelling aliases; costs are <code>&lt;Building&gt;Cost</code> / <code>&lt;Building&gt;&lt;Resource&gt;Cost</code> / <code>&lt;Building&gt;SupplyCost</code><br><span class="example">set DefaultCostResource to "Minerals"</span></td><td><span class="badge badge-global">economy</span> Nine defaults: Minerals, Gas, SupplyUsed, SupplyMax, FoodCap, Ore, Gems, Power, RUs</td><td><code>Resources.events</code></td></tr>
+        <tr><td><code>&lt;Player&gt; &lt;Action&gt;Key</code></td><td>Saved input bindings, e.g. <code>Player1 ForwardKey</code>, <code>Player2 ShootKey</code><br><span class="example">set Player1 ShootKey to "Space"</span></td><td><span class="badge badge-global">input</span> Factory table plus saved overrides</td><td><code>Keyboard.events</code> / <code>keyboard.ini</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Engine setting globals</h3>
+    <table>
+      <thead>
+        <tr><th style="width:20%">Group</th><th>Globals (default)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Audio</td><td><code>MusicVolume</code> (1), <code>SoundVolume</code> (1), <code>MasterVolume</code> (1 — multiplies both)<br><span class="example">set MusicVolume to 0.4</span></td></tr>
+        <tr><td>Camera</td><td><code>CameraZoom</code> (1; clamped 0.25–4), <code>CameraFree</code> (0), <code>CameraPanX</code>, <code>CameraPanZ</code>, <code>CameraEdgeThickness</code> (12), <code>CameraPanSpeed</code> (600), <code>CameraEdgePan</code> (1)<br><span class="example">set CameraZoom to 1</span></td></tr>
+        <tr><td>First-person look</td><td><code>LookSensitivity</code> (0.12), <code>LookInvertX</code> (0), <code>LookInvertY</code> (0)<br><span class="example">set LookSensitivity to 0.2</span></td></tr>
+        <tr><td>Minimap</td><td><code>Minimap</code> (on unless 0), <code>MinimapExtent</code> (2000), <code>MinimapSize</code> (220), <code>MinimapGrid</code> (32; 4–96)<br><span class="example">set Minimap to 1</span></td></tr>
+        <tr><td>Fog of war</td><td><code>FogOfWar</code> (1; global); per-actor <code>Player</code>, <code>VisionRadius</code>, <code>Footprint</code><br><span class="example">set FogOfWar to 1</span></td></tr>
+        <tr><td>Formations</td><td><code>Formation</code> (<code>"line"</code>, <code>"wedge"</code>, <code>"column"</code>), <code>FormationSpacing</code> (80)<br><span class="example">set Formation to "wedge"</span></td></tr>
+        <tr><td>World / RTS</td><td><code>TerrainCellSize</code> (64), <code>BuildGridSize</code> (64), <code>LiftHeight</code> / <code>LiftOffHeight</code> (200), <code>ProductionBuildTime</code> (5), <code>ProductionQueueCap</code> (5), <code>ResearchRefund</code> (1)<br><span class="example">set LiftHeight to 200</span></td></tr>
+        <tr><td>HUD, items, damage numbers</td><td><code>DamageNumbers</code>, <code>DamageNumberLabels</code>, <code>DamageNumberLifetime</code> (0.9), <code>DamageNumberRise</code> (40), <code>ItemLevel</code> (1), <code>CurrencyName</code> (<code>"Credits"</code>), <code>InventoryWidth</code> (8), <code>InventoryHeight</code> (5), <code>InventoryGrid</code>, <code>BacklogLimit</code> (100)<br><span class="example">set CurrencyName to "Credits"</span></td></tr>
+        <tr><td>Cursor / dialogue</td><td><code>Cursor</code>, <code>Cursor auto</code>, <code>Cursor aim</code>, <code>Cursor hand</code>, <code>Cursor attack</code>, <code>Cursor drag</code>, <code>Speaker</code>, <code>GameFile</code><br><span class="example">set Speaker to "Innkeeper"</span></td></tr>
+        <tr><td>Level and run statistics</td><td><code>LevelName</code>, <code>LevelNumber</code>, <code>Kills Total</code>, <code>Shots</code>, <code>Hits</code>, <code>Accuracy</code>, <code>Time Elapsed</code><br><span class="example">set LevelName to "Level1"</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Per-player counters and upgrades</h3>
+    <table>
+      <thead>
+        <tr><th style="width:34%">Shape</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Player&lt;n&gt; Score</code> / <code>Player&lt;n&gt; Kills</code> / <code>Player&lt;n&gt; Lives</code></td><td>Per-player counters that were never written read as 0<br><span class="example">Player1 Score is 3</span><br><span class="example">Player2 Lives is 3</span><br><span class="example">Player2 Kills is 0</span></td></tr>
+        <tr><td><code>Player&lt;n&gt; &lt;Upgrade&gt;</code></td><td>Research level for player <code>&lt;n&gt;</code>; units read it on spawn or when it changes<br><span class="example">when Player1 StimPack changes</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Per-actor <code>my …</code> built-ins</h3>
+    <p>These look like globals but belong to a single actor; read and write them with <code>my …</code>. Ammo is the key split: <code>&lt;Weapon&gt;Ammo</code> is data (starting count), while <code>my &lt;Weapon&gt;Ammo</code> and <code>my Ammo</code> are the actor's live count.</p>
+    <table>
+      <thead>
+        <tr><th style="width:28%">Group</th><th>Variables</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Combat</td><td><code>Health</code>, <code>MaxHealth</code>, <code>Shield</code>, <code>MaxShield</code>, <code>Armor</code> (alias <code>Armour</code>), <code>Mana</code>, <code>MaxMana</code>, <code>DamageTaken</code>, <code>CritChance</code>, <code>CritMultiplier</code>, <code>LifeLeech</code>, <code>AllResist</code>, <code>&lt;Type&gt;Resist</code>, <code>&lt;Type&gt;Pierce</code><br><span class="example">my CritChance is 20</span></td></tr>
+        <tr><td>Movement / unit</td><td><code>Speed</code>, <code>attack range</code>, <code>attack type</code>, <code>unit type</code>, <code>Altitude</code>, <code>Selectable</code>, <code>Building</code>, <code>Stance</code>, <code>Sprinting</code>, <code>Stamina</code>, <code>MaxStamina</code>, <code>SprintSpeed</code></td></tr>
+        <tr><td>RPG</td><td><code>SkillPoints</code>, <code>&lt;Skill&gt;Level</code>, <code>&lt;Weapon&gt;Ammo</code>, <code>my Ammo</code>, <code>Rarity</code>, <code>ItemName</code>, <code>ItemLevel</code>, <code>HeldCell</code>, <code>CheckpointX</code>, <code>CheckpointY</code>, <code>CheckpointZ</code>, <code>CheckpointYaw</code></td></tr>
+        <tr><td>Augs</td><td><code>Praxis</code>, <code>AugEnergy</code>, <code>AugEnergyMax</code>, <code>AugEnergyRegen</code>, <code>Aug_&lt;Name&gt;</code>, <code>_Active</code>, <code>_Cooldown</code>, <code>_Drain</code>, <code>_Speed</code>, <code>_Hide</code><br><span class="example">set Praxis to 12</span></td></tr>
+        <tr><td>Computed reads</td><td><code>my bag …</code>, <code>my selected …</code>, <code>my aim …</code>, <code>my camera zoom</code> / <code>position</code>, <code>my ClickedRow</code>, <code>my ClickedSlot</code>, <code>my cursor</code>, <code>my game file</code>, <code>my &lt;Spell&gt;Cooldown</code>, <code>my "&lt;name&gt;" cooldown</code> / <code>time left</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>What counts as a built-in function</h3>
+    <p>There are no callable functions in v0.1 — the computed helpers are values, documented under <a href="#values">Value forms</a>: <code>clamp</code>, <code>min</code> / <code>max</code>, <code>round</code>, <code>floor</code>, <code>ceil</code>, <code>abs</code>, <code>random</code>, <code>&lt;n&gt;% of</code>, and <code>field of</code>. Everything else above is a variable.</p>
+  </section>
+
   <section id="physics">
     <h2>Physics — <code>Use Physics Movement</code></h2>
     <p>Movement is transform-based by default: <code>move</code> writes <code>Position</code> every tick, so nothing needs a collider. Tick <b>Use Physics Movement</b> on an actor's <code>EventSheet</code> and its <code>move</code>, <code>goto</code>, <code>stop moving</code> and <code>push</code> go through the actor's <code>RigidBody</code> instead — the physics engine then supplies collision response, CCD, and real pushing. The opt-in is <b>per actor, not per line</b>: one checkbox covers every movement word that sheet runs.</p>
