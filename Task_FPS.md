@@ -735,16 +735,26 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       a shipped spelling (`when … is clicked` / `talk to`, and `add` / `set` on a variable).
 
 ### Part E — Crafting (one word, one recipe table)
-- [ ] `RecipeData.events` — `<Row>With`, optional `<Row>Count`, `<Row>Output`,
-      optional `<Row>OutputCount`, loaded through `DataTable`.
-- [ ] `combine <thing> with <thing> [into <thing>]`: consumes one of each input from the grid,
-      auto-places the output, refuses when an input is missing or there is no room, and warns once.
-      The bare form reads the recipe's `Output`; a named `into` has to match a recipe row (a
-      mismatch is a load-time warning, not a silent second recipe).
-- [ ] `Inventory.events` gains the craft block and the recipe list (Task 34's list/grid words read
-      it); results that are consumables stay ordinary items.
-- [ ] Tests: recipe hit consumes exactly one of each input and adds the output, a missing input
+- [x] `RecipeData.events` — `<Row>With`, optional `<Row>Count` (how many of the row's own item,
+      1 when left out), `<Row>Output`, optional `<Row>OutputCount`, loaded through `DataTable`
+      (`Runtime/RecipeData.cs`, loaded beside `ItemData` and `VendorData` on load and on hot
+      reload). A row is named by its first ingredient, so `RingWith "Amulet"` + `RingOutput
+      "Crate"` is `combine Ring with Amulet`, and the shipped rows also use `Count` (two swords and
+      a ring make an amulet).
+- [x] `combine <thing> with <thing> [into <thing>]`: consumes one of each input — or the row's
+      `Count` of the first — from the bag and its cells, auto-places the output, refuses when an
+      input is missing or there is no room, and warns once. Room is checked on a copy of the grid
+      (`GridInventory.Copy`), so a refusal leaves every item in exactly the cells it was in and
+      needs no restore path. The bare form reads the recipe's `Output`; a named `into` has to match
+      it — a mismatch warns once and changes nothing, rather than inventing a second recipe.
+- [x] `Inventory.events` gains the craft block (`when K is pressed` → `combine Ring with Amulet
+      into Crate`) and the recipe list (`RecipeList`, authored with Task 34's list words; its rows
+      are scene actors, so a scene without them still gets the model); results that are consumables
+      stay ordinary items.
+- [x] Tests: recipe hit consumes exactly one of each input and adds the output, a missing input
       leaves everything untouched, an unknown pair refuses, a 2×2 output needs its four cells.
+      (`InventoryTests.cs`; `Count`, the `into` match and mismatch, the "names the partner it does
+      want" message and warn-once are covered too, and `RecipeData.events` parses as written.)
 
 ### Part F — Weapon slots, ammo types & consumables (a decision part, mostly reuse)
 - [ ] Weapon slots: `equip` already routes through `ItemData.events`' `Slot` into `my WeaponSlot`,
@@ -782,7 +792,7 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 - [ ] C: pick up → the item covers its cells; click-move works; a full or blocked target refuses.
 - [ ] D: buying deducts credits and places the item; selling pays and removes it; short credits and
       empty stock change nothing.
-- [ ] E: `combine` consumes one of each input and places the output; a missing input refuses.
+- [x] E: `combine` consumes one of each input and places the output; a missing input refuses.
 - [ ] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
 - [ ] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
       `when … is clicked` — the six new words are the whole vocabulary change.

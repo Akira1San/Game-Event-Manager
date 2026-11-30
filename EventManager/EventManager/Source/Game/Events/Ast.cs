@@ -140,6 +140,18 @@ namespace Game
         public double Price;
     }
 
+    /// <summary><c>combine Ring with Amulet</c> / <c>combine Ring with Amulet into Crate</c> — one
+    /// recipe from `RecipeData.events` (Task_FPS Phase 6 Part E).</summary>
+    public class CombineNode : StatementNode
+    {
+        public string First = "";
+        public string Second = "";
+        /// <summary>True when the line names the result it expects (`into Crate`). The recipe's
+        /// `Output` still decides what is made; a mismatch refuses rather than redefining it.</summary>
+        public bool HasTarget;
+        public string Target = "";
+    }
+
     /// <summary><c>hold inventory slot 3</c>: the cell a click-then-click move starts from
     /// (Task_FPS Phase 6 Part C). Read back as <c>my HeldCell</c>.</summary>
     public class HoldInventoryNode : StatementNode

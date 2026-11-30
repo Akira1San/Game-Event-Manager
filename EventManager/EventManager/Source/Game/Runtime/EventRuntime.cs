@@ -464,6 +464,9 @@ namespace Game
         /// <summary>The `VendorData` version the shelves above were seeded from, so a hot reload
         /// restocks them instead of leaving a sold-out vendor sold out (Task_FPS Phase 6 Part D).</summary>
         private int vendorStockVersion = -1;
+        /// <summary>Refusals already said (Task_FPS Phase 6 Part E): a key held down repeats the
+        /// same `combine` line, and the same refusal should not be logged twice.</summary>
+        private readonly HashSet<string> combineWarned = new HashSet<string>();
 
         /// <summary>The global `my cursor` reads and `when cursor changes` watches (Task 48
         /// Part E). The bridge writes the resolved name here every frame.</summary>
@@ -3134,6 +3137,10 @@ namespace Game
                 {
                     ExecuteSell(context, sell);
                 }
+                else if (statement is CombineNode combine)
+                {
+                    ExecuteCombine(context, combine);
+                }
                 else if (statement is EquipNode equip)
                 {
                     ExecuteEquip(context, equip);
@@ -4243,6 +4250,83 @@ namespace Game
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// <c>combine Ring with Amulet</c> / <c>combine Ring with Amulet into Crate</c>
+        /// (Task_FPS Phase 6 Part E): the recipe comes from `RecipeData.events`, the ingredients
+        /// leave the bag and the grid, and the output is placed by the inventory's auto-place. Room
+        /// is checked on <see cref="GridInventory.Copy"/>, so a refusal — an unknown pair, a
+        /// mismatch with the row, a missing ingredient, no room — leaves every item exactly where
+        /// it was. A named `into` may only confirm the row's `Output`.
+        /// </summary>
+        private void ExecuteCombine(EventContext context, CombineNode node)
+        {
+            string first = node.First;
+            string second = node.Second;
+            if (!RecipeData.TryFind(Variables, first, second, out RecipeRow recipe))
+            {
+                WarnCombineOnce(context,
+                    $"`combine {first} with {second}` isn't a recipe — {RecipeData.DescribeMissing(Variables, first, second)}");
+                return;
+            }
+            string output = recipe.Output;
+            if (string.IsNullOrEmpty(output))
+            {
+                WarnCombineOnce(context,
+                    $"`{recipe.Name}With` in `{RecipeData.FileName}.events` names no `{recipe.Name}Output`, so `combine {first} with {second}` makes nothing.");
+                return;
+            }
+            if (node.HasTarget && !string.Equals(node.Target, output, StringComparison.OrdinalIgnoreCase))
+            {
+                WarnCombineOnce(context,
+                    $"`combine {first} with {second} into {node.Target}` doesn't match `{RecipeData.FileName}.events` — {first} with {second} makes {output}. Nothing was combined.");
+                return;
+            }
+            int need = recipe.Count < 1 ? 1 : recipe.Count;
+            int made = recipe.OutputCount < 1 ? 1 : recipe.OutputCount;
+            int have = BagCount(context.Me, first);
+            int haveSecond = BagCount(context.Me, second);
+            if (have < need || haveSecond < 1)
+            {
+                WarnCombineOnce(context,
+                    $"`combine {first} with {second}` needs {need} {first} and 1 {second}; I have {have} {first} and {haveSecond} {second}. Nothing was combined.");
+                return;
+            }
+            ItemData.Footprint(Variables, output, out int width, out int height, out int maxStack);
+            GridInventory grid = InventoryOf(context.Me);
+            GridInventory trial = grid.Copy();
+            for (int i = 0; i < need; i++)
+                trial.RemoveOne(first);
+            trial.RemoveOne(second);
+            for (int i = 0; i < made; i++)
+            {
+                if (trial.TryAutoPlace(output, width, height, maxStack, out _))
+                    continue;
+                WarnCombineOnce(context,
+                    $"`combine {first} with {second}` was refused — {GridInventory.Describe(trial.LastRefusal)} for {output}. Nothing was combined.");
+                return;
+            }
+            for (int i = 0; i < need; i++)
+                TakeBagItem(context.Me, first, 0, out _);
+            TakeBagItem(context.Me, second, 0, out _);
+            for (int i = 0; i < made; i++)
+            {
+                grid.TryAutoPlace(output, width, height, maxStack, out _);
+                // The cells were chosen here, so the bag add must not auto-place a second time.
+                BagAdd(context.Me, output, BagItemFor(context, output), false);
+            }
+            OnInventoryChanged(context.Me);
+        }
+
+        /// <summary>One warning per refusal on a sheet: a key held down, or two lines that write
+        /// the same `combine`, say it once — the message already names the line's words.</summary>
+        private void WarnCombineOnce(EventContext context, string message)
+        {
+            string key = (context.Sheet == null ? "" : context.Sheet.ActorName) + " " + message;
+            if (!combineWarned.Add(key))
+                return;
+            OnRuntimeWarning(message);
         }
 
         /// <summary>`120` rather than `120.0000001` in a warning, and `12.5` when a row prices

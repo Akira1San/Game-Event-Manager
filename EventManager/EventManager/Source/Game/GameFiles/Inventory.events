@@ -358,3 +358,20 @@ when slot 40 of grid InventoryGrid is clicked
 when slot 40 of grid InventoryGrid is clicked
   my HeldCell is 0
   hold inventory slot 40
+
+# --- crafting (Task_FPS Phase 6 Part E) ---
+#
+# `RecipeData.events` is what `combine` reads; the list below repeats the shipped recipes as rows
+# the way every panel authors its text (Task 34). Its rows are scene actors named `RecipeListRow1`,
+# `RecipeListRow2`, … — a scene without them still gets the model, it just has nothing to paint.
+#
+# Results are ordinary items, so a crafted Amulet is equipped, sold or dropped exactly like one
+# found in a crate.
+when scene starts
+  clear list RecipeList
+  add row to list RecipeList with "Ring + Amulet = Crate"
+  add row to list RecipeList with "Sword x2 + Ring = Amulet"
+
+when K is pressed
+  combine Ring with Amulet into Crate
+  set text of ItemsLabel to my bag

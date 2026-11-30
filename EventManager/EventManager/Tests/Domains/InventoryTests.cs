@@ -2518,8 +2518,8 @@ when game starts
 
     // The shipped Part C content parses as written: the key, both crates and two triggers per cell.
     var inventorySheet = parser.Parse(File.ReadAllText("Source/Game/GameFiles/Inventory.events"));
-    Check(inventorySheet.Events.Count == 85,
-        "`Inventory.events` parses: the open key, both crates and a pair of triggers for each cell");
+    Check(inventorySheet.Events.Count == 87,
+        "`Inventory.events` parses: the open key, both crates, a pair of triggers for each cell, the recipe list and the craft key");
     Check(cellPaints == 4,
         "each bag add and each successful move repaints the grid once, a refusal never does");
 
@@ -2648,5 +2648,138 @@ when T is pressed
     // The shipped vendor content parses as written.
     Check(parser.Parse(File.ReadAllText("Source/Game/GameFiles/Vendor.events")).Events.Count == 6,
         "`Vendor.events` parses: the window, the click and one buy/sell pair per row");
+
+    // ---------------------------------------------------------------- Task_FPS Phase 6 Part E
+    // Recipes are data: a row names the second ingredient, what the pair makes and how many of
+    // each, so `combine` reads the file and the sheet carries no numbers.
+    RecipeData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/RecipeData.events")));
+
+    var recipeSpec = parser.Parse("when me appears\n  combine Ring with Amulet\n" +
+        "  combine Ring with Amulet into Crate\n");
+    Check(recipeSpec.Events[0].Body[0].Statement is CombineNode plainCombine &&
+          plainCombine.First == "Ring" && plainCombine.Second == "Amulet" && !plainCombine.HasTarget,
+        "`combine Ring with Amulet` parses to a CombineNode with no named result");
+    Check(recipeSpec.Events[0].Body[1].Statement is CombineNode targetCombine &&
+          targetCombine.HasTarget && targetCombine.Target == "Crate",
+        "`combine Ring with Amulet into Crate` keeps the result it expects");
+    ExpectParseError("when me appears\n  combine Ring\n", "combine <thing> with <thing>",
+        "`combine` without `with` names the shape");
+    ExpectParseError("when me appears\n  combine Ring with\n", "needs the second item",
+        "`with` without an item says what it needs");
+    ExpectParseError("when me appears\n  combine Ring with Amulet into\n", "needs the result",
+        "`into` without a result says what it needs");
+
+    var craftEngine = FreshEngine(new FakeWorld());
+    var craftPlayer = new FakeActor("Player");
+    var craftWarnings = new List<string>();
+    craftEngine.OnRuntimeWarning = message => craftWarnings.Add(message);
+    craftEngine.AddSheet(craftPlayer, parser.Parse(@"
+when game starts
+  add Ring to my bag
+  add Amulet to my bag
+  add Ring to my bag
+  add Sword to my bag
+  add Sword to my bag
+when Q is pressed
+  combine Ring with Amulet into Sword
+when W is pressed
+  combine Ring with Amulet into Crate
+when E is pressed
+  combine Sword with Ring into Amulet
+when R is pressed
+  combine Ring with Amulet
+when R is pressed
+  combine Ring with Amulet
+when T is pressed
+  combine Potion with Sword
+when Y is pressed
+  combine Ring with Sword"));
+    craftEngine.SessionStarted();
+    craftEngine.Tick(0);
+    Check(craftEngine.BagCount(craftPlayer, "Ring") == 2 &&
+          craftEngine.BagCount(craftPlayer, "Sword") == 2 &&
+          craftEngine.BagCount(craftPlayer, "Amulet") == 1 && craftWarnings.Count == 0,
+        "the craft sheet starts with two rings, two swords and an amulet, and nothing to warn about");
+
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    craftEngine.Tick(1);
+    Check(craftWarnings.Count == 1 && craftWarnings[0].Contains("makes Crate") &&
+          craftEngine.BagCount(craftPlayer, "Ring") == 2 &&
+          craftEngine.BagCount(craftPlayer, "Amulet") == 1,
+        "`combine Ring with Amulet into Sword` does not match the recipe and changes nothing");
+
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "W" });
+    craftEngine.Tick(2);
+    var craftGrid = craftEngine.InventoryFor(craftPlayer);
+    Check(craftEngine.BagCount(craftPlayer, "Ring") == 1 &&
+          craftEngine.BagCount(craftPlayer, "Amulet") == 0 &&
+          craftEngine.BagCount(craftPlayer, "Crate") == 1 &&
+          craftGrid.CountOf("Ring") == 1 && craftGrid.CountOf("Amulet") == 0 &&
+          craftGrid.CountOf("Crate") == 1 && craftGrid.ItemAt(0, 0) != null &&
+          craftGrid.ItemAt(0, 0).Width == 2 &&
+          ReferenceEquals(craftGrid.ItemAt(0, 0), craftGrid.ItemAt(1, 1)),
+        "`combine Ring with Amulet into Crate` eats one of each and places a crate over four cells");
+
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+    craftEngine.Tick(3);
+    Check(craftEngine.BagCount(craftPlayer, "Sword") == 0 &&
+          craftEngine.BagCount(craftPlayer, "Ring") == 0 &&
+          craftEngine.BagCount(craftPlayer, "Amulet") == 1 &&
+          craftEngine.InventoryFor(craftPlayer).CountOf("Sword") == 0 &&
+          craftEngine.InventoryFor(craftPlayer).CountOf("Amulet") == 1,
+        "`SwordCount 2` eats both swords and the ring, and makes one amulet");
+
+    int beforeR = craftWarnings.Count;
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "R" });
+    craftEngine.Tick(4);
+    Check(craftWarnings.Count == beforeR + 1 && craftWarnings[beforeR].Contains("needs 1 Ring") &&
+          craftEngine.BagCount(craftPlayer, "Crate") == 1,
+        "a missing ingredient refuses and changes nothing, and the same refusal is one warning");
+
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "T" });
+    craftEngine.Tick(5);
+    Check(craftWarnings.Count == beforeR + 2 && craftWarnings[beforeR + 1].Contains("isn't a recipe"),
+        "`combine Potion with Sword` is not a recipe and says so");
+
+    craftEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Y" });
+    craftEngine.Tick(6);
+    Check(craftWarnings.Count == beforeR + 3 &&
+          craftWarnings[beforeR + 2].Contains("combines with Amulet"),
+        "...and a known row names the partner it does want");
+
+    // A 2x2 result needs its four cells: on a 2x3 grid holding a crate, a ring and an amulet the
+    // two freed cells are not enough, so nothing is combined and nothing moves.
+    var roomEngine = FreshEngine(new FakeWorld());
+    var roomPlayer = new FakeActor("Player");
+    var roomWarnings = new List<string>();
+    roomEngine.OnRuntimeWarning = message => roomWarnings.Add(message);
+    roomEngine.AddSheet(roomPlayer, parser.Parse(@"
+when game starts
+  set InventoryWidth to 2
+  set InventoryHeight to 3
+  add Crate to my bag
+  add Ring to my bag
+  add Amulet to my bag
+when Q is pressed
+  combine Ring with Amulet"));
+    roomEngine.SessionStarted();
+    roomEngine.Tick(0);
+    var roomGrid = roomEngine.InventoryFor(roomPlayer);
+    Check(roomGrid.Width == 2 && roomGrid.Height == 3 && roomGrid.CountOf("Crate") == 1 &&
+          roomGrid.CountOf("Ring") == 1 && roomGrid.CountOf("Amulet") == 1 && roomWarnings.Count == 0,
+        "the 2x3 grid holds the crate, the ring and the amulet with no cell to spare");
+
+    roomEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    roomEngine.Tick(1);
+    Check(roomWarnings.Count == 1 && roomWarnings[0].Contains("no room") &&
+          roomEngine.BagCount(roomPlayer, "Ring") == 1 &&
+          roomEngine.BagCount(roomPlayer, "Amulet") == 1 &&
+          roomGrid.CountOf("Ring") == 1 && roomGrid.CountOf("Amulet") == 1 &&
+          roomGrid.CountOf("Crate") == 1,
+        "a 2x2 result needs four free cells, so a crowded grid refuses and keeps every item");
+
+    // The shipped crafting content parses as written.
+    Check(parser.Parse(File.ReadAllText("Source/Game/GameFiles/RecipeData.events")).Events.Count == 1,
+        "`RecipeData.events` parses as one `when game starts` block of recipes");
     }
 }

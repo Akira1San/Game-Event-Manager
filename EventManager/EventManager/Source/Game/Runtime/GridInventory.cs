@@ -245,6 +245,32 @@ namespace Game
         }
 
         /// <summary>
+        /// A deep copy of the grid and every item on it, for a word that has to answer "would this
+        /// fit?" before it touches anything (Task_FPS Phase 6 Part E's `combine` checks the result
+        /// on a copy, so a refusal leaves the real grid untouched instead of restoring items to
+        /// cells they may no longer fit in).
+        /// </summary>
+        public GridInventory Copy()
+        {
+            var copy = new GridInventory(Width, Height);
+            foreach (GridItem item in items)
+            {
+                copy.Occupy(new GridItem
+                {
+                    Name = item.Name,
+                    X = item.X,
+                    Y = item.Y,
+                    Width = item.Width,
+                    Height = item.Height,
+                    Count = item.Count,
+                    MaxStack = item.MaxStack,
+                });
+            }
+            copy.LastRefusal = LastRefusal;
+            return copy;
+        }
+
+        /// <summary>
         /// Moves the item under <paramref name="fromCell"/> so its top-left lands on
         /// <paramref name="toCell"/> (Task_FPS Phase 6 Part C: click an item, click a cell). A
         /// same-named stack with room at the target takes the stack instead, so two potions do not

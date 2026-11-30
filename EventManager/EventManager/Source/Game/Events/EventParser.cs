@@ -567,6 +567,14 @@ namespace Game
                 line.Statement = ParseTrade(line, first.Text == "buy");
                 return;
             }
+            // `combine <thing> with <thing> [into <thing>]` — crafting (Task_FPS Phase 6 Part E).
+            // The recipe itself comes from `RecipeData.events` at run time, so this branch only
+            // records the pair and the result the author expected.
+            if (first.Text == "combine")
+            {
+                line.Statement = ParseCombine(line);
+                return;
+            }
             // `fill grid <thing> from my bag` — the same one fill word for a grid (Task 34 Part B).
             if (first.Text == "fill" && line.Words.Count >= 2 &&
                 line.Words[1].Type == TokenType.Word && line.Words[1].Text == "grid")
@@ -1876,6 +1884,43 @@ namespace Game
             if (buying)
                 return new BuyNode { Line = line.Line, Thing = thing, HasPrice = hasPrice, Price = price };
             return new SellNode { Line = line.Line, Thing = thing, HasPrice = hasPrice, Price = price };
+        }
+
+        /// <summary>
+        /// <c>combine Ring with Amulet</c> / <c>combine Ring with Amulet into Crate</c> (Task_FPS
+        /// Phase 6 Part E). Both ingredients are one word, like every item name; `into` only says
+        /// which result the author meant, so the line can confirm a recipe but never invent one.
+        /// </summary>
+        private StatementNode ParseCombine(BodyLineNode line)
+        {
+            var words = line.Words;
+            const string shape = "combine Ring with Amulet into Crate";
+            if (words.Count < 2 || words[1].Type != TokenType.Word)
+                throw new ParseException($"`combine` needs the first item — `{shape}`", line.Line);
+            var node = new CombineNode { Line = line.Line, First = words[1].Text };
+            int index = 2;
+            if (index >= words.Count || words[index].Type != TokenType.Word ||
+                words[index].Text != "with")
+                throw new ParseException(
+                    $"`combine` reads `combine <thing> with <thing>` — `{shape}`", line.Line);
+            index++;
+            if (index >= words.Count || words[index].Type != TokenType.Word)
+                throw new ParseException($"`with` needs the second item — `{shape}`", line.Line);
+            node.Second = words[index].Text;
+            index++;
+            if (index < words.Count)
+            {
+                if (words[index].Type != TokenType.Word || words[index].Text != "into")
+                    throw new ParseException($"`combine` looks like this: `{shape}`", line.Line);
+                index++;
+                if (index >= words.Count || words[index].Type != TokenType.Word)
+                    throw new ParseException($"`into` needs the result — `{shape}`", line.Line);
+                node.HasTarget = true;
+                node.Target = words[index].Text;
+                index++;
+            }
+            CheckEndOfLine(words, index, line.Line, shape);
+            return node;
         }
 
         private StatementNode ParseFillList(BodyLineNode line)
