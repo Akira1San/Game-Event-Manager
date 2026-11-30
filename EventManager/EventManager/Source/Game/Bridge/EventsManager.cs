@@ -881,6 +881,10 @@ namespace Game
             // the draw modes need the refreshed grid after the tick (Task 18 Part F).
             UpdateFogActors();
             Runtime.Tick(Time.GameTime);
+            // A plain `jump` (Space with no move held) sets the take-off speed but only actors
+            // that also moved this tick get CharacterStep applied. Step any jumping actor that
+            // nothing else moved so a solo jump actually leaves the ground.
+            FlaxActions.StepJumpingCharacters();
             // A `set game file to "<name>"` this tick swaps the global sheet (Task 23). It runs
             // after the tick so the sheet that wrote it finishes its block first.
             SyncGlobalSheet();

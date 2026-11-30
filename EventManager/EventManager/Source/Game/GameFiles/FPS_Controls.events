@@ -18,8 +18,8 @@
 #   · its own `when game starts` block with `lock cursor` if it wants the pointer captured —
 #     capture belongs to the game's menu policy, not to the movement library.
 #
-# Keys: W/A/S/D move, Left Shift sprints, Left Ctrl ducks, Space jumps when grounded,
-# Escape hands the pointer back and takes it again on the next press.
+# Keys: W/A/S/D and Q/E move (Q/E strafe left/right), Left Shift sprints, Left Ctrl ducks,
+# Space jumps when grounded, Escape hands the pointer back and takes it again on the next press.
 
 # Every move asks for `my Pace`; sprint is a multiplier on top (see Sprint.cs), so the speed
 # lives in one place and Shift never needs its own copy of the W line. Move Relative To Camera
@@ -34,6 +34,12 @@ when A is held
   move left speed my Pace
 
 when D is held
+  move right speed my Pace
+
+when Q is held
+  move left speed my Pace
+
+when E is held
   move right speed my Pace
 
 # Pace: `my Pace` × `my SprintSpeed`. The bridge spends `my Stamina` (50/s moving) and refills

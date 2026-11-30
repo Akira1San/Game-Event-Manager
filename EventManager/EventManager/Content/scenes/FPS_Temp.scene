@@ -146,12 +146,12 @@
 		{
 			"ID": "5ccc80b14f0d75c8591acca96975410d",
 			"TypeName": "FlaxEngine.EmptyActor",
-			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"ParentID": "5e1f0000000000000000000000000201",
 			"Name": "FPS_Player",
 			"Transform": {
 				"Translation": {
 					"X": 0.0,
-					"Y": 75.0,
+					"Y": 0.0,
 					"Z": 0.0
 				}
 			}
@@ -219,7 +219,14 @@
 		{
 			"ID": "5e1f0000000000000000000000000201",
 			"TypeName": "FlaxEngine.CharacterController",
-			"ParentID": "5ccc80b14f0d75c8591acca96975410d",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Transform": {
+				"Translation": {
+					"X": 0.0,
+					"Y": 75.0,
+					"Z": 0.0
+				}
+			},
 			"Radius": 25.0,
 			"Height": 50.0,
 			"StepOffset": 30.0,

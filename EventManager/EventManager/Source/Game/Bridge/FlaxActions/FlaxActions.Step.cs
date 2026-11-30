@@ -348,5 +348,55 @@ namespace Game
             StepDamageNumbers();
         }
 
+        /// <summary>
+        /// Steps every jumping <c>CharacterController</c> actor that nothing else moved this tick,
+        /// so a plain `jump` (Space with no `move` held) actually leaves the ground instead of only
+        /// moving when the player also walks. Actors already moved this tick
+        /// (<see cref="MovedThisTick"/>) already got CharacterStep from their move/path and are
+        /// skipped to avoid applying gravity twice. Call once per frame after all move actions
+        /// have run.
+        /// </summary>
+        public static void StepJumpingCharacters()
+        {
+            if (JumpingCharacters.Count == 0)
+                return;
+            var jumpers = new List<Actor>(JumpingCharacters);
+            foreach (Actor jumper in jumpers)
+            {
+                if (jumper == null || jumper.Scene == null)
+                {
+                    JumpingCharacters.Remove(jumper);
+                    JumpsSpent.Remove(jumper);
+                    continue;
+                }
+                if (MovedThisTick.Contains(jumper))
+                    continue; // the move/path action already applied CharacterStep this tick
+                CharacterController character = EventSheet.FindCharacterController(jumper);
+                if (character == null || !IsAncestorOrSelf(character, jumper))
+                    continue;
+                PhysicsMovement.CharacterMotion motion;
+                if (!CharacterMotions.TryGetValue(jumper, out motion))
+                    continue;
+                bool controllerGrounded = IsCharacterGrounded(character, jumper);
+                PhysicsMovement.CharacterStep(
+                    0.0, 0.0, 0.0, 0.0,
+                    motion.FallSpeed, motion.AirX, motion.AirZ,
+                    false, Math.Abs(Physics.Gravity.Y), PhysicsMovement.GroundStickSpeed, DeltaTime,
+                    out double cx, out double cy, out double cz,
+                    out double newFallSpeed, out double newAirX, out double newAirZ);
+                motion.FallSpeed = newFallSpeed;
+                motion.AirX = newAirX;
+                motion.AirZ = newAirZ;
+                if (controllerGrounded && newFallSpeed <= 0f)
+                {
+                    JumpingCharacters.Remove(jumper);
+                    JumpsSpent.Remove(jumper); // landed: `jump again` is available once more
+                }
+                else
+                {
+                    character.Move(new Vector3((float)cx, (float)cy, (float)cz));
+                }
+            }
+        }
     }
 }
