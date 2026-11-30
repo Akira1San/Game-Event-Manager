@@ -778,15 +778,23 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       (`InventoryTests.cs`.)
 
 ### Part G — Docs, keywords and the acceptance sweep
-- [ ] `keywords.html` rows for the three words left in D/E (nothing for the dropped rows), plus
-      the `buy` / `sell` and `combine` examples. Part A's `my bag count of <thing>` row and Part
-      B's two inventory rows already ship with their words, since the audit test pins the registry
-      against this file.
-- [ ] `DESIGN.md §9`: bag vs inventory naming (one store, one spelling), click-to-move instead of
-      drag, currency as a variable, and the `equip in slot` decision from Part F.
-- [ ] A `Session Log.md` row per part (date, "Task_FPS.md — Phase 6 Part X", files touched).
-- [ ] Full suite green; `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0 errors;
-      `Flax.Build -target=GameEditorTarget` exit 0.
+- [x] `keywords.html` rows for the three words left in D/E — `buy`, `sell` and `combine`, shipped
+      with their examples in Parts D/E, with nothing for the dropped `when … is traded with`
+      trigger or a credits word — plus Part A's `my bag count of <thing>` row and Parts B/C's four
+      inventory rows. The audit test parses every printed example, so all eight Phase 6 shapes are
+      checked, not merely documented.
+- [x] `DESIGN.md §9`: bag vs inventory naming (one store, two views, one block name each),
+      click-then-click instead of drag, currency as a variable, and the `equip in slot` decision
+      from Part F.
+- [x] A `Session Log.md` row per part — seven rows, each with its date, "Task_FPS.md — Phase 6 Part
+      X" and the files touched.
+- [x] Suite and build: 3375 passed, 3 failed — all three are the pre-existing `RPG_Temp` sheet
+      checks (the enemy `Drop_items` drop, the hero attribute derivation, the Strength watcher's
+      last line), none of them in a Phase 6 file — and
+      `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0 errors.
+      **Owed:** `Flax.Build -target=GameEditorTarget` was not run: `Flax.Build` is not on `PATH`
+      here and the engine toolchain is not in this checkout, so that exit-0 check needs a machine
+      with Flax installed. Nothing was played in the editor either.
 
 ### Done-when (by part)
 - [x] A: `my bag count of Sword` reads the stack and reads 0 for anything not carried. Bare
@@ -799,8 +807,14 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       empty stock change nothing.
 - [x] E: `combine` consumes one of each input and places the output; a missing input refuses.
 - [x] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
-- [ ] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
-      `when … is clicked` — the six new words are the whole vocabulary change.
+- [x] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
+      `when … is clicked` — the phase's whole vocabulary change is the eight shapes below, each with
+      its own registry entry and `keywords.html` row: the value form `my bag count of <thing>`, the
+      two grid actions `add <thing> to my inventory [at <x>,<y>]` / `remove <thing> from my
+      inventory slot <n>`, the click-move pair `hold inventory slot <n>` / `move held item to slot
+      <n>` (named so neither collides with the movement `move`), and `buy` / `sell` / `combine`.
+      `add … to my inventory` is the grid view of the existing `add … to my bag`, not a second
+      store, and the click-move pair replaces a drag rather than the click trigger.
 
 ---
 

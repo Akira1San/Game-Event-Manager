@@ -2269,6 +2269,30 @@ window around a broken runtime.
   either invent per-item effects the data does not carry or become an alias of `remove` whose heal
   is hard-coded where the caller cannot see it.
 
+- **One store, two views: bag and grid (Phase 6 Parts A/B, decided):** the bag is still the store —
+  `my bag has`, `my bag`, `my bag count of`, `equip`, `sell` and the save file all read the flat
+  name→count stacks. The 2-D grid is a *view* of that store: `BagAdd` auto-places into it, a take
+  removes from both, and a load re-derives the cells from the bag (`RebuildInventory`), so the save
+  file keeps recording stacks only. Two block names, one owner each: `BagGrid` is the flat stack
+  list `Bag.events` paints and `InventoryGrid` is the cell block `Inventory.events` paints, so a
+  scene can load both sheets without two painters on one block, and a scene that wants a single
+  window drops `Bag.events`. The ownership is enforced, not just written down: `fill grid … from my
+  bag`, `set slot … of grid …` and `clear grid` on the 2-D block warn once and change nothing,
+  because the next bag change would repaint it anyway.
+- **Moving is click-then-click, not drag (Phase 6 Part C, decided):** the first click on a cell
+  holds it (`hold inventory slot <n>`, read back as `my HeldCell`); the second click on any cell —
+  an empty one included, which is why the 2-D block answers blank cells — moves the item there
+  (`move held item to slot <n>`). A refused move warns once and keeps the hold, so a mistyped click
+  changes nothing, and a move never touches the bag: cells change, counts do not. Drag was
+  rejected because it needs press/release edges, a pointer-drag state and a hover ghost the
+  language does not model, while two clicks are the same number of authored lines.
+- **Currency is a variable, not a word (Phase 6 Part D, decided):** the money pool is `my Credits`,
+  renamed once by the `CurrencyName` global (read without a read-before-set warning), so `add 50 to
+  my Credits`, `my Credits is higher than 100`, `set text of CreditsLabel to my Credits` and the
+  `set`/`add` words a game already knows do the whole job. `buy`/`sell` add only the price order —
+  the line's `for`, else the vendor row, else the item's `<Base>Value` — because a price is data
+  while the pool a sheet spends is ordinary state it can already read and write.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game
