@@ -1,0 +1,12 @@
+# Engine variable names that a shipped sheet reads but keywords.html does not mention.
+#
+# The audit in Tests/Domains/VariableAuditTests.cs collects the runtime's own variable names
+# (its public const strings plus the per-player names Players builds), keeps the ones a shipped
+# .events/.dialog sheet reads, and requires each to appear in keywords.html. A name that is
+# undocumented and used fails the test unless its line is listed here, and a line here that has
+# since been documented fails too, so the list only shrinks.
+#
+# Add a line only when a name really is undocumented and writing its row is a separate job.
+#
+# All engine variables read by shipped sheets are now documented in keywords.html
+# (see the "Globals & built-in data" section).
