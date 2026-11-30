@@ -1,0 +1,33 @@
+# --- Vendor.events (Task_FPS Phase 6 Part D) ---
+#
+# One vendor window: open it by clicking the `Vendor` actor from nearby, one buy and one sell
+# button per row of VendorData.events, and the money label. There is no `when ... is traded with`
+# trigger and no credits word — `buy` / `sell` are the pair, and the pool is `my Credits`.
+#
+# The scene authors `Vendor`, `VendorPanel` (tagged `vendor`, holding `BuySword`, `SellSword`,
+# `BuyCrate`, `SellCrate` buttons) and `CreditsLabel`.
+
+when scene starts
+  hide group vendor
+  set text of CreditsLabel to my Credits
+
+when Vendor is clicked
+  me is near Vendor by 3
+  show group vendor
+  set text of CreditsLabel to my Credits
+
+when BuySword is clicked
+  buy Sword
+  set text of CreditsLabel to my Credits
+
+when SellSword is clicked
+  sell Sword
+  set text of CreditsLabel to my Credits
+
+when BuyCrate is clicked
+  buy Crate
+  set text of CreditsLabel to my Credits
+
+when SellCrate is clicked
+  sell Crate
+  set text of CreditsLabel to my Credits

@@ -305,6 +305,7 @@ namespace Game
             // tick and a data edit takes effect on the next reload.
             SpellData.LoadData(ProgramNamed(SpellData.FileName)?.File);
             ItemData.LoadData(ProgramNamed(ItemData.FileName)?.File);
+            VendorData.LoadData(ProgramNamed(VendorData.FileName)?.File);
             AffixData.LoadData(ProgramNamed(AffixData.FileName)?.File);
             // Skill tree definitions (Task 54 Part A), so `spend skill point on "..."` can read
             // each skill's cost, level cap and prerequisites on the first tick and a data edit
@@ -456,6 +457,7 @@ namespace Game
             WeaponData.LoadData(ProgramNamed("WeaponData")?.File);
             SpellData.LoadData(ProgramNamed(SpellData.FileName)?.File);
             ItemData.LoadData(ProgramNamed(ItemData.FileName)?.File);
+            VendorData.LoadData(ProgramNamed(VendorData.FileName)?.File);
             AffixData.LoadData(ProgramNamed(AffixData.FileName)?.File);
             SkillData.LoadData(ProgramNamed(SkillData.FileName)?.File);
             Loot.LoadData(ProgramNamed(Loot.FileName)?.File);

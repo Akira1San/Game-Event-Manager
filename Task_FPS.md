@@ -707,20 +707,31 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 > a blank cell answer a click, so "this block belongs to the inventory" is one fact in one place.
 
 ### Part D — Credits and vendors (one word pair, one data file)
-- [ ] `ItemData.events` gains `<Base>Value` (the default price); `VendorData.events` is rows of
-      `Buy` / `Sell` / optional `Stock` through the shared `DataTable`, so a price is data, not a
-      number in a sheet.
-- [ ] `buy <thing> [for <n> credits]` / `sell <thing> [for <n> credits]`: the pool is `my Credits`
-      (a `CurrencyName` global defaulting to `Credits` if a project renames it), `buy` refuses when
-      the pool is short and places the item with Part B's auto-place, `sell` removes one carried
-      item and pays its `Sell` (or the named number). A vendor stock of 0 refuses the buy.
-- [ ] `Source/Game/GameFiles/Vendor.events` — open on `when Vendor is clicked` + `me is near
-      Vendor by 3` (or `talk to "Vendor"`), `show group vendor`, one buy and one sell button per
-      row, `bind CreditsLabel to my Credits`.
-- [ ] Tests: buy deducts exactly and adds the item, short credits refuses with no change, sell pays
-      and removes one, a data price is used when `for` is absent, an explicit `for` overrides it, an
-      empty stock refuses.
-- [ ] Explicitly **no** `when … is traded with` trigger and **no** credits word: both already have
+- [x] `ItemData.events` gains `<Base>Value` (the default price, clamped at 0); `VendorData.events`
+      is rows of `Buy` / `Sell` / optional `Stock` through the shared `DataTable`
+      (`Runtime/VendorData.cs`, loaded beside `ItemData` on load and on hot reload), so a price is
+      data, not a number in a sheet. A row that writes no `Stock` is unlimited; `Stock 0` is an
+      empty shelf. Shipped rows price Sword and Crate, with the crate at `Stock 1` so an empty
+      shelf is visible in the example. What is left of a shelf is remembered per runtime and keyed
+      to `VendorData.Version`, so a hot reload of the data file restocks the vendor instead of
+      leaving it sold out.
+- [x] `buy <thing> [for <n> credits]` / `sell <thing> [for <n> credits]`: the pool is `my Credits`
+      (a `CurrencyName` global defaulting to `Credits` if a project renames it, read without a
+      read-before-set warning), the price is the line's `for`, else the row's `Buy` / `Sell`, else
+      the base's `Value`. `buy` refuses when the pool is short, when the shelf is empty, or when
+      the grid has no room — nothing is paid — and places the item with Part B's auto-place;
+      `sell` takes one carried item (bag stack and grid cell) and pays. `for` accepts `for 120` and
+      `for 120 credits`; a price is a literal, because a world-dependent price belongs in data.
+- [x] `Source/Game/GameFiles/Vendor.events` — open on `when Vendor is clicked` +
+      `me is near Vendor by 3`, `show group vendor`, one buy and one sell button per row, and
+      `set text of CreditsLabel to my Credits` after each trade (a `bind` would work too, but the
+      label reads a computed pool, so the explicit write is the honest one).
+- [x] Tests: the four parse shapes plus three friendly errors, buy deducts exactly and adds the
+      item, short credits refuses with no change, sell pays and removes one (cells included), a
+      data price is used when `for` is absent, an explicit `for` overrides it, `Stock 1` sells one
+      and then refuses, an item with no price anywhere names that instead of paying nothing.
+      (`InventoryTests.cs`, 12 checks, plus `Vendor.events` parses as written.)
+- [x] Explicitly **no** `when … is traded with` trigger and **no** credits word: both already have
       a shipped spelling (`when … is clicked` / `talk to`, and `add` / `set` on a variable).
 
 ### Part E — Crafting (one word, one recipe table)

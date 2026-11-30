@@ -560,6 +560,13 @@ namespace Game
                 line.Statement = ParseMoveHeldItem(line);
                 return;
             }
+            // `buy <thing> [for <n> credits]` / `sell …` — the vendor pair (Task_FPS Phase 6 Part
+            // D). Checked before the action-word table so the verb is never read as a thing.
+            if (first.Text == "buy" || first.Text == "sell")
+            {
+                line.Statement = ParseTrade(line, first.Text == "buy");
+                return;
+            }
             // `fill grid <thing> from my bag` — the same one fill word for a grid (Task 34 Part B).
             if (first.Text == "fill" && line.Words.Count >= 2 &&
                 line.Words[1].Type == TokenType.Word && line.Words[1].Text == "grid")
@@ -1827,6 +1834,48 @@ namespace Game
                     "inventory slots are numbered from 1 — `move held item to slot 9`", line.Line);
             CheckEndOfLine(words, 6, line.Line, shape);
             return new MoveHeldItemNode { Line = line.Line, Slot = slot };
+        }
+
+        /// <summary>
+        /// <c>buy Sword</c> / <c>buy Sword for 120 credits</c> / <c>sell Sword</c> (Task_FPS Phase
+        /// 6 Part D). The item must be one word, and `for` may be followed by the number alone or
+        /// by `credits`, so both reads of the same line work. The price is a literal, not a
+        /// variable: a price that changes with the world belongs in `VendorData.events`.
+        /// </summary>
+        private StatementNode ParseTrade(BodyLineNode line, bool buying)
+        {
+            var words = line.Words;
+            string verb = buying ? "buy" : "sell";
+            string shape = verb + " Sword for 120 credits";
+            if (words.Count < 2 || words[1].Type != TokenType.Word)
+                throw new ParseException($"`{verb}` needs the item — `{shape}`", line.Line);
+            string thing = words[1].Text;
+            int index = 2;
+            bool hasPrice = false;
+            double price = 0;
+            if (index < words.Count)
+            {
+                if (words[index].Type != TokenType.Word || words[index].Text != "for")
+                    throw new ParseException($"`{verb}` looks like this: `{shape}`", line.Line);
+                index++;
+                if (index >= words.Count || words[index].Type != TokenType.Number)
+                    throw new ParseException($"`for` takes a price — `{shape}`", line.Line);
+                price = words[index].Number;
+                if (price < 0)
+                    throw new ParseException($"a price is zero or more — `{shape}`", line.Line);
+                index++;
+                if (index < words.Count)
+                {
+                    if (words[index].Type != TokenType.Word || words[index].Text != "credits")
+                        throw new ParseException($"`for` takes a price in credits — `{shape}`", line.Line);
+                    index++;
+                }
+                hasPrice = true;
+            }
+            CheckEndOfLine(words, index, line.Line, shape);
+            if (buying)
+                return new BuyNode { Line = line.Line, Thing = thing, HasPrice = hasPrice, Price = price };
+            return new SellNode { Line = line.Line, Thing = thing, HasPrice = hasPrice, Price = price };
         }
 
         private StatementNode ParseFillList(BodyLineNode line)

@@ -2522,5 +2522,131 @@ when game starts
         "`Inventory.events` parses: the open key, both crates and a pair of triggers for each cell");
     Check(cellPaints == 4,
         "each bag add and each successful move repaints the grid once, a refusal never does");
+
+    // ---------------------------------------------------------------- Task_FPS Phase 6 Part D
+    // Prices are data: a vendor row says what it charges and pays, the line can override it, and
+    // the base's `Value` is the fallback.
+    VendorData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/VendorData.events")));
+    ItemData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/ItemData.events")));
+
+    var tradeSpec = parser.Parse("when me appears\n  buy Sword\n  buy Sword for 120 credits\n" +
+        "  buy Sword for 7\n  sell Sword\n  sell Sword for 55 credits\n");
+    Check(tradeSpec.Events[0].Body[0].Statement is BuyNode plainBuy && plainBuy.Thing == "Sword" &&
+          !plainBuy.HasPrice,
+        "`buy Sword` parses to a BuyNode with no price of its own");
+    Check(tradeSpec.Events[0].Body[1].Statement is BuyNode pricedBuy && pricedBuy.HasPrice &&
+          pricedBuy.Price == 120,
+        "`buy Sword for 120 credits` keeps its price");
+    Check(tradeSpec.Events[0].Body[2].Statement is BuyNode barePrice && barePrice.Price == 7,
+        "...and `credits` may be left out");
+    Check(tradeSpec.Events[0].Body[4].Statement is SellNode pricedSell && pricedSell.HasPrice &&
+          pricedSell.Price == 55,
+        "`sell Sword for 55 credits` parses to a SellNode with its price");
+    ExpectParseError("when me appears\n  buy for 10 credits\n", "buy Sword for 120 credits",
+        "`buy` without an item names the shape");
+    ExpectParseError("when me appears\n  buy Sword for\n", "takes a price",
+        "`for` without a number says what it needs");
+    ExpectParseError("when me appears\n  sell Sword for 5 gold\n", "takes a price in credits",
+        "a price in something other than credits names the word");
+
+    // Runtime: the pool is `my Credits`, a refusal costs nothing, and a row's price wins unless
+    // the line names one.
+    var tradeEngine = FreshEngine(new FakeWorld());
+    var tradePlayer = new FakeActor("Player");
+    var tradeWarnings = new List<string>();
+    tradeEngine.OnRuntimeWarning = message => tradeWarnings.Add(message);
+    tradeEngine.AddSheet(tradePlayer, parser.Parse(@"
+when game starts
+  set my Credits to 100
+when Q is pressed
+  buy Sword
+when W is pressed
+  buy Sword for 40 credits
+when E is pressed
+  sell Sword
+when R is pressed
+  buy Crate
+when Y is pressed
+  buy Crate for 10
+when I is pressed
+  buy Crate for 10
+when Z is pressed
+  buy Crate for 10
+when U is pressed
+  sell Potion
+when T is pressed
+  sell Crate"));
+    tradeEngine.SessionStarted();
+    tradeEngine.Tick(0);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 100 && !tradeEngine.BagHas(tradePlayer, "Sword"),
+        "a player starts with the credits the sheet wrote and an empty bag");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Q" });
+    tradeEngine.Tick(1);
+    Check(tradeWarnings.Count == 1 && tradeWarnings[0].Contains("costs 120") &&
+          tradeWarnings[0].Contains("I have 100") &&
+          tradeEngine.MoneyOf(tradePlayer) == 100 && !tradeEngine.BagHas(tradePlayer, "Sword"),
+        "`buy Sword` with 100 of 120 credits warns once and buys nothing");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "W" });
+    tradeEngine.Tick(2);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 60 && tradeEngine.BagHas(tradePlayer, "Sword") &&
+          tradeEngine.InventoryFor(tradePlayer).CountOf("Sword") == 1 &&
+          tradeEngine.InventoryFor(tradePlayer).ItemAt(0, 1) != null,
+        "`buy Sword for 40 credits` pays exactly its own price and places the 1x2 sword");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "E" });
+    tradeEngine.Tick(3);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 115 && !tradeEngine.BagHas(tradePlayer, "Sword") &&
+          tradeEngine.InventoryFor(tradePlayer).CountOf("Sword") == 0,
+        "`sell Sword` pays the row's 55 and takes the item and its cells");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "R" });
+    tradeEngine.Tick(4);
+    Check(tradeWarnings.Count == 2 && tradeWarnings[1].Contains("costs 150") &&
+          tradeEngine.MoneyOf(tradePlayer) == 115,
+        "the crate's data price is used when the line names none, and too little money refuses");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Y" });
+    tradeEngine.Tick(5);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 105 && tradeEngine.BagHas(tradePlayer, "Crate") &&
+          tradeEngine.InventoryFor(tradePlayer).ItemAt(1, 0) != null &&
+          tradeEngine.InventoryFor(tradePlayer).ItemAt(1, 0).Width == 2,
+        "`buy Crate for 10` overrides the data price and the 2x2 crate covers four cells");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "Z" });
+    tradeEngine.Tick(6);
+    Check(tradeWarnings.Count == 3 && tradeWarnings[2].Contains("none left") &&
+          tradeEngine.MoneyOf(tradePlayer) == 105,
+        "`CrateStock 1` sells one and then refuses with `none left`");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "U" });
+    tradeEngine.Tick(7);
+    Check(tradeWarnings.Count == 4 && tradeWarnings[3].Contains("has no price"),
+        "`sell Potion` names the missing price instead of paying nothing");
+
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "T" });
+    tradeEngine.Tick(8);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 175 && !tradeEngine.BagHas(tradePlayer, "Crate") &&
+          tradeEngine.InventoryFor(tradePlayer).CountOf("Crate") == 0,
+        "`sell Crate` pays the row's 70 and frees its four cells");
+
+    // A hot reload of VendorData.events restocks the shelf instead of leaving it sold out.
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "I" });
+    tradeEngine.Tick(9);
+    Check(tradeWarnings.Count == 5 && tradeEngine.VendorStock("Crate") == 0 &&
+          tradeEngine.MoneyOf(tradePlayer) == 175,
+        "the sold-out shelf refuses a second crate before the reload");
+    VendorData.LoadData(parser.Parse(File.ReadAllText("Source/Game/GameFiles/VendorData.events")));
+    Check(tradeEngine.VendorStock("Crate") == 1,
+        "reloading VendorData.events puts the shelf back to the file's `Stock`");
+    tradeEngine.RaisePushAll(new PushSignal { Kind = TriggerKind.KeyPressed, Name = "I" });
+    tradeEngine.Tick(10);
+    Check(tradeEngine.MoneyOf(tradePlayer) == 165 && tradeEngine.BagHas(tradePlayer, "Crate"),
+        "...and the next buy succeeds, so a hot reload restocks rather than replaying the refusal");
+
+    // The shipped vendor content parses as written.
+    Check(parser.Parse(File.ReadAllText("Source/Game/GameFiles/Vendor.events")).Events.Count == 6,
+        "`Vendor.events` parses: the window, the click and one buy/sell pair per row");
     }
 }

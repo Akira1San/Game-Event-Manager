@@ -123,6 +123,23 @@ namespace Game
         public int Slot = 1;
     }
 
+    /// <summary><c>buy Sword</c> / <c>buy Sword for 120 credits</c> (Task_FPS Phase 6 Part D).</summary>
+    public class BuyNode : StatementNode
+    {
+        public string Thing = "";
+        /// <summary>True when the line names its own price, so the data price is not used.</summary>
+        public bool HasPrice;
+        public double Price;
+    }
+
+    /// <summary><c>sell Sword</c> / <c>sell Sword for 55 credits</c>.</summary>
+    public class SellNode : StatementNode
+    {
+        public string Thing = "";
+        public bool HasPrice;
+        public double Price;
+    }
+
     /// <summary><c>hold inventory slot 3</c>: the cell a click-then-click move starts from
     /// (Task_FPS Phase 6 Part C). Read back as <c>my HeldCell</c>.</summary>
     public class HoldInventoryNode : StatementNode

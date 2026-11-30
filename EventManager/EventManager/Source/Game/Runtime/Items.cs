@@ -58,6 +58,12 @@ namespace Game
         /// stacking) when left out. A sword or a ring wants 1; a potion wants 20.
         /// </summary>
         public int MaxStack = 1;
+        /// <summary>
+        /// What the base is worth — <c>&lt;Base&gt;Value</c> (Task_FPS Phase 6 Part D): the price a
+        /// vendor charges and pays when its `VendorData` row names neither, so a price can live in
+        /// item data instead of in every sheet that sells the item.
+        /// </summary>
+        public double Value;
     }
 
     /// <summary>
@@ -125,7 +131,7 @@ namespace Game
 
         public static readonly string[] FieldNames =
         {
-            "Slot", "Damage", "Armor", "ItemLevel", "Width", "Height", "MaxStack",
+            "Slot", "Damage", "Armor", "ItemLevel", "Value", "Width", "Height", "MaxStack",
         };
 
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);
@@ -196,6 +202,8 @@ namespace Game
                 case "Width": item.Width = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
                 case "Height": item.Height = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
                 case "MaxStack": item.MaxStack = Math.Max(1, (int)Math.Round(value.AsNumber())); break;
+                // A negative price would pay the buyer, so it clamps at zero like the grid fields.
+                case "Value": item.Value = Math.Max(0, value.AsNumber()); break;
             }
         }
     }
