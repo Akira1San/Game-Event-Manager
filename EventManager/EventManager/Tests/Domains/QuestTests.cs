@@ -228,6 +228,16 @@ foreach (var ev in questSheet.Events)
             questObjectiveLines++;
 Check(questObjectiveLines == 5,
     "Quests.events stages two objectives, completes two and fails one");
+Check(!File.ReadAllText(questSheetPath).Contains(" is pressed", StringComparison.Ordinal),
+    "Quests.events owns no keys, so a stray keypress in any scene cannot move the mission");
+var questTestSheetPath = "Source/Game/GameFiles/QuestsTest.events";
+Check(File.Exists(questTestSheetPath), "QuestsTest.events ships the FPS_Temp try-it keys");
+int questTestKeys = 0;
+foreach (var ev in parser.Parse(File.ReadAllText(questTestSheetPath)).Events)
+    if (TriggerClassifier.Classify(ev).Kind == TriggerKind.KeyPressed)
+        questTestKeys++;
+Check(questTestKeys == 3,
+    "QuestsTest.events has the three key edges and lives outside the mission sheet");
 var questSheetActions = new List<string>();
 foreach (var ev in questSheet.Events)
     foreach (var line in ev.Body)

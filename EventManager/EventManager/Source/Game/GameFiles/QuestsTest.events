@@ -1,0 +1,23 @@
+# ---------------- QuestsTest.events (test-only keys for FPS_Temp.scene) ----------------
+# Three keys that exercise the quest edges in a scene with no door, no key and no alarm panel
+# yet. This sheet is NOT the mission: the mission lives in Quests.events on the global sheet.
+# A stray keypress here can only move a mission that is already staged, and only in the scene
+# that carries this EventSheet component (FPS_Temp.scene → actor `QuestsTest`).
+#
+# The two outcomes are terminal, so each path needs its own play:
+#   Y  complete "reach_lab"                     (a completion edge, quiet until a sheet reacts)
+#   U  complete "find_key"                      (the last pending one → "Mission complete!")
+#   J  fail "find_key" + MissionState failed     ("Mission failed", then the scene restarts)
+#
+# Delete this actor from the scene once FPS_Temp has real doors, a key and an alarm panel that
+# `send message` to the mission sheet instead (see the hooks in Quests.events).
+
+when Y is pressed
+  complete objective "reach_lab"
+
+when U is pressed
+  complete objective "find_key"
+
+when J is pressed
+  fail objective "find_key"
+  set MissionState to "failed"

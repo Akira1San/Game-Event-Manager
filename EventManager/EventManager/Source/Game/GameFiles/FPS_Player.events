@@ -1,8 +1,10 @@
 # FPS_Player.events — the first-person player's feel and setup (Task_FPS Phases 1–3 + augs).
 #
 # The keys themselves are not here: `include "FPS_Controls"` pulls in the shared controller
-# (W/A/S/D, Shift sprint, Ctrl crouch, Space jump, Escape cursor lock), and
-# `include "Player_Augs"` pulls in the augmentation sheet (Praxis, cloak, speed and jump augs).
+# (W/A/S/D, Shift sprint, Ctrl crouch, Space jump, Escape cursor lock),
+# `include "Player_Augs"` pulls in the augmentation sheet (Praxis, cloak, speed and jump augs),
+# and `include "Progression"` pulls in XP, levels and the Praxis award (Task_FPS Phase 7). That
+# one is on the player, not the global sheet, because `my XP` and `my Level` are the player's.
 # This file only holds what is specific to this player — the speed numbers, the stamina bar and
 # the capture on start — so a second first-person character is a copy of these few lines plus the
 # two includes.
@@ -29,3 +31,4 @@ when game starts
 
 include "FPS_Controls"
 include "Player_Augs"
+include "Progression"

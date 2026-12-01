@@ -231,6 +231,15 @@
 			"Height": 50.0,
 			"StepOffset": 30.0,
 			"SlopeLimit": 45.0
+		},
+		{
+			"ID": "5e1f0000000000000000000000000701",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "QuestsTest",
+			"V": {
+	"EventFile": "QuestsTest"
+}
 		}
 	]
 }

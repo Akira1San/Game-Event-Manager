@@ -2,6 +2,10 @@
 # Global state machine: menu -> playing -> paused -> gameover -> restart.
 # Driven entirely by set state / when state is / state gates.
 
+# Missions and objectives (Task_FPS Phase 7). This is the global sheet, so the quest sheet runs
+# once for the whole run and every scene shares the same mission and tracker.
+include "Quests"
+
 when game starts
   #camera free
   set Score to 0

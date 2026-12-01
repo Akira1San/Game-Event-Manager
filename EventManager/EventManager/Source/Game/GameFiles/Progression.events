@@ -39,6 +39,11 @@ when me appears
 when Kills Total changes
   add 25 to my XP
 
+# ---- the objective award from the header, shipped so a mission pays without a kill: the
+#      objective itself is global state, so this fires on the player's sheet too ----
+when objective "find_key" is completed
+  add 50 to my XP
+
 # ---- the level-up: one block, carries the remainder, one Praxis point per level ----
 # `my XP is higher than my MaxXP` is the only comparison needed: the curve is authored, so the
 # threshold is a variable the next level raises. A level is worth 100 XP per level reached, so

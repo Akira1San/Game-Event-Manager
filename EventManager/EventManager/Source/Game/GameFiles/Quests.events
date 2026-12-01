@@ -15,8 +15,16 @@
 #   * `MissionState` is not a runtime variable: it is a plain global this sheet writes, so a game
 #     can use different states, or none.
 #
+# WHERE IT RUNS
+#   Included from Game.events (the global sheet), so one run has one mission in every scene. A
+#   second game can instead give the global actor an EventSheet whose Event File is `Quests`.
+#   This sheet owns no keys: a scene that wants to try the edges wires its own test sheet
+#   (`QuestsTest.events` on FPS_Temp.scene), so a stray keypress in any scene can never move a
+#   mission's objectives.
+#
 # SCENE SETUP (editor)
-#   1. This sheet on the global `Game` actor (Event File = Quests).
+#   1. Nothing, if Game.events includes it. Otherwise an EventSheet with Event File = Quests on
+#      the global `Game` actor.
 #   2. The tracker: an actor named `ObjectiveList` whose UIControl children are `ObjectiveListRow1`,
 #      `ObjectiveListRow2`, … (Task 34's list paint). Author as many rows as the mission can have
 #      objectives at once; a blank row hides.
