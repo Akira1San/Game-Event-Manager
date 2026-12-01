@@ -654,6 +654,9 @@ namespace Game
             ScriptedJumps.Remove(subject);
             JumpsSpent.Remove(subject); // a respawn hands the actor its whole `my Jumps` back
             Climbs.Remove(subject);
+            // A held crate is a force on the body this call is about to stop and move, and a crate
+            // being warped out from under its holder must be dropped, not dragged along.
+            ForgetGrab(subject);
             // A crouch sink is a Position offset, and this call is about to write the position:
             // keeping the offset would leave the body half a capsule into the floor, and a later
             // `stand` would add it back somewhere else.

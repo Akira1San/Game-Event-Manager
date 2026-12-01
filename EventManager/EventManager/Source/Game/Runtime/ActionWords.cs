@@ -17,6 +17,11 @@ namespace Game
         Climb,
         /// <summary><c>stop climbing</c> — let go of the ladder.</summary>
         StopClimbing,
+        /// <summary><c>grab &lt;thing&gt;</c> — hold a dynamic body in front of the acting actor
+        /// (Task_FPS Phase 9 Part C).</summary>
+        Grab,
+        /// <summary><c>stop grabbing</c> — let go of the held body.</summary>
+        StopGrab,
         /// <summary><c>crouch</c> — shorten the body and half the pace (Task_FPS Phase 2).</summary>
         Crouch,
         /// <summary><c>stand</c> — back to full height and pace.</summary>
@@ -505,6 +510,8 @@ namespace Game
                         return Finish(spec, ActionVerb.StopMoving, words, 2);
                     if (words.Count >= 2 && words[1].Text == "climbing")
                         return Finish(spec, ActionVerb.StopClimbing, words, 2);
+                    if (words.Count >= 2 && words[1].Text == "grabbing")
+                        return Finish(spec, ActionVerb.StopGrab, words, 2);
                     if (words.Count >= 2 && words[1].Text == "sound")
                         return Finish(spec, ActionVerb.StopSound, words, 2);
                     if (words.Count >= 2 && words[1].Text == "music")
@@ -526,7 +533,7 @@ namespace Game
                     }
                     if (words.Count >= 2 && words[1].Text == "particle")
                         return Unknown(spec, words, "\u201Cstop particle\u201D needs a name in quotes, like \u201Cstop particle \"smoke\"\u201D", warn);
-                    return Unknown(spec, words, "yes, a \u201Cstop\u201D line — I only know \u201Cstop sound\u201D, \u201Cstop music\u201D, \u201Cstop anim\u201D, \u201Cstop moving\u201D, \u201Cstop climbing\u201D, \u201Cstop particle\u201D, and \u201Cstop this event\u201D", warn);
+                    return Unknown(spec, words, "yes, a \u201Cstop\u201D line — I only know \u201Cstop sound\u201D, \u201Cstop music\u201D, \u201Cstop anim\u201D, \u201Cstop moving\u201D, \u201Cstop climbing\u201D, \u201Cstop grabbing\u201D, \u201Cstop particle\u201D, and \u201Cstop this event\u201D", warn);
 
                 case "wander":
                 {
@@ -1276,6 +1283,19 @@ namespace Game
                     }
                     return Unknown(spec, words, "\u201Cclimb\u201D looks like this: \u201Cclimb Ladder\u201D or \u201Cclimb down Ladder speed 120\u201D", warn);
                 }
+
+                case "grab":
+                    // `grab Crate` — Task_FPS Phase 9 Part C: a dynamic body is held in front of
+                    // the acting actor until `stop grabbing`, until it is torn further than
+                    // `my GrabBreak` away, or until the holder is teleported. No strength or
+                    // distance on the line: those are globals, because a held crate is one tune
+                    // for the whole game, not a number a sheet retypes.
+                    if (words.Count >= 2 && IsThing(words[1]))
+                    {
+                        spec.Thing = words[1].Text;
+                        return Finish(spec, ActionVerb.Grab, words, 2);
+                    }
+                    return Unknown(spec, words, "\u201Cgrab\u201D looks like this: \u201Cgrab Crate\u201D, and \u201Cstop grabbing\u201D lets go", warn);
 
                 case "jump":
                 {

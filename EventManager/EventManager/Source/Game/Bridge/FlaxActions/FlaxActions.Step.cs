@@ -12,6 +12,10 @@ namespace Game
             MovedThisTick.Clear();
             StepAltitude();
             StepSprint(deltaTime);
+            // Held bodies: one spring per grab, applied as a force so the physics engine still
+            // resolves the collisions. Gated on the dictionary, so a scene that never grabs pays
+            // nothing (Task_FPS Phase 9 Part C).
+            StepGrabs();
             StepAugs(deltaTime);
             StepAudio(deltaTime);
             for (int i = ActiveSounds.Count - 1; i >= 0; i--)

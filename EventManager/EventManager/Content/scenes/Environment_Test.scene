@@ -643,6 +643,126 @@
 				"Visible": true,
 				"AutoFocus": false
 			}
+		},
+		{
+			"ID": "5e1f000000000000000000000c0001",
+			"TypeName": "FlaxEngine.RigidBody",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "Crate",
+			"Transform": {
+				"Translation": {
+					"X": 60.0,
+					"Y": 55.0,
+					"Z": 90.0
+				}
+			},
+			"StaticFlags": 0,
+			"Mass": 20.0
+		},
+		{
+			"ID": "5e1f000000000000000000000c0002",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "5e1f000000000000000000000c0001",
+			"Name": "Model",
+			"Transform": {
+				"Scale": {
+					"X": 0.6,
+					"Y": 0.6,
+					"Z": 0.6
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493"
+		},
+		{
+			"ID": "5e1f000000000000000000000c0003",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "5e1f000000000000000000000c0001",
+			"Name": "Box",
+			"Size": {
+				"X": 60.0,
+				"Y": 60.0,
+				"Z": 60.0
+			}
+		},
+		{
+			"ID": "5e1f000000000000000000000c0011",
+			"TypeName": "FlaxEngine.RigidBody",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "Crate2",
+			"Transform": {
+				"Translation": {
+					"X": 60.0,
+					"Y": 115.0,
+					"Z": 90.0
+				}
+			},
+			"StaticFlags": 0,
+			"Mass": 20.0
+		},
+		{
+			"ID": "5e1f000000000000000000000c0012",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "5e1f000000000000000000000c0011",
+			"Name": "Model",
+			"Transform": {
+				"Scale": {
+					"X": 0.6,
+					"Y": 0.6,
+					"Z": 0.6
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493"
+		},
+		{
+			"ID": "5e1f000000000000000000000c0013",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "5e1f000000000000000000000c0011",
+			"Name": "Box",
+			"Size": {
+				"X": 60.0,
+				"Y": 60.0,
+				"Z": 60.0
+			}
+		},
+		{
+			"ID": "5e1f000000000000000000000c0021",
+			"TypeName": "FlaxEngine.RigidBody",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "Crate3",
+			"Transform": {
+				"Translation": {
+					"X": -60.0,
+					"Y": 55.0,
+					"Z": 120.0
+				}
+			},
+			"StaticFlags": 0,
+			"Mass": 20.0
+		},
+		{
+			"ID": "5e1f000000000000000000000c0022",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "5e1f000000000000000000000c0021",
+			"Name": "Model",
+			"Transform": {
+				"Scale": {
+					"X": 0.6,
+					"Y": 0.6,
+					"Z": 0.6
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493"
+		},
+		{
+			"ID": "5e1f000000000000000000000c0023",
+			"TypeName": "FlaxEngine.BoxCollider",
+			"ParentID": "5e1f000000000000000000000c0021",
+			"Name": "Box",
+			"Size": {
+				"X": 60.0,
+				"Y": 60.0,
+				"Z": 60.0
+			}
 		}
 	]
 }

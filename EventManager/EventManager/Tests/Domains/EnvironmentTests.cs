@@ -58,6 +58,8 @@ var environmentSheet = parser.Parse(environmentText);
 int environmentKeyEdges = 0;
 int environmentFEdges = 0;
 int environmentREdges = 0;
+int environmentGEdges = 0;
+int environmentVEdges = 0;
 int environmentClimbs = 0;
 int environmentStops = 0;
 int environmentWarps = 0;
@@ -71,6 +73,10 @@ foreach (var ev in environmentSheet.Events)
             environmentFEdges++;
         else if (string.Equals(trigger.Key, "R", StringComparison.OrdinalIgnoreCase))
             environmentREdges++;
+        else if (string.Equals(trigger.Key, "G", StringComparison.OrdinalIgnoreCase))
+            environmentGEdges++;
+        else if (string.Equals(trigger.Key, "V", StringComparison.OrdinalIgnoreCase))
+            environmentVEdges++;
     }
     foreach (var line in ev.Body)
     {
@@ -85,8 +91,9 @@ foreach (var ev in environmentSheet.Events)
             environmentWarps++;
     }
 }
-Check(environmentKeyEdges == 7 && environmentFEdges == 6 && environmentREdges == 1,
-    "Environment.events binds six F edges (climb, landing exit, let go, warp, keypad, note) and R for closing the note");
+Check(environmentKeyEdges == 9 && environmentFEdges == 6 && environmentREdges == 1 &&
+      environmentGEdges == 1 && environmentVEdges == 1,
+    "Environment.events binds six F edges (climb, landing exit, let go, warp, keypad, note), R for the note, G for the grab and V for the shove");
 Check(environmentClimbs == 1 && environmentStops == 2 && environmentWarps == 1,
     "the ladder uses the shipped climb/stop words and the warp duct is a plain teleport");
 Check(environmentText.Contains("me is above Ledge2 by 2", StringComparison.Ordinal) &&
@@ -305,5 +312,110 @@ Check(noteOpen != null && HasVerb(noteOpen, ActionVerb.ShowGroup, "note") && Add
 Check(noteClose != null && HasVerb(noteClose, ActionVerb.HideGroup, "note") &&
       SetsVariable(noteClose, "NoteOpen", 0),
     "R closes the note and clears NoteOpen, so the next F opens it again");
+
+// ------------------------------------------------------------------
+// Part C: the grab spring, its two words, and the crate content
+// ------------------------------------------------------------------
+// The spring, one axis at a time: pull toward the hold point, damp the body's own speed, clamp.
+Check(Near(GrabSpring.Acceleration(0, 0, 10, 100, 20), 1000),
+    "a body 10 cm short of its hold point is pulled toward it at strength x error");
+Check(Near(GrabSpring.Acceleration(0, 0, -10, 100, 20), -1000),
+    "and the same pull points back when the body is past the point");
+Check(Near(GrabSpring.Acceleration(0, 0, 100, 100, 0), GrabSpring.MaxAccel) &&
+      Near(GrabSpring.Acceleration(0, 0, -100, 100, 0), -GrabSpring.MaxAccel),
+    "a body a metre away is clamped to MaxAccel both ways, so a torn hold is a yank and not a launch");
+Check(Near(GrabSpring.Acceleration(0, 5, 0, 100, 20), -100),
+    "damping subtracts the body's own velocity, so a held crate settles instead of orbiting the point");
+Check(Near(GrabSpring.Acceleration(0, 0, 10, 0, 20), 0),
+    "no strength is no spring — a mistyped tune cannot push a body away from the holder");
+Check(Near(GrabSpring.GravityCompensation(-981), 981) &&
+      Near(GrabSpring.GravityCompensation(0), 0) &&
+      Near(GrabSpring.GravityCompensation(981), 0),
+    "gravity compensation is the upward lift that cancels gravity, and nothing when gravity already points up");
+Check(!GrabSpring.IsBroken(199, 0, 0, 200) && GrabSpring.IsBroken(201, 0, 0, 200),
+    "the hold survives inside `my GrabBreak` and ends past it");
+Check(!GrabSpring.IsBroken(0, 0, 0, 0) && GrabSpring.IsBroken(1, 0, 0, 0),
+    "a break of 0 ends any real gap but never breaks a body sitting exactly on the point");
+Check(Near(GrabSpring.Distance(3, 4, 0), 5),
+    "the break measures the real distance from the hold point, not one axis");
+Check(Near(GrabSpring.PositiveOr(0, 120), 120) && Near(GrabSpring.PositiveOr(-5, 120), 120) &&
+      Near(GrabSpring.PositiveOr(80, 120), 80),
+    "a distance of 0 or less is a typo and reads the default, while an authored one wins");
+Check(GrabSpring.Variable == "Grabbed",
+    "the read-back is `my Grabbed`, so a gate is `my Grabbed is not \"\"` with no condition word");
+
+// The two word shapes, and that the `stop` family did not gain a collision.
+ActionSpec SpecOf(string line, Action<string> warn = null)
+{
+    var program = parser.Parse("when game starts\n  " + line + "\n");
+    foreach (var bodyLine in program.Events[0].Body)
+        if (bodyLine.Statement is RawActionNode raw)
+            return ActionWords.Parse(raw.Words, warn ?? (_ => { }));
+    return null;
+}
+var grabSpec = SpecOf("grab Crate");
+Check(grabSpec != null && grabSpec.Verb == ActionVerb.Grab && grabSpec.Thing == "Crate",
+    "`grab Crate` parses to the grab verb on the named thing");
+var stopGrabSpec = SpecOf("stop grabbing");
+Check(stopGrabSpec != null && stopGrabSpec.Verb == ActionVerb.StopGrab,
+    "`stop grabbing` parses to the release verb");
+Check(SpecOf("stop climbing")?.Verb == ActionVerb.StopClimbing,
+    "`stop climbing` is still the ladder's release, so `grab` did not shadow the stop family");
+string grabHint = null;
+var bareGrab = SpecOf("grab", message => grabHint = message);
+Check(bareGrab != null && bareGrab.Verb == ActionVerb.Unknown && grabHint != null &&
+      grabHint.Contains("grab Crate", StringComparison.Ordinal),
+    "a bare `grab` is refused with the shape, so a missing thing reads as a typo and not a held nothing");
+
+// Both rows ship, and the example the registry prints parses back to the verb it documents.
+bool grabRow = false;
+bool stopGrabRow = false;
+foreach (var entry in WordRegistry.All)
+{
+    if (string.Equals(entry.Word, "grab", StringComparison.Ordinal))
+        grabRow = SpecOf(entry.Example)?.Verb == ActionVerb.Grab;
+    if (string.Equals(entry.Word, "stop grabbing", StringComparison.Ordinal))
+        stopGrabRow = SpecOf(entry.Example)?.Verb == ActionVerb.StopGrab;
+}
+Check(grabRow && stopGrabRow,
+    "WordRegistry carries one row per grab word and each example parses to that verb");
+string keywordPagePath = Path.Combine("..", "..", "keywords.html");
+Check(File.Exists(keywordPagePath) &&
+      File.ReadAllText(keywordPagePath).Contains("stop grabbing", StringComparison.Ordinal) &&
+      File.ReadAllText(keywordPagePath).Contains("my Grabbed", StringComparison.Ordinal),
+    "keywords.html documents the pair and the `my Grabbed` read-back the variable audit looks for");
+
+// The crate content: G holds, the release lets go, V shoves, and the stack is scene content.
+EventNode crateGrab = null;
+EventNode crateRelease = null;
+EventNode crateShove = null;
+foreach (var ev in environmentSheet.Events)
+{
+    var trigger = TriggerClassifier.Classify(ev);
+    if (trigger.Kind == TriggerKind.KeyPressed && HasVerb(ev, ActionVerb.Grab, "Crate"))
+        crateGrab = ev;
+    if (trigger.Kind == TriggerKind.KeyReleased && HasVerb(ev, ActionVerb.StopGrab, null))
+        crateRelease = ev;
+    if (trigger.Kind == TriggerKind.KeyPressed && HasVerb(ev, ActionVerb.Push, "Crate"))
+        crateShove = ev;
+}
+Check(crateGrab != null && environmentText.Contains("me is near Crate by 140", StringComparison.Ordinal),
+    "G grabs the crate within reach — the hold is a word, and the reach is a shipped condition");
+Check(crateRelease != null && TriggerClassifier.Classify(crateRelease).Key == "G",
+    "releasing G stops grabbing, so the hold lasts exactly as long as the key");
+Check(crateShove != null,
+    "V shoves the same crate with the shipped `push` word, so a kick needs no new vocabulary");
+
+string environmentScenePath = "Content/scenes/Environment_Test.scene";
+string environmentScene = File.Exists(environmentScenePath) ? File.ReadAllText(environmentScenePath) : "";
+int crateBodies = 0;
+for (int at = environmentScene.IndexOf("FlaxEngine.RigidBody", StringComparison.Ordinal); at >= 0;
+     at = environmentScene.IndexOf("FlaxEngine.RigidBody", at + 1, StringComparison.Ordinal))
+    crateBodies++;
+Check(environmentScene.Contains("\"Name\": \"Crate\"", StringComparison.Ordinal) &&
+      environmentScene.Contains("\"Name\": \"Crate2\"", StringComparison.Ordinal) &&
+      environmentScene.Contains("\"Name\": \"Crate3\"", StringComparison.Ordinal) &&
+      crateBodies == 3,
+    "the scene carries the three crates as dynamic rigid bodies, so a stack is content and not a word");
     }
 }

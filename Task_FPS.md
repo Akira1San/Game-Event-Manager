@@ -1321,11 +1321,28 @@ carried item down).
 - `ActionWords.cs` + `EventParser.cs` + `WordRegistry.cs` + `FlaxActions.Execute.cs` for the two
   shapes, with `keywords.html` rows (the audit parses both examples).
 
+**Shipped 2026-12-01.** `Runtime/GrabSpring.cs` is the pure half (`Acceleration` per axis, damped
+and clamped at `MaxAccel` 4000 cm/s², `GravityCompensation`, `IsBroken`, `PositiveOr` for a
+mistyped `my GrabDistance` / `my GrabBreak`, and `Variable = "Grabbed"`), and `Bridge/PhysicsGrab.cs`
+is the hold as a `FlaxActions` partial stepped from `FlaxActions.Step` — not a scene component,
+because the hold belongs to the holder and a per-crate script would have to be added to every
+crate in every scene. The force is `AddForce(ForceMode.Force)` with gravity left on, and the hold is
+released from one path (`StopGrab`) so `stop grabbing`, the holder's death, `teleport` /
+`respawn` (through `ForgetGrab` beside `ForgetStance`) and the distance break all clear
+`my Grabbed`. There is no C# that names a crate. Content: `Environment.events` gains G to grab and
+the release line, a V shove on the shipped `push`, and the setup note; `Environment_Test.scene`
+gains `Crate`, `Crate2` (stacked on it) and `Crate3` as dynamic rigid bodies with colliders and
+model children. `Tests/Domains/EnvironmentTests.cs` adds 21 checks (the spring's pull, clamp,
+damping, gravity lift, break and defaulting, both parse shapes, the bare-`grab` refusal, both
+registry rows, the `keywords.html` rows, the three sheet blocks and the scene's three bodies).
+The editor play-check — grab through a turn and a walk, jam a crate behind the wall, shove the
+stack — is open.
+
 ## New words (complete list)
 
 - `[ ]` **Part A:** none.
 - `[ ]` **Part B:** none — `submits` ships and only needs its `WordRegistry` + `keywords.html` rows.
-- `[ ]` **Part C:** `grab <thing>` and `stop grabbing`, with `my Grabbed` as the read-back. No
+- `[x]` **Part C:** `grab <thing>` and `stop grabbing`, with `my Grabbed` as the read-back. No
   `grab`/`release` condition word, no `drop` overload, no `push … toward`.
 
 ## Bridge C# (only what truly needs it)
@@ -1333,9 +1350,10 @@ carried item down).
 - `[ ]` `Runtime/VentCrawl.cs` (pure) + `Bridge/VentVolume.cs` (component) — Part A.
 - `[ ]` `Bridge/FlaxActions/FlaxActions.Body.cs` + `FlaxActions.State.cs` — the duct stance lock
   (`EnterVent` / `ExitVent`, cleared by `ForgetStance`).
-- `[ ]` `Runtime/GrabSpring.cs` (pure) + `Bridge/PhysicsGrab.cs` (component) — Part C.
-- `[ ]` `Runtime/ActionWords.cs`, `Events/EventParser.cs`, `Bridge/FlaxActions/FlaxActions.Execute.cs`
-  — the two grab shapes.
+- `[x]` `Runtime/GrabSpring.cs` (pure) + `Bridge/PhysicsGrab.cs` (the hold, stepped by
+  `FlaxActions.Step`) — Part C.
+- `[x]` `Runtime/ActionWords.cs`, `Bridge/FlaxActions/FlaxActions.Execute.cs` — the two grab shapes
+  (no `EventParser.cs` change was needed: an action line is already a raw line).
 - `[ ]` `Bridge/EventsManager.cs`, `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`,
   `Runtime/AwarenessRegistry.cs`: **untouched.**
 
@@ -1349,13 +1367,12 @@ carried item down).
   + collider, Ledge1–3, Duct + `VentVolume`, VentWarp/VentExit, the FPS rig kept as it was. Parts
   B/C add the keypad door, the note panel and the crate stack to the same file.
 - `[x]` `Tests/Domains/EnvironmentTests.cs` (new, registered in `Tests/Program.cs`) — Part A's clamp
-  math and Part B's `submits` descriptor + the keypad right/wrong path + the note's open/close
-  globals ship; Part C's spring math and both word shapes are owed.
-- `[x]` `keywords.html` — the `submits` row already ships (Task 15 Part C) and Part B pins it; the
-  two grab rows are owed.
-- `[x]` `DESIGN.md §9` — the duct stance lock and the `submits` spelling ship; the grab decision is
-  owed.
-- `[ ]` A `Session Log.md` row per part.
+  math, Part B's `submits` descriptor + the keypad right/wrong path + the note's open/close
+  globals, and Part C's spring math, both word shapes and the scene's three crates ship.
+- `[x]` `keywords.html` —   the `submits` row already ships (Task 15 Part C) and Part B pins it; Part C's
+  `grab` / `stop grabbing` row is in the physics table beside `climb`.
+- `[x]` `DESIGN.md §9` —   the duct stance lock, the `submits` spelling and the grab decision all ship.
+- `[x]` A `Session Log.md` row per part.
 
 ## Done-when (by part)
 
@@ -1373,10 +1390,16 @@ carried item down).
   door's global flips, the panel hides and the pointer comes back; F reads a note into its label and
   the backlog and R closes it; `when <thing> submits` is documented and its example parses. The
   editor play-check (typing, the door, the typewriter, the backlog rows) is open.
-- `[ ]` **C:** `spawn Crate at StackSpot` stacks crates by itself; `push Crate forward strength 600`
-  moves a dynamic crate; `grab Crate` holds it in front of the player through a turn and a walk,
-  `stop grabbing` releases it and it falls, a crate jammed behind a wall breaks the grab at
-  `GrabBreak`, and a bodyless target warns and grabs nothing.
+- `[x]` **C (code and content):** `push Crate forward strength 600` moves a dynamic crate and
+  `grab Crate` is a word pair over a pure spring that holds the body `my GrabDistance` in front of
+  the holder, lets go on `stop grabbing` (it falls, because gravity is never turned off), breaks at
+  `my GrabBreak`, and refuses a bodyless / kinematic / already-held target with one warning and no
+  change. The crate stack itself is scene content (`Crate`, `Crate2`, `Crate3` as dynamic rigid
+  bodies), so `spawn Crate at StackSpot` is the sheet's own line once a crate prefab exists — the
+  scene ships the stack rather than a prefab asset.
+- `[ ]` **C (editor play-check):** grab a crate through a turn and a walk, walk it into a wall and
+  watch the hold break at 200 cm, `stop grabbing` over a drop, and shove the stack with V. No
+  RigidBody exists in the headless suite, so the physics itself was not exercised.
 - `[ ]` All new unit tests green, `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0
   errors, no new keyword beyond Part C's two, and `Flax.Build -target=GameEditorTarget` run on a
   machine that has Flax (still owed from Phase 6 Part G).

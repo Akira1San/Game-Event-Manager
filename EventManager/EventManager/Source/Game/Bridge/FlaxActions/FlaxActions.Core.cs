@@ -103,6 +103,7 @@ namespace Game
             ScriptedJumps.Clear();
             JumpsSpent.Clear();
             Climbs.Clear();
+            Grabs.Clear();
             // Stance bookkeeping is keyed by actor, and a new scene's actors are new objects.
             // A duct's lock goes with the scene's actors too (Task_FPS Phase 9 Part A).
             StandBodies.Clear();

@@ -55,6 +55,22 @@ namespace Game
         public double Top;
     }
 
+    /// <summary>A body held by <c>grab</c>: who holds it, the body itself, and the spring's tune
+    /// (Task_FPS Phase 9 Part C). Stepped every tick in <see cref="FlaxActions.Step"/>.</summary>
+    public class OngoingGrab
+    {
+        public Actor Holder;
+        /// <summary>The actor the sheet named, kept for the warning and the mirror.</summary>
+        public Actor Target;
+        public RigidBody Body;
+        /// <summary>How far in front of the holder the body is held, in cm.</summary>
+        public double Distance = GrabSpring.DefaultDistance;
+        public double Strength = GrabSpring.DefaultStrength;
+        public double Damping = GrabSpring.DefaultDamping;
+        /// <summary>How far it may be torn away before the hold ends, in cm.</summary>
+        public double Break = GrabSpring.DefaultBreak;
+    }
+
     public static partial class FlaxActions
     {
     public static float DeltaTime;
@@ -65,6 +81,9 @@ namespace Game
     /// <summary>Actors on a ladder, keyed by climber. A climb owns X/Z and Y while it lasts:
     /// every tick locks the actor onto the ladder's axis and drives its height.</summary>
     public static readonly Dictionary<Actor, OngoingClimb> Climbs = new Dictionary<Actor, OngoingClimb>();
+    /// <summary>Bodies held by <c>grab</c>, keyed by their holder — one body per actor, and
+    /// the pair whose body must not be grabbed twice (Task_FPS Phase 9 Part C).</summary>
+    public static readonly Dictionary<Actor, OngoingGrab> Grabs = new Dictionary<Actor, OngoingGrab>();
     /// <summary>In-flight moving platforms, ping-ponging along a world axis. Advanced each
     /// tick in <see cref="Step"/> and applied through each subject's <see cref="PhysicsMoveMode"/>.</summary>
     public static readonly List<PhysicsMovement.OngoingPlatform> Platforms = new List<PhysicsMovement.OngoingPlatform>();

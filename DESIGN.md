@@ -2378,6 +2378,27 @@ window around a broken runtime.
   needs no mouse, and an unlocked pointer turns the first-person view (`LookDelta` follows the free
   pointer) — the same reason Phase 6 chose click-then-click over drag.
 
+- **`grab` is the climb pair again, and one word per held body (Task_FPS Phase 9 Part C):** a
+  sustained drag needs words, but not a grab-looking component: a duct could be scene geometry
+  because walking in is the input, while nothing in the bridge picks what the player is looking at
+  (there is no crosshair raycast), and a hard-coded key would be the one thing a sheet cannot
+  author. So the pair copies the ladder's shape — `grab <thing>` takes a thing, `stop grabbing`
+  lets go — and `my Grabbed` mirrors the held body's name, `""` when nothing is held, the way
+  `my Stance` mirrors a posture and `my HeldCell` mirrors an inventory cell. That mirror is why
+  there is no `me is grabbing` condition: `my Grabbed is not ""` is already the shipped variable
+  compare, and a second spelling of one fact is exactly what Phase 6 refused for the bag.
+  The holding itself is `Runtime/GrabSpring` (pure, one axis at a time, unit tested): a damped
+  spring onto a point `my GrabDistance` (120 cm) in front of the holder, gravity compensated so a
+  crate neither sags nor floats, clamped at 4000 cm/s² so a torn hold is a yank and not a launch.
+  `Bridge/PhysicsGrab.cs` applies it as `AddForce(ForceMode.Force)` with gravity left **on**, so
+  releasing (or any break) drops the crate; the hold ends on `stop grabbing`, on the holder's
+  death, on `teleport` / `respawn` through the same `ForgetGrab` hook `ForgetStance` uses, and
+  past `my GrabBreak` (200 cm) — that last one is the whole reason a crate jammed behind a wall
+  lets go instead of dragging the player through it. One body per holder, and a refusal (no such
+  actor, no `RigidBody`, a kinematic one, a body someone else holds) warns once and changes
+  nothing, so a mistyped crate name is a message and not a lost stack. Crates themselves stay
+  content: a dynamic `RigidBody` with a collider, and the stack is `spawn` / `push`, not a word.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

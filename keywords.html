@@ -904,6 +904,12 @@
           <td colspan="3">locks X/Z to the ladder actor and drives Y at the climb speed (default 150 cm/s); the span is the ladder's collider height, or <code>my LadderHeight</code>, or 400 cm · reaching the top or bottom ends the climb, so the sheet steps off with <code>move forward</code> · <code>stop climbing</code> lets go · same in every body mode (a dynamic body is held on the axis while it climbs) · a mid-ladder exit is a sheet pattern: <code>me is above Ledge2 by 2</code> is the height gate (<code>me is near</code> is X/Z only, so it cannot tell one rung from another), then <code>stop climbing</code> + <code>move toward nearest Ledge speed 120</code> walks onto the landing (see <code>LadderTall.events</code>)</td>
         </tr>
         <tr>
+          <td><span class="kw">grab</span> <span class="placeholder">&lt;thing&gt;</span> / <span class="kw">stop grabbing</span></td>
+          <td>refused: with no <code>Rigid Body</code> there is nothing for a spring to hold (one warning names the thing)</td>
+          <td>the hold: a damped spring onto a point <code>my GrabDistance</code> (120 cm) in front of the holder at its own height, added as <code>AddForce(ForceMode.Force)</code> every tick with gravity answered on Y, so a held crate neither sags nor floats and letting go drops it · it ends at <code>stop grabbing</code>, at <code>my GrabBreak</code> (200 cm, one warning), on the holder's death and on <code>teleport</code> / <code>respawn</code> · read it back with <code>my Grabbed</code> (the actor's name, <code>""</code> when empty), so a gate is <code>my Grabbed is not ""</code> · one body per holder, and a body another actor holds is refused</td>
+          <td>refused: a kinematic body ignores forces, so nothing can hold it (the warning says to clear Is Kinematic)</td>
+        </tr>
+        <tr>
           <td><span class="kw">stop moving</span></td>
           <td>cancels the ongoing move</td>
           <td>brakes horizontal velocity to 0, <b>keeps</b> vertical speed (a falling body keeps falling)</td>

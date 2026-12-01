@@ -35,6 +35,14 @@ namespace Game
                     StopClimb(context.Me as Actor);
                     break;
 
+                case ActionVerb.Grab:
+                    Grab(context, spec);
+                    break;
+
+                case ActionVerb.StopGrab:
+                    StopGrab(context.Me as Actor);
+                    break;
+
                 case ActionVerb.Crouch:
                     SetStance(context, BodyStance.Crouch);
                     break;

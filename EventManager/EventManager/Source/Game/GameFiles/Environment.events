@@ -23,6 +23,9 @@
 #      `KeypadBox` TextBox (a UIControl with `FlaxEngine.GUI.TextBox`). `OfficeDoor` is the slab
 #      `hide OfficeDoor` removes once the code is right.
 #   6. Note: `NoteRoyal` on the shelf, plus the `note`-tagged `NotePanel` holding `NoteLabel`.
+#   7. Crates: `Crate`, `Crate2` (stacked on it) and `Crate3`, each a dynamic RigidBody with a
+#      BoxCollider and a model child; dynamic, gravity on, mass ~20 so `push` bites and `grab`
+#      settles.
 
 # --- the ladder ---------------------------------------------------------------------------
 # One press starts one climb: holding F would re-grab the ladder the moment the span ends.
@@ -112,3 +115,21 @@ when R is pressed
   NoteOpen is 1
   set NoteOpen to 0
   hide group note
+
+# --- crates ---------------------------------------------------------------------------------
+# A crate is scene content, not a word: an actor with a StaticModel, a dynamic RigidBody and a
+# BoxCollider. `push` is one impulse (add `for 0.2 seconds` to keep shoving); `grab` holds the body
+# `my GrabDistance` in front of the player while the key is down. The hold ends on its own once the
+# crate is torn `my GrabBreak` away, which is what stops a crate jammed behind a wall from dragging
+# the player through it. `my Grabbed` reads the held name, `""` when nothing is held.
+when G is pressed
+  me is near Crate by 140
+  grab Crate
+
+# One release line, not one per crate: a holder that grabbed nothing is a quiet no-op.
+when G is released
+  stop grabbing
+
+when V is pressed
+  me is near Crate by 140
+  push Crate forward strength 600
