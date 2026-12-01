@@ -378,7 +378,12 @@ namespace Game
             {
                 node.Kind = ConditionKind.TextIs;
                 node.Thing = texts[2];
-                node.Right = ValueFrom(tokens, texts, 4);
+                // `text of <thing> is not "<value>"` — the inverse, read the way every other
+                // condition reads it: the `not` sits between `is` and the value, so the value is
+                // taken from after it instead of from the word right after `is`.
+                bool textNot = texts.Length >= 6 && texts[4] == "not";
+                node.Negated = textNot;
+                node.Right = ValueFrom(tokens, texts, textNot ? 5 : 4);
                 return node;
             }
 
@@ -1037,7 +1042,8 @@ namespace Game
                         return false;
                     string wanted = ValueEvaluator.Evaluate(node.Right, ContextResolver(context)).AsText();
                     object target = FindTarget(node.Thing, context);
-                    return target != null && context.World.TextOf(target) == wanted;
+                    bool matches = target != null && context.World.TextOf(target) == wanted;
+                    return node.Negated ? !matches : matches;
                 }
                 case ConditionKind.ProgressIs:
                 {

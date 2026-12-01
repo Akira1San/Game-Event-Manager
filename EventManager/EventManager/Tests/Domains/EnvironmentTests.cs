@@ -56,13 +56,22 @@ Check(File.Exists(environmentSheetPath), "Environment.events ships in GameFiles"
 string environmentText = File.ReadAllText(environmentSheetPath);
 var environmentSheet = parser.Parse(environmentText);
 int environmentKeyEdges = 0;
+int environmentFEdges = 0;
+int environmentREdges = 0;
 int environmentClimbs = 0;
 int environmentStops = 0;
 int environmentWarps = 0;
 foreach (var ev in environmentSheet.Events)
 {
-    if (TriggerClassifier.Classify(ev).Kind == TriggerKind.KeyPressed)
+    var trigger = TriggerClassifier.Classify(ev);
+    if (trigger.Kind == TriggerKind.KeyPressed)
+    {
         environmentKeyEdges++;
+        if (string.Equals(trigger.Key, "F", StringComparison.OrdinalIgnoreCase))
+            environmentFEdges++;
+        else if (string.Equals(trigger.Key, "R", StringComparison.OrdinalIgnoreCase))
+            environmentREdges++;
+    }
     foreach (var line in ev.Body)
     {
         if (!(line.Statement is RawActionNode raw))
@@ -76,8 +85,8 @@ foreach (var ev in environmentSheet.Events)
             environmentWarps++;
     }
 }
-Check(environmentKeyEdges == 4,
-    "Environment.events binds four F edges: climb, mid-landing exit, let go, warp");
+Check(environmentKeyEdges == 7 && environmentFEdges == 6 && environmentREdges == 1,
+    "Environment.events binds six F edges (climb, landing exit, let go, warp, keypad, note) and R for closing the note");
 Check(environmentClimbs == 1 && environmentStops == 2 && environmentWarps == 1,
     "the ladder uses the shipped climb/stop words and the warp duct is a plain teleport");
 Check(environmentText.Contains("me is above Ledge2 by 2", StringComparison.Ordinal) &&
@@ -118,5 +127,183 @@ foreach (var entry in WordRegistry.All)
     environmentWords.Add(entry.Word);
 Check(!environmentWords.Contains("enter vent") && !environmentWords.Contains("crawl"),
     "no duct keyword exists — a duct is a component and a scene actor, not a word");
+
+// ------------------------------------------------------------------
+// Part B: the keypad, the note, and the `submits` row
+// ------------------------------------------------------------------
+// `when <thing> submits` is the shipped edge (`TriggerKind.Submitted`); the draft's
+// `... is submitted` must never become one, because `submits` is the spelling Part B documents.
+var submitProgram = parser.Parse("when KeypadBox submits\n  print \"ok\"\n");
+var submitDescriptor = TriggerClassifier.Classify(submitProgram.Events[0]);
+Check(submitDescriptor.Kind == TriggerKind.Submitted && submitDescriptor.RequireName == "KeypadBox",
+    "`when <thing> submits` classifies as the submitted edge on the named box");
+
+bool wrongSpellingSubmits = false;
+try
+{
+    var wrongProgram = parser.Parse("when KeypadBox is submitted\n  print \"ok\"\n");
+    wrongSpellingSubmits = wrongProgram.Events.Count > 0 &&
+        TriggerClassifier.Classify(wrongProgram.Events[0]).Kind == TriggerKind.Submitted;
+}
+catch (ParseException) { }
+Check(!wrongSpellingSubmits,
+    "`when <thing> is submitted` is not the spelling — it never classifies as a submit");
+
+// Both rows ship (Task 15 Part C), and the example the registry prints parses back to the edge.
+int submitRows = 0;
+bool submitExampleSubmits = false;
+foreach (var entry in WordRegistry.All)
+{
+    if (!string.Equals(entry.Word, "when <thing> submits", StringComparison.Ordinal))
+        continue;
+    submitRows++;
+    var exampleProgram = parser.Parse(entry.Example + "\n  print \"ok\"\n");
+    submitExampleSubmits = exampleProgram.Events.Count > 0 &&
+        TriggerClassifier.Classify(exampleProgram.Events[0]).Kind == TriggerKind.Submitted;
+}
+Check(submitRows == 1 && submitExampleSubmits,
+    "WordRegistry carries one `when <thing> submits` row and its example parses to that edge");
+
+string keywordReferencePath = Path.Combine("..", "..", "keywords.html");
+Check(File.Exists(keywordReferencePath) &&
+      File.ReadAllText(keywordReferencePath).Contains("when NameBox submits", StringComparison.Ordinal),
+    "keywords.html prints the `submits` row's example, so the reference and the registry agree");
+
+// The two submit blocks are one edge with two handlers, and only the right code changes anything.
+bool HasVerb(EventNode ev, ActionVerb verb, string thing)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is RawActionNode raw)
+        {
+            ActionSpec spec = ActionWords.Parse(raw.Words, _ => { });
+            if (spec.Verb == verb && (thing == null || string.Equals(spec.Thing, thing, StringComparison.Ordinal)))
+                return true;
+        }
+    return false;
+}
+bool HasTextGate(EventNode ev, out bool negated)
+{
+    negated = false;
+    foreach (var line in ev.Body)
+    {
+        if (!line.IsCondition)
+            continue;
+        ConditionNode condition = Conditions.Parse(line.Words);
+        if (condition.Kind != ConditionKind.TextIs || condition.Thing != "KeypadBox")
+            continue;
+        // `is not "…"` inverts on the node; `unless` is inverted where the line runs instead, so
+        // either spelling is evidence of a negated gate.
+        negated = condition.Negated ||
+            (line.Words[0].Type == TokenType.Word && line.Words[0].Text == "unless");
+        return true;
+    }
+    return false;
+}
+bool HasCursor(EventNode ev, CursorOp op)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is CursorNode cursor && cursor.Op == op)
+            return true;
+    return false;
+}
+bool SetsVariable(EventNode ev, string name, double value)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is SetNode set && set.Target != null && set.Target.Name == name &&
+            set.Value is NumberValue number && Math.Abs(number.Value - value) < 1e-9)
+            return true;
+    return false;
+}
+bool ClearsBox(EventNode ev)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is SetTextNode text && text.Target == "KeypadBox")
+            return true;
+    return false;
+}
+bool SelectsBox(EventNode ev)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is RawActionNode raw)
+        {
+            ActionSpec spec = ActionWords.Parse(raw.Words, _ => { });
+            if (spec.Verb == ActionVerb.Select && spec.All && spec.Thing == "KeypadBox")
+                return true;
+        }
+    return false;
+}
+bool AddsHistory(EventNode ev)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is AddBacklogNode)
+            return true;
+    return false;
+}
+bool TypesInto(EventNode ev, string target)
+{
+    foreach (var line in ev.Body)
+        if (line.Statement is TypeTextNode typeText && typeText.Target == target)
+            return true;
+    return false;
+}
+
+EventNode padOpen = null;
+EventNode padAccept = null;
+EventNode padDeny = null;
+EventNode doorBlock = null;
+EventNode noteOpen = null;
+EventNode noteClose = null;
+EventNode environmentStart = null;
+int submitEdges = 0;
+foreach (var ev in environmentSheet.Events)
+{
+    var trigger = TriggerClassifier.Classify(ev);
+    if (trigger.Kind == TriggerKind.SceneStart)
+        environmentStart = ev;
+    if (trigger.Kind == TriggerKind.Submitted)
+        submitEdges++;
+    if (trigger.Kind == TriggerKind.Submitted && trigger.RequireName == "KeypadBox" &&
+        HasTextGate(ev, out bool unless))
+    {
+        if (unless)
+            padDeny = ev;
+        else
+            padAccept = ev;
+    }
+    if (HasVerb(ev, ActionVerb.Focus, "KeypadBox"))
+        padOpen = ev;
+    if (HasVerb(ev, ActionVerb.Hide, "OfficeDoor"))
+        doorBlock = ev;
+    if (AddsHistory(ev))
+        noteOpen = ev;
+    if (HasVerb(ev, ActionVerb.HideGroup, "note") && SetsVariable(ev, "NoteOpen", 0))
+        noteClose = ev;
+}
+Check(submitEdges == 2,
+    "the keypad hangs two handlers off one `submits` edge: the right code and the wrong one");
+Check(environmentStart != null && HasVerb(environmentStart, ActionVerb.HideGroup, "keypad") &&
+      HasVerb(environmentStart, ActionVerb.HideGroup, "note") &&
+      SetsVariable(environmentStart, "OfficeDoorLocked", 1) && SetsVariable(environmentStart, "NoteOpen", 0),
+    "the scene starts with both panels hidden, the door locked and the note closed");
+Check(padOpen != null && HasVerb(padOpen, ActionVerb.ShowGroup, "keypad") &&
+      HasCursor(padOpen, CursorOp.Unlock) && HasVerb(padOpen, ActionVerb.Focus, "KeypadBox") &&
+      ClearsBox(padOpen) && SelectsBox(padOpen),
+    "F at the pad shows it, hands the pointer back, empties the box and focuses it");
+Check(padAccept != null && SetsVariable(padAccept, "OfficeDoorLocked", 0) &&
+      HasVerb(padAccept, ActionVerb.HideGroup, "keypad") &&
+      HasVerb(padAccept, ActionVerb.Unfocus, "KeypadBox") && HasCursor(padAccept, CursorOp.Lock),
+    "the right code unlocks the door's global, hides the pad, drops the caret and takes the pointer back");
+Check(padDeny != null && SelectsBox(padDeny) && HasVerb(padDeny, ActionVerb.PlaySound, null) &&
+      !SetsVariable(padDeny, "OfficeDoorLocked", 0) && !HasVerb(padDeny, ActionVerb.HideGroup, "keypad"),
+    "a wrong code is the `is not` form, reselects the box for a retry and changes no state");
+Check(doorBlock != null && environmentText.Contains("when OfficeDoorLocked changes", StringComparison.Ordinal) &&
+      HasVerb(doorBlock, ActionVerb.Hide, "OfficeDoor"),
+    "the door watches the global, not the pad, so anything that unlocks it opens the same slab");
+Check(noteOpen != null && HasVerb(noteOpen, ActionVerb.ShowGroup, "note") && AddsHistory(noteOpen) &&
+      TypesInto(noteOpen, "NoteLabel") && !HasCursor(noteOpen, CursorOp.Unlock),
+    "F reads the note: shows the panel, adds the line to the backlog and types it into the label, pointer still captured");
+Check(noteClose != null && HasVerb(noteClose, ActionVerb.HideGroup, "note") &&
+      SetsVariable(noteClose, "NoteOpen", 0),
+    "R closes the note and clears NoteOpen, so the next F opens it again");
     }
 }

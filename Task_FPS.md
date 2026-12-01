@@ -489,47 +489,204 @@ this phase only feeds Phase 2's aug values and Phase 7's quest flags into gate e
 
 ---
 
-# Phase 5 — Hacking Minigame & Security
+# Phase 5 — Hacking, Lockpicking & Security
 
-Goal: terminal hacking (capture nodes, avoid detection, difficulty, aug modifiers), security cameras,
-turrets, alarm panels, laser grids. Reuses Task 15 (UI binds/progress/sliders) for the hacking UI.
+Goal: give the player ways to bypass security — hacking terminals, picking locks, disabling
+cameras/turrets/alarms/laser grids — with **no new keywords** and **no forced minigame**. Hacking is
+a menu of composable styles so a project picks what fits: stat-check, keycode, hold-to-hack,
+QTE/sequence, whack-a-node, lockpicking, breach-protocol/pipe puzzles, and (optional rich tier)
+Deus Ex-style node capture. Everything builds on shipped words (progress bars, TextBox, grids,
+tweens, timers, clicks, `touches`, `sees`, `face`, `spawn`, `send message`); only the optional rich
+tiers need small generic C# helpers (no hardcoded names).
 
-Depends on Phase 1 + Phase 2 (hacking aug reduces detection).
+Reuses Task 15 (UI binds/progress/sliders/textbox), Task 15 D (tweens), Task 34 (grid UI), Task 7
+(sight/`sees`), Task 3 (variables/runtime).
 
-### New words
-- [ ] `when <terminal> is hacked` — hack start trigger.
-- [ ] `open hacking UI` / `close hacking UI` — show/hide minigame.
-- [ ] `capture node <name>` — claim a node.
-- [ ] `when hack detected` / `when hack complete` / `when hack failed` — outcome triggers.
-- [ ] `set hack difficulty to <n>` / `my hack level is <n>` — difficulty + player hack aug.
-- [ ] `add <n> to my hack progress` — progress bar.
-- [ ] `spend <n> my AugEnergy on hack` — aug-assisted hack.
-- [ ] `when <camera> sees me` — camera detection (cone FOV, distinct from NPC sight).
-- [ ] `disable <camera>` / `enable <camera>` — hack or EMP bypass.
-- [ ] `when <turret> targets me` / `turret <thing> fire at me` — turret lock-on/shooting.
-- [ ] `when alarm is raised` / `when alarm is silenced` — global alarm state.
-- [ ] `raise alarm` / `silence alarm`.
-- [ ] `laser grid <thing> is active` / `deactivate <laser grid>` — hazard toggle.
+Depends on Phase 1 + Phase 2 (hacking aug reduces detection) + Phase 3 (cameras/alarms via the
+alert registry).
 
-### Bridge C#
-- [ ] `Runtime/HackingGame.cs` (pure): node graph (capture nodes, detection paths, datastores), capture race, detection timer, difficulty scaling.
-- [ ] `Runtime/SecuritySystem.cs`: `SecurityCamera` (cone FOV + range raycast, detection meter), `Turret` (tracks player, fires projectiles on lock, disable/hackable), `AlarmSystem` (global raised/silenced), `LaserGrid` (damage-over-time volume).
-- [ ] `Bridge/FlaxActions`: hacking UI nodes as buttons/sliders; `CaptureNode`; camera detection meter; turret aim+fire; alarm toggles security behavior; laser grid damage tick.
-- [ ] Hacking aug: reduces detection time, reveals paths, or auto-captures nodes.
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+## The tiered hack menu
 
-### Files
-- [ ] `Source/Game/GameFiles/Hacking.events` — terminal hack sheet.
+| Tier | Hack type | Feel | Events-only? | Needs C#? |
+|---|---|---|---|---|
+| **T1** | **Stat check** | RPG roll: `HackLevel` vs difficulty | ✅ | — |
+| **T1** | **Keycode / password** | type digits into a box | ✅ | — |
+| **T1** | **Hold-to-hack** | hold button, progress bar fills | ✅ | — |
+| **T1** | **QTE / rhythm / sequence** | press keys in order within time | ✅ | — |
+| **T1** | **Whack-a-node** | click lit nodes fast | ✅ | — |
+| **T1** | **Lockpicking** | hold in sweet spot / rotate pick | ✅ | optional analog feel |
+| **T2** | **Breach protocol / pipe puzzle** | grid + rotate/connect tiles | ⚠️ light logic | optional solver |
+| **T3** | **Node capture** (Deus Ex) | capture network before detection | ❌ | yes — `HackingGame` graph |
+| **T3** | **Beam / mirror routing** | route a laser via mirrors | ❌ | yes — raycast |
+
+The designer writes one `Hacking.events` sheet and picks a tier — no new keywords, no lock-in.
+
+## Tier 1 — events-only examples
+
+### Stat check (RPG-style, zero minigame)
+
+```text
+# --- Hacking.events ---
+when Terminal is clicked
+  my HackLevel is higher than my HackDifficulty
+  show text "Access granted."
+  set DoorLocked to false
+
+when Terminal is clicked
+  my HackLevel is lower than my HackDifficulty
+  chance 40%
+  show text "Brute-forced."
+  set DoorLocked to false
+
+when Terminal is clicked
+  show text "Access denied."
+```
+
+### Keycode / password
+
+```text
+when KeypadBox is submitted
+  text of KeypadBox is "1234"
+  set DoorLocked to false
+  play sound "unlock.wav"
+  hide HackPanel
+
+when KeypadBox is submitted
+  text of KeypadBox is not "1234"
+  play sound "denied.wav"
+```
+
+### Hold-to-hack
+
+```text
+when HackButton is held
+  set progress of HackBar to my HackProgress
+  add 2 to my HackProgress
+
+when HackButton is released
+  set my HackProgress to 0
+  set progress of HackBar to 0
+
+when my HackProgress becomes 100
+  show text "Hacked."
+  set DoorLocked to false
+```
+
+## Lockpicking (requested)
+
+Model it as a **sweet-spot QTE**: a pick rotates around a circle; a hidden sweet spot (random per
+lock) grants progress while the player holds within tolerance; outside tolerance stalls/regresses.
+The simplest form is events-only — an oscillating bar the player holds inside a green zone. An
+analog “feel the sweet spot” version wants a tiny C# `Lockpick` helper (distance-to-sweet-spot
+per tick), but that’s optional.
+
+Events-only rhythm form:
+```text
+when LockpickBar is held
+  set progress of PickBar to my PickProgress
+  add 1 to my PickProgress
+
+when my PickProgress becomes 100
+  set DoorLocked to false
+  play sound "click.wav"
+```
+
+## Axis constraints x / y / z (requested)
+
+Useful for lockpicking (rotate around z), hacking terminals (align camera to one axis), or any
+positioning that must stay on one axis. Exposed as an **opt-in flag per actor** (like
+`UsePhysicsMovement`), no new word:
+
+- `constrain x` / `constrain y` / `constrain z` — freeze movement along that axis.
+- `stay on axis <axis>` — keep the actor’s other two axes fixed while letting it slide on the
+  chosen one.
+
+Implement as a C# `AxisConstraint` primitive read by the move bridge (generic, no names hardcoded).
+Events can gate on `my ConstraintX is true` etc.
+
+## Tier 2 — events + grid UI (light logic)
+
+### Breach protocol / pipe circuit puzzle (BioShock-style)
+
+A grid of rotatable pipe/circuit tiles; the player rotates tiles to connect a source to a
+destination.
+
+**Events-only (verify a known solution):** each tile stores its rotation in a variable
+(`my Pipe1Rot`, `my Pipe2Rot`, …); when the player submits, compare each to the solution values:
+```text
+when Submit is clicked
+  my Pipe1Rot is 90
+  my Pipe2Rot is 180
+  my Pipe3Rot is 90
+  set DoorLocked to false
+```
+Rotate a tile by clicking it (`tween` rotate +90° per click, wraps at 360°). Uses Task 34 grid +
+Task 15 D tween. No solver — the designer knows the solution.
+
+**Full connectivity solver (optional C#):** a `PipeSolver` reads the grid graph each tick, does a
+flood-fill from source to destination, and sets `my PuzzleSolved` when a path exists. Generic over
+grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead of fixed ones.
+
+## Tier 3 — optional rich tier (generic C# data-driven helpers)
+
+- **Node capture (Deus Ex):** `Runtime/HackingGame.cs` — a node graph (capture nodes, detection
+  paths, datastores) loaded from a data file; capture race + detection timer. No node names
+  hardcoded. Only if you want the full Deus Ex minigame.
+- **Beam / mirror routing:** reuse the `SecurityCamera` raycast to trace a laser through mirrors.
+
+## Security — what’s already covered
+
+- **Alarm system:** global `Alarm` var + `send message` (Phase 3 alert registry). `raise alarm` →
+  `set Alarm to true`; `when alarm is raised` → `when Alarm becomes true`.
+- **Laser grids:** `when me touches LaserGrid → damage` + `hide LaserGrid` to deactivate.
+- **Turrets:** turret sheet `when me sees Player by X → face Player → spawn Bullet` (TK4 gunner
+  pattern); `when me stops seeing Player → stop moving`.
+- **Security cameras:** cone-FOV detection is **not** expressible in events (`sees` is distance +
+  raycast, no cone angle). One generic C# `SecurityCamera` helper (cone angle + range + LOS +
+  detection meter) feeds `AwarenessRegistry.ReportSighting` → alarm. Everything else (disable via
+  flag, alarm raise) is events.
+
+## New words
+- [ ] None — every hack type above composes from shipped words. `HackingGame`, `SecurityCamera`,
+  `PipeSolver`, `Lockpick` (optional analog feel) and `AxisConstraint` are generic C# primitives,
+  not new event-language words.
+
+## Bridge C# (only what truly needs it)
+- [ ] Optional: `Runtime/SecurityCamera.cs` — cone FOV + range + LOS + detection meter; feeds
+  `AwarenessRegistry.ReportSighting`. Generic, no camera names hardcoded.
+- [ ] Optional: `Runtime/HackingGame.cs` — data-driven node graph for the Deus Ex capture-race
+  minigame.
+- [ ] Optional: `Runtime/PipeSolver.cs` — flood-fill connectivity over a grid of rotatable tiles.
+- [ ] Optional: `Runtime/Lockpick.cs` — analog sweet-spot distance per tick (feel).
+- [ ] Optional: runtime `AxisConstraint` flag + `stay on axis <axis>` handler in the move bridge.
+- [ ] `Bridge/EventsManager.cs`: register cameras/hacking terminals/lasers/turrets as actors with
+  `EventSheet`s so their sheets gate on `touches`/`sees`/`submitted` (existing triggers).
+- [ ] `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`, `Runtime/AwarenessRegistry.cs`: untouched
+  (Phase 3 owns alert states; cameras feed the registry).
+- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [ ] `keywords.html`: **no changes needed.** (Existing `hovered`, `clicked`, `set progress of`,
+  `set tooltip of`, `show`/`hide`, `set text of` already documented.)
+
+## Files
+- [ ] `Content/scenes/Security_Test.scene` — keypad + terminal, hack panel + progress bar, security
+  camera, turret, laser grid + switch, lockpicking door, alarm panel.
+- [ ] `Source/Game/GameFiles/Hacking.events` — stat-check / keycode / hold-to-hack sheets.
+- [ ] `Source/Game/GameFiles/Lockpick.events` — sweet-spot QTE sheet.
 - [ ] `Source/Game/GameFiles/Security.events` — camera/turret/alarm/laser sheets.
-- [ ] `Content/scenes/Security_Test.scene` — camera, turret, alarm panel, laser grid, hackable terminal, player.
-- [ ] Unit tests: capture race wins before detection; difficulty scales node count; disabled camera stops detecting; alarm raised → turrets aggressive.
+- [ ] Unit tests: stat-check grants/denies; keycode match/mismatch; hold-to-hack reaches 100;
+  lockpick sweet-spot grants; pipe-solution compare passes; alarm raises/disables; `Playstyle.Derive`
+  thresholds (Phase 10 tie-in).
+- [ ] SecurityTest scene: camera detection fills meter → alarm; disable camera stops it; turret
+  fires on lock; laser grid damages on touch.
 
-### Done-when
-- [ ] Hack a terminal → node graph appears; capture nodes before detection → success reward.
-- [ ] Camera sees player → detection meter fills → alarm raised.
-- [ ] Disable camera → it stops detecting.
-- [ ] Turret targets and fires on lock; disabled turret stops firing.
-- [ ] Alarm raised → all cameras/turrets switch to combat mode; silenced → back to idle.
+## Done-when
+- [ ] Stat-check, keycode, hold-to-hack, QTE and whack-a-node all work with no new keywords.
+- [ ] Lockpick sweet-spot grants access (events-only rhythm form verified).
+- [ ] Axis constraint `stay on axis <axis>` holds movement to one axis (if C# built).
+- [ ] Pipe puzzle solution compare unlocks a door; optional flood-fill solver works.
+- [ ] Camera cone-FOV detection → alarm; disable camera stops it (if SecurityCamera built).
+- [ ] Laser grid damages on touch; switch deactivates it.
+- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
 
 ---
 
@@ -945,7 +1102,7 @@ built `Inventory_Test.scene`.
 | Draft claim | Verdict |
 |---|---|
 | ladders ship today | **true** — `climb <thing>` / `climb down` / `climb Ladder speed <n>` / `stop climbing` / `me is climbing` and `me is above <thing> by <n>` are all registered, and `GameFiles/LadderTall.events` is the worked sheet. Nothing to build; Part A only verifies it in the new scene. |
-| keypad = TextBox + comparison, `when KeypadBox is submitted` | **half true** — the trigger ships (`TriggerKind.Submitted`, wired in `EventsManager`, classifier at `Triggers.cs`), but it is spelled **`when <thing> submits`**, not `... is submitted`, and it has **no `WordRegistry` row and no `keywords.html` row** (it is not in `Tests/keyword-gaps.txt` either, because that list only checks registry → docs). The draft's sample as written does not parse. Part B documents it; no word is added. |
+| keypad = TextBox + comparison, `when KeypadBox is submitted` | **half true** — the trigger ships (`TriggerKind.Submitted`, wired in `EventsManager`, classifier at `Triggers.cs`) and is spelled **`when <thing> submits`**, not `... is submitted`, so the draft's sample as written does not parse. Its `WordRegistry` row and `keywords.html` row both shipped with Task 15 Part C (the draft's "undocumented" claim was wrong), so Part B adds no word and only pins both rows with a test. |
 | `text of <thing> is <value>` compares the box | **true** — registered condition, reads the control's text, and `RtsEconomyTests` already drives a TextBox headlessly. |
 | note popup composes from shipped words | **true**, but the draft's `type text of NoteLabel to "…" speed 30` is not a shape the parser accepts — the typewriter word is **`type text "…" into NoteLabel speed 30`** (`set text of NoteLabel to "…"` is the instant form), and the focus trigger is `when <thing> loses focus`, not "lost focus". |
 | click the note/crate in first person | **unverified** — `HandleMouseClick` raycasts through `FlaxWorld.TryGetMouseRay(Input.MousePosition)`, and the `screenCenter` argument it is handed is never used, so there is no crosshair pick; with the pointer captured the pick is whatever the captured position reports. Part B opens panels with `focus` + keyboard instead of clicks, and the note prompt is `me is near Note by <n>` (XZ, so `me is above` covers a raised note). |
@@ -954,7 +1111,7 @@ built `Inventory_Test.scene`.
 | `Runtime/VentVolume.cs` and `Runtime/PhysicsGrab.cs` are "pure" | **not possible as named** — `Tests/EventManagerTests.csproj` compiles only `Events/*.cs` and `Runtime/*.cs`, so anything touching colliders, transforms, rigid bodies or Flax vectors cannot live there. Each becomes a pure rule file in `Runtime/` plus a thin Flax component in `Bridge/` (the `Stance` / `FlaxActions.SetStance` split). |
 | `Bridge/EventsManager.cs` needs to register vent volumes and grab targets as actors | **not needed** — `touches` already polls contacts on any actor with an `EventSheet`, and both features are driven by their own components; the only bridge work is a stance lock for the duct and the grab itself. |
 | "No new keywords required" | **true for A and B, false for C** — a grab has no entry point without words: nothing in the language can turn a spring on. Part C adds the climb-shaped pair `grab <thing>` / `stop grabbing` (see its decision block). |
-| `keywords.html` / `WordRegistry` need no changes | **false** — the keypad's `submits` trigger is undocumented, and Part C's two words need rows. The audit parses every printed example, so the new rows are checked, not just written. |
+| `keywords.html` / `WordRegistry` need no changes | **half false** — the keypad's `submits` row shipped with Task 15 Part C in both files, so Part B adds nothing there; Part C's two words still need rows. The audit parses every printed example, so a row is checked, not just written. |
 
 ## What ships today — nothing to build
 
@@ -963,8 +1120,9 @@ built `Inventory_Test.scene`.
 | `climb <thing>` / `climb down <thing>` / `climb Ladder speed <n>` / `stop climbing` / `me is climbing` | ✅ shipped | Task 7 G4 phase 4, `LadderTall.events` |
 | `me is above <thing> by <n>` (height, where `near` is XZ only) | ✅ shipped | Task 7 G4 phase 4 |
 | `when <thing> is focused` / `loses focus` / `text changes` | ✅ shipped | Task 15 Part C |
-| `when <thing> submits` | ✅ shipped, **undocumented** | `TriggerKind.Submitted` — Part B adds the doc row |
+| `when <thing> submits` | ✅ shipped **and documented** | `TriggerKind.Submitted` — `WordRegistry` + `keywords.html` rows since Task 15 Part C; Part B pins them |
 | `text of <thing> is <value>`, `<thing> is focused` | ✅ shipped | Task 15 Part C conditions |
+| `text of <thing> is not <value>` | ✅ shipped | Task 15 Part C read; the `is not` form added after Phase 9 Part B |
 | `focus` / `unfocus` / `select all <thing>` on a TextBox | ✅ shipped | Task 15 Part C |
 | `show`/`hide`/`show group`/`hide group`/`set text of` | ✅ shipped | Tasks 6 + 34 |
 | `type text "…" into <thing> speed <n>` / `when text finishes` | ✅ shipped | Task 35 (typewriter) |
@@ -1030,7 +1188,7 @@ collider, Ledge1–3, Duct + `VentVolume`, VentWarp/VentExit, Phase 7's `QuestsT
 sheet repointed). 20 checks in `Tests/Domains/EnvironmentTests.cs`; no word, registry row or
 `keywords.html` row was added.
 
-## Part B — Keypads, notes & lore panels (events-only + one doc row)
+## Part B — Keypads, notes & lore panels (events-only + a pinned doc row)
 
 Both features are a panel, a TextBox and shipped words. Interaction is **keyboard-first** so the
 captured pointer never has to travel: `focus` puts the caret in the box, `select all` lets a wrong
@@ -1063,11 +1221,13 @@ when KeypadBox submits
   text of KeypadBox is not "1234"
   play sound "denied.wav"
   select all KeypadBox
+  show text "Denied — the pad clears for another try."
 
-# --- OfficeDoor.events (the door's own sheet, no code) ---
+# --- Environment.events (the door's reaction, no code) ---
+# The door watches the global, so a keycard or a second pad opens it the same way.
 when OfficeDoorLocked changes
   OfficeDoorLocked is 0
-  play anim "Open"
+  hide OfficeDoor
 ```
 
 `set code of <keypad> to <digits>` / `when code of <keypad> is entered` stay **unbuilt**: they are
@@ -1086,21 +1246,37 @@ when F is pressed
   NoteOpen is 0
   set NoteOpen to 1
   show group note
-  unlock cursor
-  add to backlog "Note: the code is on the whiteboard."
+  add to backlog "The code is on the whiteboard."
   type text "The code is on the whiteboard." into NoteLabel speed 30
 
-when Q is pressed
+when R is pressed
   NoteOpen is 1
-  hide group note
-  lock cursor
   set NoteOpen to 0
+  hide group note
 ```
 
-Docs (one shipped word, no new one): `WordRegistry` gains the missing
-`when <thing> submits` trigger row (example `when KeypadBox submits`) and `keywords.html` a UI row
-for it beside `text changes`, so the audit parses the example. Also record in `DESIGN.md §9` that
-`... is submitted` is not the spelling.
+Docs (no new word): the `when <thing> submits` rows already ship in `WordRegistry` (example
+`when NameBox submits`) and in `keywords.html` beside `text changes`, so Part B **pins** them with
+a test rather than adding them, and records in `DESIGN.md §9` that `... is submitted` is not the
+spelling.
+
+The wrong-code block is the plain inverse, `text of KeypadBox is not "1234"`: the `text of` branch
+skips a `not` between `is` and the value and inverts the comparison on the node, the way `<var> is
+not <value>` already did, so no `unless` wrapper is needed. One content decision: the note closes on
+**R**, not Q (Q is `FPS_Controls`' strafe-left) and not the same F (every block is tested against
+the same tick, so one key would open and then meet the close block's gate). A read-only note keeps
+the pointer captured — only the keypad needs `unlock cursor`.
+
+**Shipped 2026-12-01.** `Environment.events` gains the scene-start block (`OfficeDoorLocked` 1,
+`NoteOpen` 0, both panels hidden), the keypad open edge, the two `when KeypadBox submits` handlers,
+`when OfficeDoorLocked changes` (the door hides its slab) and the note pair. `Environment_Test.scene`
+gains `Keypad`, `OfficeDoor`, `NoteRoyal` and a `Hud` canvas with the `keypad`-tagged `KeypadPanel`
+(`KeypadTitle` + the `KeypadBox` TextBox) and the `note`-tagged `NotePanel` (`NoteLabel`).
+`Tests/Domains/EnvironmentTests.cs` adds 16 checks: the `submits` descriptor, the `... is submitted`
+rejection, both documentation rows and their example, the two submit handlers (right code unlocks
+and closes, wrong code reselects and changes nothing), the door's global gate and the note's
+open/close path. The editor play-check — typing into the box, the door disappearing, the typewriter
+and the backlog — is open.
 
 ## Part C — Crates (two shipped behaviours + one word pair)
 
@@ -1172,11 +1348,13 @@ carried item down).
 - `[x]` `Content/scenes/Environment_Test.scene` — generated from `FPS_Temp.scene` (23 nodes): ladder
   + collider, Ledge1–3, Duct + `VentVolume`, VentWarp/VentExit, the FPS rig kept as it was. Parts
   B/C add the keypad door, the note panel and the crate stack to the same file.
-- `[ ]` `Tests/Domains/EnvironmentTests.cs` (new, registered in `Tests/Program.cs`) — Part A's clamp
-  math, Part B's `submits` descriptor + the keypad right/wrong path + the note's open/close
-  globals, Part C's spring math and both word shapes.
-- `[ ]` `keywords.html` — the `submits` row and the two grab rows.
-- `[ ]` `DESIGN.md §9` — the `submits` spelling, the duct stance lock, and the grab decision.
+- `[x]` `Tests/Domains/EnvironmentTests.cs` (new, registered in `Tests/Program.cs`) — Part A's clamp
+  math and Part B's `submits` descriptor + the keypad right/wrong path + the note's open/close
+  globals ship; Part C's spring math and both word shapes are owed.
+- `[x]` `keywords.html` — the `submits` row already ships (Task 15 Part C) and Part B pins it; the
+  two grab rows are owed.
+- `[x]` `DESIGN.md §9` — the duct stance lock and the `submits` spelling ship; the grab decision is
+  owed.
 - `[ ]` A `Session Log.md` row per part.
 
 ## Done-when (by part)
@@ -1191,9 +1369,10 @@ carried item down).
   duct warns once and changes nothing; a `teleport` out of a duct leaves no locked crouch; the warp
   variant still works in a scene with no `VentVolume`. None of this can be driven headlessly — no
   CharacterController exists in the suite.
-- `[ ]` **B:** wrong code → denied and the box is reselected; right code → the door's global flips,
-  the panel hides and the pointer comes back; F reads a note into its label and the backlog and Q
-  closes it; `when <thing> submits` is documented and its example parses.
+- `[x]` **B (code and content):** wrong code → denied and the box is reselected; right code → the
+  door's global flips, the panel hides and the pointer comes back; F reads a note into its label and
+  the backlog and R closes it; `when <thing> submits` is documented and its example parses. The
+  editor play-check (typing, the door, the typewriter, the backlog rows) is open.
 - `[ ]` **C:** `spawn Crate at StackSpot` stacks crates by itself; `push Crate forward strength 600`
   moves a dynamic crate; `grab Crate` holds it in front of the player through a turn and a walk,
   `stop grabbing` releases it and it falls, a crate jammed behind a wall breaks the grab at
@@ -1223,31 +1402,246 @@ carried item down).
 
 # Phase 10 — Non-Lethal vs Lethal & Consequences
 
-Goal: track playstyle (stealth/combat/lethal/non-lethal); NPCs and story react to kill count,
-takedowns, hacks, alerts. Reuses Phase 3 (takedowns) + Phase 5 (hacking).
+Goal: track playstyle (stealth / lethal / mixed), let NPCs and the story react to kill count,
+takedowns, hacks and alerts. **No new keywords and no manager.** Counters are ordinary globals,
+the playstyle label is derived from them, and NPCs/story branch via shipped dialogue gates,
+sheet conditions and scene branching. Reuses Phase 3 (takedowns) + Phase 5 (hacking).
 
 Depends on Phase 1 + Phase 3 + Phase 5.
 
-### New words
-- [ ] `my Playstyle is "stealth" / "combat" / "lethal" / "nonlethal"` — tracked state.
-- [ ] `when nonlethal takedown performed` / `when lethal takedown performed` — playstyle triggers.
-- [ ] `set my LethalCount to <n>` / `my LethalCount is higher than <n>` — consequence gate.
-- [ ] `set my StealthCount to <n>` / `my StealthCount is higher than <n>`.
-- [ ] NPC dialogue changes based on `my LethalCount` / `my StealthCount` (reuse Phase 4 dialogue gates).
+## Data model — globals (not `my`)
 
-### Bridge C#
-- [ ] `Runtime/ConsequenceTracker.cs` (pure): tallies kills/takedowns/hacks/alerts; exposed as readable vars for dialogue conditions.
-- [ ] `Bridge/FlaxActions`: on lethal takedown/kill → increment `LethalCount`; on non-lethal → `StealthCount`; on hack success / alarm raised → respective counters.
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+| Variable | Type | Meaning | Scope |
+|---|---|---|---|
+| `Kills Total` / `Kills <Type>` | number | run-wide kill counters | global (Task 16 Part G) |
+| `LethalCount` | number | lethal takedowns / kills | global |
+| `StealthCount` | number | non-lethal takedowns | global |
+| `AlarmCount` | number | times alarms were raised | global |
+| `Playstyle` | text | `"stealth"` / `"lethal"` / `"mixed"` / `"clean"` | global, derived |
+| `GhostBonus` | bool | `0` = alerted at least once this level | global, reset per level |
+| `SmoothOperator` | bool | `0` = killed someone this level | global, reset per level |
+
+Globals are readable by every NPC sheet and every scene, and survive scene changes within a session
+(same as Task 16 G's `Kills Total`). Only the **global sheet `Game.events`** writes `GhostBonus` /
+`SmoothOperator` / `Playstyle` so the bookkeeping stays in one place.
+
+## Events-only example
+
+```text
+# --- Game.events (global bookkeeping, one place) ---
+
+when scene starts
+  set GhostBonus to 1
+  set SmoothOperator to 1
+
+when any enemy raises alarm
+  add 1 to AlarmCount
+  set GhostBonus to 0
+
+# Derive the playstyle label from the two counters — centrally, once.
+when LethalCount changes
+  LethalCount is higher than StealthCount
+  set Playstyle to "lethal"
+
+when StealthCount changes
+  StealthCount is higher than LethalCount
+  set Playstyle to "stealth"
+
+when LethalCount changes
+  LethalCount is 0
+  StealthCount is 0
+  set Playstyle to "clean"
+
+# --- Enemy death block (lethal kill) ---
+when my Health becomes 0
+  add 1 to Kills Total
+  add 1 to Kills my Type
+  add 1 to LethalCount
+  destroy me
+
+# --- Player non-lethal takedown (Phase 3 perform takedown nonlethal) ---
+when me performs nonlethal takedown on nearest Guard by 1.5
+  add 1 to StealthCount
+  send message "sleep" to nearest Guard
+```
+
+The kill/takedown increments can happen on any sheet (enemy death block, player takedown block)
+because the variable is global — but the reset, label derivation and achievement flags all live in
+`Game.events` so nothing is duplicated.
+
+## New words
+- [ ] None — everything composes from existing `add` / `set` / `when <var> changes` /
+  `is higher/lower than` / `@if` / `load scene`. `Kills Total` / `Kills <Type>` already ship from
+  Task 16 Part G.
+
+## Bridge C# (optional helper only)
+- [ ] **Optional** — a stateless pure helper `Playstyle.Derive(lethal, stealth, bias)` that returns
+  `"stealth"` / `"lethal"` / `"mixed"` / `"clean"`. Use it if you want consistent thresholds across
+  the whole game instead of hand-writing `if` blocks per sheet. **No state, no per-tick, no
+  hardcoded names.** One small file, unit tested.
+- [ ] `Bridge/EventsManager.cs`, `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`,
+  `Runtime/CoverSystem.cs`: **untouched.**
+- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [ ] `keywords.html`: **no changes needed.** (Existing condition words already documented.)
+
+## How NPCs react to kill count
+
+Three shipped mechanisms, all events-only:
+
+1. **Dialogue gate (Phase 4 `.dialog`)** — different line based on the count:
+   ```text
+   == greet ==
+   You again. I heard the plant was a bloodbath.   @if LethalCount is higher than 10
+   You again. Quiet as a ghost, they say.          @if GhostBonus is 1
+   Keep it clean this time.                        @if LethalCount is lower than 3
+   -> merge
+   ```
+
+2. **Sheet condition** — an NPC's `.events` branches on the global:
+   ```text
+   when me is talked to
+     LethalCount is higher than 5
+     show text "I don't deal with killers."
+     stop this event
+
+   when me is talked to
+     show text "Good to see a professional."
+   ```
+
+## How the story reacts
+
+At level / mission end, branch on the globals to pick an outcome scene:
+
+```text
+# --- Game.events ---
+when mission ends
+  LethalCount is higher than 20
+  load scene "Ending_Dark"
+
+when mission ends
+  GhostBonus is 1
+  load scene "Ending_Ghost"
+
+when mission ends
+  load scene "Ending_Neutral"
+```
+
+Or set story flags that later quests/dialogue read (`set KilledSarif to true`).
+
+## Files
+- [ ] `Source/Game/GameFiles/Game.events` — global bookkeeping (reset per level, derive Playstyle,
+      flip GhostBonus / SmoothOperator).
+- [ ] `Source/Game/GameFiles/Consequences.events` — optional tally sheet (kill / takedown blocks)
+      using existing words; may be folded into Game.events.
+- [ ] `Source/Game/Runtime/Playstyle.cs` (optional pure helper): `Derive(lethal, stealth, bias)`,
+      stateless, unit tested.
+- [ ] `Content/scenes/Mission_Test.scene` — ending-scene branching, NPC dialogue with `@if` gates.
+- [ ] Unit tests: lethal kill increments LethalCount / Kills Total; non-lethal takedown increments
+      StealthCount; alarm flips GhostBonus to 0; `Playstyle.Derive` thresholds; `Load scene`
+      branches on globals.
+
+## Done-when
+- [ ] Lethal kill / takedown → `LethalCount` rises; non-lethal takedown → `StealthCount` rises.
+- [ ] Playstyle derives from the counter comparison (`lethal` / `stealth` / `mixed` / `clean`).
+- [ ] GhostBonus flips to 0 on alarm; SmoothOperator flips to 0 on kill; both reset on each level.
+- [ ] NPC dialogue branches on `LethalCount` / `GhostBonus` via `@if` gates.
+- [ ] Mission end branches to a different scene based on `LethalCount` / `GhostBonus`.
+- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
+
+---
+
+# Phase 11 — Map & Location Markers (Deus Ex-style world map)
+
+Goal: a world/area map showing special locations (quest NPCs, safehouses, vendors, objectives),
+where hovering a marker shows its description and clicking it can fast-travel or open a sub-menu.
+Modeled on Deus Ex: HR's map screen — discoverable locations, objective pins, descriptions on hover.
+
+**No new event-language keywords.** The map panel and its marker pins are authored as UI Control
+actors in the scene (visuals in the editor, logic in text). Each marker reacts with existing
+`when <thing> is hovered` / `clicked` + `set text of` / `set tooltip of` / `show`/`hide`.
+Discovery state is an ordinary `my MapKnows_<name>` variable, so `hide Marker_X` until discovered,
+and Phase 8 save/load restores discovered flags automatically.
+
+One small generic C# bridge: `EventsManager` pushes the existing `Hovered` trigger for **UI
+controls** (map pins on a panel) each frame, just like click routing already does for UI buttons
+(Task 6/34). Today `when me is hovered` is documented for world actors only; this makes hover work
+for UI markers too without hardcoding any marker name.
+
+Depends on Phase 1 (FPS controls) + Phase 8 (save/load restores discovery flags).
+
+### Map structure (authored in scene, logic in text)
+
+| Actor | Role |
+|---|---|
+| `MapPanel` | UI container holding all marker controls |
+| `Marker_<Name>` | UI control per location (icon authored in editor) |
+| `MapInfoLabel` | Label that receives the hovered marker's description |
+| `MapKnownGroup` | group tag for discovered markers (shown) |
+| `MapUnknownGroup` | group tag for undiscovered markers (hidden) |
+
+### Example `.events` — map screen (existing words only)
+
+```text
+# --- Map.events (global sheet, opens the map UI) ---
+
+when M is pressed
+  unless MapPanel is shown
+  show MapPanel
+  show group MapKnownGroup
+  hide group MapUnknownGroup
+
+when M is pressed
+  MapPanel is shown
+  hide MapPanel
+
+# Hover a discovered marker → description label
+when Marker_SarifHQ is hovered
+  MapPanel is shown
+  set text of MapInfoLabel to "Sarif Industries HQ — quest giver"
+
+when Marker_Safehouse is hovered
+  MapPanel is shown
+  set text of MapInfoLabel to "Safehouse — save here"
+
+# Click a marker → fast travel (if discovered)
+when Marker_Safehouse is clicked
+  MapPanel is shown
+  my MapKnows_Safehouse is true
+  teleport me to SafehouseSpawn
+  hide MapPanel
+
+# Discover a location (from a quest or exploration)
+when player talks to Sarif
+  set my MapKnows_SarifHQ to true
+  show Marker_SarifHQ
+```
+
+### Generic C# bridge — UI hover push
+
+- [ ] `Bridge/EventsManager.cs`: each frame, raycast the cursor to a `UIControl` (same pattern as
+  existing UI click routing). When the cursor is over a UI control, push `Hovered` to that
+  control's sheet so `when <thing> is hovered` fires for UI markers. Generic — no marker names
+  hardcoded. World-actor hover (existing `when me is hovered`) is unchanged.
+- [ ] No changes to `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`
+  — Phase 3 systems are untouched.
+- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [ ] `keywords.html`: **no changes needed.** (Rows for existing `hovered`/`clicked`/`set tooltip of`
+  already document them; optional map authoring note can be added later.)
 
 ### Files
-- [ ] `Source/Game/GameFiles/Consequences.events` — tally sheet.
-- [ ] Unit tests: lethal kill increments LethalCount; dialogue gate `my LethalCount is higher than 5` changes NPC line.
+- [ ] `Content/scenes/Map_Test.scene` — `MapPanel` with `Marker_SarifHQ`, `Marker_Safehouse`,
+  `MapInfoLabel`, plus `Marker_Unknown` (starts hidden, tagged `MapUnknownGroup`).
+- [ ] `Source/Game/GameFiles/Map.events` — map screen sheet (example above).
+- [ ] Unit tests: UI-hover push fires `Hovered` for the correct control; discovery flag hides/shows
+  a pin; hover writes description label; click requires `my MapKnows_*` then teleports.
 
 ### Done-when
-- [ ] Lethal takedown → `LethalCount` rises; non-lethal → `StealthCount` rises.
-- [ ] NPC dialogue branches on `my LethalCount` / `my StealthCount`.
-- [ ] Playstyle string reflects dominant approach.
+- [ ] Open map → shows discovered markers only; undiscovered pins hidden.
+- [ ] Hover a pin → `MapInfoLabel` shows its description.
+- [ ] Click a discovered pin → player teleports to its world spawn; map closes.
+- [ ] Click an undiscovered pin → nothing happens.
+- [ ] Discovery flag saved/loaded with Phase 8 save/load (pin stays discovered across reload).
+- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
 
 ---
 
@@ -1263,5 +1657,6 @@ Depends on Phase 1 + Phase 3 + Phase 5.
 - [ ] Save/load, checkpoints, quicksave (Phase 8).
 - [ ] Vents, ladders, keypads, notes, movable crates (Phase 9).
 - [ ] Lethal/non-lethal tracking changes NPC dialogue (Phase 10).
+- [ ] Map shows/hides discovered markers, hover shows description, click fast-travels (Phase 11).
 - [ ] All new unit tests green; Flax module build 0 errors; editor play-checks per phase clean.
 - [ ] Vocabulary friction noted in `DESIGN.md §9`.

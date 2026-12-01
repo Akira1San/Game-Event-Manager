@@ -346,6 +346,303 @@
 					"Z": 450.0
 				}
 			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0001",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "Keypad",
+			"Transform": {
+				"Translation": {
+					"X": 300.0,
+					"Y": 60.0,
+					"Z": 0.0
+				}
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0002",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "OfficeDoor",
+			"Transform": {
+				"Translation": {
+					"X": 400.0,
+					"Y": 75.0,
+					"Z": 0.0
+				},
+				"Scale": {
+					"X": 0.2,
+					"Y": 1.5,
+					"Z": 1.5
+				}
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "ea4b98824f51d74380d64fa533ea934a",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0003",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "8832199d456a70b39cfc22ba6060c2a6",
+			"Name": "NoteRoyal",
+			"Transform": {
+				"Translation": {
+					"X": 150.0,
+					"Y": 120.0,
+					"Z": 260.0
+				}
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0010",
+			"TypeName": "FlaxEngine.UICanvas",
+			"ParentID": "21358b514009e6080e8d08a4cce1d4b2",
+			"Name": "Hud",
+			"Transform": {
+				"Orientation": {
+					"X": 1.0,
+					"Y": 4.371138828673793e-08,
+					"Z": 4.371138828673793e-08,
+					"W": 1.910685465164705e-15
+				}
+			},
+			"V": {}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0011",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5e1f00000000000000000000000b0010",
+			"Name": "KeypadPanel",
+			"Tag": "keypad",
+			"Control": "FlaxEngine.GUI.Panel",
+			"Data": {
+				"BackgroundColor": {
+					"R": 0.0627451,
+					"G": 0.0627451,
+					"B": 0.078431375,
+					"A": 0.92156863
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 40.0,
+					"Right": 320.0,
+					"Top": 120.0,
+					"Bottom": 300.0
+				},
+				"Enabled": true,
+				"Visible": true
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0012",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5e1f00000000000000000000000b0011",
+			"Name": "KeypadTitle",
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "ENTER CODE",
+				"CaseOption": 1,
+				"Bold": true,
+				"Italic": false,
+				"TextColor": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 1.0,
+					"G": 1.0,
+					"B": 1.0,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 0,
+				"VerticalAlignment": 1,
+				"Wrapping": 0,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 12.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 1.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 10.0,
+					"Right": -10.0,
+					"Top": 10.0,
+					"Bottom": 40.0
+				},
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0013",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5e1f00000000000000000000000b0011",
+			"Name": "KeypadBox",
+			"Control": "FlaxEngine.GUI.TextBox",
+			"Data": {
+				"Text": "",
+				"WatermarkText": "----",
+				"MaxLength": 4,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 14.0
+				},
+				"ClipText": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 1.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 10.0,
+					"Right": -10.0,
+					"Top": 50.0,
+					"Bottom": 90.0
+				},
+				"Enabled": true,
+				"Visible": true
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0014",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5e1f00000000000000000000000b0010",
+			"Name": "NotePanel",
+			"Tag": "note",
+			"Control": "FlaxEngine.GUI.Panel",
+			"Data": {
+				"BackgroundColor": {
+					"R": 0.87058824,
+					"G": 0.8509804,
+					"B": 0.78039217,
+					"A": 1.0
+				},
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"Offsets": {
+					"Left": 40.0,
+					"Right": 340.0,
+					"Top": 330.0,
+					"Bottom": 460.0
+				},
+				"Enabled": true,
+				"Visible": true
+			}
+		},
+		{
+			"ID": "5e1f00000000000000000000000b0015",
+			"TypeName": "FlaxEngine.UIControl",
+			"ParentID": "5e1f00000000000000000000000b0014",
+			"Name": "NoteLabel",
+			"Control": "FlaxEngine.GUI.Label",
+			"Data": {
+				"Text": "",
+				"CaseOption": 0,
+				"Bold": false,
+				"Italic": false,
+				"TextColor": {
+					"R": 0.07058824,
+					"G": 0.07058824,
+					"B": 0.0627451,
+					"A": 1.0
+				},
+				"TextColorHighlighted": {
+					"R": 0.07058824,
+					"G": 0.07058824,
+					"B": 0.0627451,
+					"A": 1.0
+				},
+				"HorizontalAlignment": 0,
+				"VerticalAlignment": 0,
+				"Wrapping": 1,
+				"BaseLinesGapScale": 1.0,
+				"Font": {
+					"Font": "4508d98f4aa1f0bd59362b81d47e38f4",
+					"Size": 11.0
+				},
+				"Material": null,
+				"Margin": {
+					"Left": 0.0,
+					"Right": 0.0,
+					"Top": 0.0,
+					"Bottom": 0.0
+				},
+				"ClipText": false,
+				"AutoWidth": false,
+				"AutoHeight": false,
+				"AutoFitText": false,
+				"ClipChildren": true,
+				"CullChildren": true,
+				"AnchorMin": {
+					"X": 0.0,
+					"Y": 0.0
+				},
+				"AnchorMax": {
+					"X": 1.0,
+					"Y": 1.0
+				},
+				"Offsets": {
+					"Left": 12.0,
+					"Right": -12.0,
+					"Top": 12.0,
+					"Bottom": -12.0
+				},
+				"Enabled": true,
+				"Visible": true,
+				"AutoFocus": false
+			}
 		}
 	]
 }

@@ -143,6 +143,7 @@ namespace Game
             new WordEntry { Kind = "condition", Word = "<thing> is disabled", Example = "RestartButton is disabled" },
             new WordEntry { Kind = "condition", Word = "<thing> is focused", Example = "NameBox is focused" },
             new WordEntry { Kind = "condition", Word = "text of <thing> is <value>", Example = "text of NameBox is \"Player\"" },
+            new WordEntry { Kind = "condition", Word = "text of <thing> is not <value>", Example = "text of NameBox is not \"Player\"", AltShape = "the same read inverted, the way `<var> is not <value>` inverts a comparison — the box's text has to differ from the value for the line to pass" },
             new WordEntry { Kind = "condition", Word = "chance <n>%", Example = "chance 20%" },
             new WordEntry { Kind = "condition", Word = "<thing> is/has tag <tag>", Example = "other has tag Enemy" },
             new WordEntry { Kind = "condition", Word = "my bag has <thing>", Example = "my bag has Sword" },

@@ -19,6 +19,10 @@
 #   3. Duct: `Duct` actor + `VentVolume`, local +Z down the shaft, `Size` a little taller than the
 #      crouched capsule and wider than the body.
 #   4. Warp duct: `VentWarp` at one mouth and `VentExit` at the other; no component needed.
+#   5. Keypad: `Keypad` at the office door, plus the `keypad`-tagged `KeypadPanel` holding the
+#      `KeypadBox` TextBox (a UIControl with `FlaxEngine.GUI.TextBox`). `OfficeDoor` is the slab
+#      `hide OfficeDoor` removes once the code is right.
+#   6. Note: `NoteRoyal` on the shelf, plus the `note`-tagged `NotePanel` holding `NoteLabel`.
 
 # --- the ladder ---------------------------------------------------------------------------
 # One press starts one climb: holding F would re-grab the ladder the moment the span ends.
@@ -50,3 +54,61 @@ when F is pressed
   me is on ground
   me is near VentWarp by 60
   teleport me to VentExit
+
+# --- the keypad ---------------------------------------------------------------------------
+# A pad is a panel, a TextBox and shipped words: F at the door hands the pointer back and puts
+# the caret in the box, and the code is compared on the shipped submit edge — `when <thing>
+# submits` (`TriggerKind.Submitted`, Task 15 Part C) — with the shipped `text of <thing> is`.
+# The wrong-code block is the inverse of the same read: `text of <thing> is not <value>`.
+when scene starts
+  set OfficeDoorLocked to 1
+  set NoteOpen to 0
+  hide group keypad
+  hide group note
+
+when F is pressed
+  me is near Keypad by 90
+  show group keypad
+  unlock cursor
+  focus KeypadBox
+  set text of KeypadBox to ""
+  select all KeypadBox
+
+when KeypadBox submits
+  text of KeypadBox is "1234"
+  set OfficeDoorLocked to 0
+  play sound "unlock.wav"
+  hide group keypad
+  unfocus KeypadBox
+  lock cursor
+  show text "Unlocked."
+
+when KeypadBox submits
+  text of KeypadBox is not "1234"
+  play sound "denied.wav"
+  select all KeypadBox
+  show text "Denied — the pad clears for another try."
+
+# The door watches the global, not the pad, so a keycard or a second pad opens the same door by
+# writing the same variable. Hiding the slab is the whole animation a scene without a rig needs.
+when OfficeDoorLocked changes
+  OfficeDoorLocked is 0
+  hide OfficeDoor
+
+# --- the note ------------------------------------------------------------------------------
+# F reads the note on the shelf, R closes it. Two keys, not one: every block is tested against
+# the same tick, so a single key would set `NoteOpen` and then meet the other block's gate. The
+# pointer stays captured — a note is read-only, so nothing here needs the mouse. The same line
+# goes to the backlog, and `type text … into` is the typewriter (`set text of` is the instant form).
+when F is pressed
+  me is near NoteRoyal by 90
+  NoteOpen is 0
+  set NoteOpen to 1
+  show group note
+  add to backlog "The code is on the whiteboard."
+  type text "The code is on the whiteboard." into NoteLabel speed 30
+
+when R is pressed
+  NoteOpen is 1
+  set NoteOpen to 0
+  hide group note

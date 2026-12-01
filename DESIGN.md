@@ -2334,8 +2334,10 @@ window around a broken runtime.
   constructor starts empty. A session runs the sheet's `when game starts` block into the same
   `PlayerN <Action>Key` globals `save bindings` writes, then reads them, then applies the optional
   `keyboard.ini` (`[player1]` / `[player2]`, `action = key`), so the player's last in-game choice
-  beats both the project's defaults and an older save. `rebind` writes the whole `keyboard.ini`
-  after a capture, so a key change needs neither the settings menu nor a rebuild. Parsing is
+  beats both the project's defaults and an older save, and the applied keys are written back to
+  those globals so a scene-start `load bindings` cannot revert a hand-edited file. `rebind`
+  writes the whole `keyboard.ini` after a capture, so a key change needs neither the settings menu
+  nor a rebuild. Parsing is
   forgiving by design: an unknown section, action or key — only keys in
   `ActionWords.KeyNamesForScanning` are accepted, because a bound-but-unpolled key would never
   fire — and a malformed line each warn once and are skipped; a missing or broken
@@ -2361,6 +2363,20 @@ window around a broken runtime.
   variant needs no component at all — `teleport me to VentExit` is the whole prototype, and
   `Environment.events` ships it beside the ladder lines (`climb` / `stop climbing` / `me is above`
   from Task 7 G4, bound to F because `FPS_Controls` owns W/A/S/D/Q/E).
+
+- **`submits` is the edge, and the panels are keyboard-first (Task_FPS Phase 9 Part B):** the
+  keypad's `when KeypadBox submits` is `TriggerKind.Submitted` — already documented in
+  `WordRegistry` and `keywords.html` since Task 15 Part C, so Phase 9 Part B pins both rows
+  instead of adding them, and `... is submitted` stays a parse error. The wrong code is the plain
+  inverse, `text of KeypadBox is not "1234"`: the `text of` branch now reads a `not` between `is`
+  and the value and inverts on `ConditionNode.Negated`, the way `<var> is not <value>` does
+  (`unless` still works, but it is inverted where the line runs rather than on the node, so it is
+  no longer needed here). A note opens on F and closes on R, because every block is tested against
+  the same tick, so one key would set `NoteOpen` and then meet the close block's own `NoteOpen is 1`
+  gate. The keypad
+  is the only panel that takes the pointer (`unlock cursor`, then `lock cursor` on success): a note
+  needs no mouse, and an unlocked pointer turns the first-person view (`LookDelta` follows the free
+  pointer) — the same reason Phase 6 chose click-then-click over drag.
 
 ## 10. The one-paragraph pitch
 

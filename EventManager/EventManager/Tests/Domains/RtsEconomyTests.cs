@@ -311,6 +311,18 @@ when NameBox submits
     Check(textCond.Kind == ConditionKind.TextIs && textCond.Thing == "NameBox" &&
           textCond.Right is TextValue tcv && tcv.Text == "Player",
         "`text of NameBox is \"Player\"` parses to ConditionKind.TextIs");
+    var textNotCond = Conditions.Parse(new List<Token>
+    {
+        new Token { Type = TokenType.Word, Text = "text" },
+        new Token { Type = TokenType.Word, Text = "of" },
+        new Token { Type = TokenType.Word, Text = "NameBox" },
+        new Token { Type = TokenType.Word, Text = "is" },
+        new Token { Type = TokenType.Word, Text = "not" },
+        new Token { Type = TokenType.Str, Text = "Player" },
+    });
+    Check(textNotCond.Kind == ConditionKind.TextIs && textNotCond.Thing == "NameBox" &&
+          textNotCond.Negated && textNotCond.Right is TextValue tnv && tnv.Text == "Player",
+        "`text of NameBox is not \"Player\"` parses to a negated ConditionKind.TextIs, the value taken from after `not`");
 
     // Runtime: text-change / focus / blur / submit pushes reach the matching sheet.
     var nameBox = new FakeActor("NameBox");
@@ -377,6 +389,29 @@ when NameBox submits
     condEngineB.Tick(0);
     Check(condEngineB.Variables.GetGlobal("UiMatch").Kind == ValueKind.None,
         "an unfocused text box with different text fails both conditions");
+
+    // `is not` inverts the same read: it passes on a different value and fails on the value itself.
+    var notWorld = new FakeWorld();
+    notWorld.AddActor(condBox);
+    notWorld.SetText(condBox, "Enemy");
+    var notEngine = FreshEngine(notWorld);
+    notEngine.AddSheet(condBox, parser.Parse(@"when me appears
+  text of NameBox is not ""Player""
+  set UiNotMatch to 1"));
+    notEngine.Tick(0);
+    Check(notEngine.Variables.GetGlobal("UiNotMatch").AsNumber() == 1,
+        "`text of <thing> is not <value>` passes when the box holds another value");
+
+    var notWorldB = new FakeWorld();
+    notWorldB.AddActor(condBox);
+    notWorldB.SetText(condBox, "Player");
+    var notEngineB = FreshEngine(notWorldB);
+    notEngineB.AddSheet(condBox, parser.Parse(@"when me appears
+  text of NameBox is not ""Player""
+  set UiNotMatch to 1"));
+    notEngineB.Tick(0);
+    Check(notEngineB.Variables.GetGlobal("UiNotMatch").Kind == ValueKind.None,
+        "`text of <thing> is not <value>` fails when the box holds exactly that value");
 
     // ------------------------------------------------------------------
     // Task 15 Part D: Tween / Animation helpers
