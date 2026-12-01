@@ -1,0 +1,9 @@
+# ---------------- Environment_Player.events (Task_FPS Phase 9 Part A) ----------------
+# The player sheet for `Environment_Test.scene`: the shared first-person controller (movement, look,
+# stance, sprint, jump), the augs and XP, and this phase's ladder and duct lines. One named file so
+# the scene keeps a single `Event File` and a second environment scene reuses it unchanged.
+#
+# Scene setup: the player actor carries this sheet with First Person, Use Physics Movement, Move
+# Relative To Camera and Configure Character Body ticked, and a Camera child at eye height.
+include "FPS_Player"
+include "Environment"

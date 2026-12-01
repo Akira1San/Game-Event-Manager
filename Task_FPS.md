@@ -932,36 +932,292 @@ hand-off) + Phase 7 (quest flags).
 
 # Phase 9 — Environmental Interactions
 
-Goal: vents, ladders, keypads, emails/notes (lore), movable objects (crates/boxes). Reuses Task 7
-G4 phases 3–4 (jump, ladders) and Task 15 (UI).
+Goal: vents, ladders, keypads, emails/notes (lore), movable objects (crates/boxes). **Reviewed
+2026-12-01 against the shipped tree and split into three parts** — A and B are events-only, and C
+is the only part that adds words.
 
-Depends on Phase 1.
+Depends on Phase 1 (`crouch`, for the vent collider) + Task 15 Part C (TextBox) + Task 7 G4 phase 4
+(ladders, already shipped). Builds its own scene beside `FPS_Temp.scene`, the way Phase 6 Part C
+built `Inventory_Test.scene`.
 
-### New words
-- [ ] `crawl into vent <thing>` / `crawl out of vent` — vent mode (smaller collider, slower speed).
-- [ ] `climb ladder <thing>` — vertical movement along ladder (already in G4 phase 4).
-- [ ] `enter keypad <thing>` — opens code-entry UI.
-- [ ] `set code of <keypad> to <digits>` / `when code of <keypad> is entered` — code check.
-- [ ] `read <note>` / `show note "<text>"` — lore popup.
-- [ ] `push <thing>` / `pull <thing>` — sustained drag of physics crates (distinct from `push` impulse).
-- [ ] `stack <thing> on <thing>` — physics stacking.
+## Review (2026-12-01) — the draft, audited against the shipped tree
 
-### Bridge C#
-- [ ] `Runtime/VentVolume.cs`: trigger volume swaps player to crouch/small-collider mode, reroutes movement.
-- [ ] `Runtime/Ladder.cs` (G4 phase 4 reuse): X/Z lock to ladder axis, Y climb, span clamp, `me is climbing` condition.
-- [ ] `Bridge/FlaxActions`: `EnterKeypad` (numeric-entry UI, compares to stored code, unlocks door on match); `ReadNote` (lore popup UI); `DragObject` (sustained drag of a physics body); `StackObject` (snap-onto placement).
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+| Draft claim | Verdict |
+|---|---|
+| ladders ship today | **true** — `climb <thing>` / `climb down` / `climb Ladder speed <n>` / `stop climbing` / `me is climbing` and `me is above <thing> by <n>` are all registered, and `GameFiles/LadderTall.events` is the worked sheet. Nothing to build; Part A only verifies it in the new scene. |
+| keypad = TextBox + comparison, `when KeypadBox is submitted` | **half true** — the trigger ships (`TriggerKind.Submitted`, wired in `EventsManager`, classifier at `Triggers.cs`), but it is spelled **`when <thing> submits`**, not `... is submitted`, and it has **no `WordRegistry` row and no `keywords.html` row** (it is not in `Tests/keyword-gaps.txt` either, because that list only checks registry → docs). The draft's sample as written does not parse. Part B documents it; no word is added. |
+| `text of <thing> is <value>` compares the box | **true** — registered condition, reads the control's text, and `RtsEconomyTests` already drives a TextBox headlessly. |
+| note popup composes from shipped words | **true**, but the draft's `type text of NoteLabel to "…" speed 30` is not a shape the parser accepts — the typewriter word is **`type text "…" into NoteLabel speed 30`** (`set text of NoteLabel to "…"` is the instant form), and the focus trigger is `when <thing> loses focus`, not "lost focus". |
+| click the note/crate in first person | **unverified** — `HandleMouseClick` raycasts through `FlaxWorld.TryGetMouseRay(Input.MousePosition)`, and the `screenCenter` argument it is handed is never used, so there is no crosshair pick; with the pointer captured the pick is whatever the captured position reports. Part B opens panels with `focus` + keyboard instead of clicks, and the note prompt is `me is near Note by <n>` (XZ, so `me is above` covers a raised note). |
+| `push` covers kicking a crate | **true** — `push <thing> <direction> strength <n> [for <n> seconds]` reaches a dynamic body as an impulse. But the direction is the *target's* forward/back/left/right/up/down: there is no `push <thing> toward me`, which is exactly why a sustained drag cannot be composed. |
+| stack = `spawn` above another | **true** — `spawn Crate at StackSpot` clones the template (with its sheet) and PhysX stacks the dynamic bodies. This is scene data, not code. |
+| `Runtime/VentVolume.cs` and `Runtime/PhysicsGrab.cs` are "pure" | **not possible as named** — `Tests/EventManagerTests.csproj` compiles only `Events/*.cs` and `Runtime/*.cs`, so anything touching colliders, transforms, rigid bodies or Flax vectors cannot live there. Each becomes a pure rule file in `Runtime/` plus a thin Flax component in `Bridge/` (the `Stance` / `FlaxActions.SetStance` split). |
+| `Bridge/EventsManager.cs` needs to register vent volumes and grab targets as actors | **not needed** — `touches` already polls contacts on any actor with an `EventSheet`, and both features are driven by their own components; the only bridge work is a stance lock for the duct and the grab itself. |
+| "No new keywords required" | **true for A and B, false for C** — a grab has no entry point without words: nothing in the language can turn a spring on. Part C adds the climb-shaped pair `grab <thing>` / `stop grabbing` (see its decision block). |
+| `keywords.html` / `WordRegistry` need no changes | **false** — the keypad's `submits` trigger is undocumented, and Part C's two words need rows. The audit parses every printed example, so the new rows are checked, not just written. |
 
-### Files
-- [ ] `Source/Game/GameFiles/Environment.events` — vent/ladder/keypad/note sheets.
-- [ ] `Content/scenes/Environment_Test.scene` — vent shaft, ladder, keypad door, note, movable crates.
-- [ ] Unit tests: keypad wrong code → denied; right code → door unlocks; vent crawl shrinks collider.
+## What ships today — nothing to build
 
-### Done-when
-- [ ] Crawl into vent → smaller collider + slower speed; crawl out restores normal.
-- [ ] Keypad: enter wrong code → denied; right code → door unlocks/open.
-- [ ] Read note → lore text popup; close → back to game.
-- [ ] Push a crate → sustained drag; stack crate on another → physics stack holds.
+| Feature | Status | Where |
+|---|---|---|
+| `climb <thing>` / `climb down <thing>` / `climb Ladder speed <n>` / `stop climbing` / `me is climbing` | ✅ shipped | Task 7 G4 phase 4, `LadderTall.events` |
+| `me is above <thing> by <n>` (height, where `near` is XZ only) | ✅ shipped | Task 7 G4 phase 4 |
+| `when <thing> is focused` / `loses focus` / `text changes` | ✅ shipped | Task 15 Part C |
+| `when <thing> submits` | ✅ shipped, **undocumented** | `TriggerKind.Submitted` — Part B adds the doc row |
+| `text of <thing> is <value>`, `<thing> is focused` | ✅ shipped | Task 15 Part C conditions |
+| `focus` / `unfocus` / `select all <thing>` on a TextBox | ✅ shipped | Task 15 Part C |
+| `show`/`hide`/`show group`/`hide group`/`set text of` | ✅ shipped | Tasks 6 + 34 |
+| `type text "…" into <thing> speed <n>` / `when text finishes` | ✅ shipped | Task 35 (typewriter) |
+| `add to backlog` (the lore/journal list) | ✅ shipped | Task 35 |
+| `push <thing> <dir> strength <n> [for <n> seconds]` | ✅ shipped | Task 12 D |
+| `spawn <thing> at <thing>` / `teleport me to <thing>` | ✅ shipped | Tasks 3–4 |
+| `lock cursor` / `unlock cursor` / `toggle cursor lock` | ✅ shipped | Task_FPS Phase 1 |
+| `crouch` / `stand` / `toggle crouch`, `my Stance` | ✅ shipped | Task_FPS Phase 2 |
+| `when every <n> seconds`, `when <key> is pressed/released` | ✅ shipped | Tasks 2–3 |
+
+## Part A — Vents & ladders (verify + one pure rule + one component)
+
+Ladder: **verify only.** Add the shipped ladder to `Environment_Test.scene` and its sheet
+(`LadderTall.events`) to the player; nothing in C# or the language changes. The three exits, the
+let-go height and the top-of-span stop are the Task 7 behaviours.
+
+Simple vent: **events-only.** Walk into the duct crouched and it is just movement plus
+`teleport me to VentExit` for the far end. Sample (goes in `Environment.events`):
+
+```text
+# --- Environment.events (vents, simple) ---
+# A duct mouth at knee height: duck into it and the crawl is the crouch. A warp duct instead
+# ends with `teleport me to VentExit`.
+when W is held
+  me is near VentEntrance by 60
+  unless my Stance is "crouch"
+  crouch
+```
+
+True crawl: **one pure rule + one component.** The player crawls *inside* duct geometry with a
+shrunk collider and constrained movement.
+
+- `Runtime/VentCrawl.cs` (pure, no Flax types): `Inside(localX, localY, localZ, halfX, halfY,
+  halfZ)` and `Clamp(…, radius)` — brings a point back inside a box by the capsule radius on the
+  two lateral axes and clamps the length to the duct's ends, and centres on an axis thinner than
+  the capsule rather than producing NaN (the bridge warns once). No speed factor: `crouch` already
+  halves the pace, and a second one would charge twice.
+- `Bridge/VentVolume.cs` (Flax `Script` on the duct actor; its `BoxCollider` has IsTrigger ticked
+  and its local **+Z runs down the duct**): per tick, for each actor in the volume it calls
+  `FlaxActions.EnterVent(actor)` / `ExitVent(actor)`, and while inside it pushes the player's
+  position through the clamp. The duct's own collider does the real blocking; the clamp is the rail
+  that stops a diagonal crawl poking through a corner, so only the lateral axes are clamped and Y is
+  left to the CharacterController.
+- `FlaxActions.Body.cs` gains the stance lock: `EnterVent` forces `BodyStance.Crouch` and sets a
+  per-actor lock, while locked `stand` / `toggle crouch` warn once and change nothing (so
+  `FPS_Controls`' Ctrl-release cannot pop the player upright inside the duct). `ExitVent` drops the
+  lock and stands, restoring the authored capsule. `ForgetStance` (teleport / respawn / scene
+  teardown) clears the lock too, so a warp out of a duct never strands a locked crouch.
+- No names anywhere: the duct's orientation and size come from its own transform and collider, so
+  any duct actor with the component works.
+
+**Shipped 2026-12-01.** `Runtime/VentCrawl.cs` (`Inside` / `Clamp` / `Axis`, `MoveEpsilon` 0.5 cm,
+thin ducts centre instead of inverting) and `Bridge/VentVolume.cs` (component; its own transform and
+local +Z are the shaft, `Size` scaled by the actor, only actors with a `CharacterController`) land
+with the stance lock: `FlaxActions.SetStance` was split so `ApplyStance(runtime, sheet, actor,
+stance)` serves the words and the duct, `EnterVent` / `ExitVent` / `IsVentLocked` live beside it,
+`stand` and `toggle crouch` warn once and change nothing while locked, and `ForgetStance` clears
+the lock so a teleport out cannot strand a crouch. `GameFiles/Environment.events` ships the ladder
+(F: climb, mid-landing exit, let go) and the warp duct; `GameFiles/Environment_Player.events` is
+the scene's player sheet (`include "FPS_Player"` + `include "Environment"`), and
+`Content/scenes/Environment_Test.scene` was generated from `FPS_Temp.scene` (23 nodes: Ladder +
+collider, Ledge1–3, Duct + `VentVolume`, VentWarp/VentExit, Phase 7's `QuestsTest` removed, player
+sheet repointed). 20 checks in `Tests/Domains/EnvironmentTests.cs`; no word, registry row or
+`keywords.html` row was added.
+
+## Part B — Keypads, notes & lore panels (events-only + one doc row)
+
+Both features are a panel, a TextBox and shipped words. Interaction is **keyboard-first** so the
+captured pointer never has to travel: `focus` puts the caret in the box, `select all` lets a wrong
+code be retyped, and `lock cursor` hands the view back.
+
+Keypad (`Environment.events`), with the door reacting to one global:
+
+```text
+# --- Environment.events (keypad) ---
+# F opens the pad the player is standing at. The pointer comes back so the box can take digits,
+# and the code is compared on submit — `text of <thing> is <value>`, nothing new.
+when F is pressed
+  me is near Keypad by 90
+  show group keypad
+  unlock cursor
+  focus KeypadBox
+  select all KeypadBox
+  set text of KeypadBox to ""
+
+when KeypadBox submits
+  text of KeypadBox is "1234"
+  set OfficeDoorLocked to 0
+  play sound "unlock.wav"
+  hide group keypad
+  unfocus KeypadBox
+  lock cursor
+  show text "Unlocked."
+
+when KeypadBox submits
+  text of KeypadBox is not "1234"
+  play sound "denied.wav"
+  select all KeypadBox
+
+# --- OfficeDoor.events (the door's own sheet, no code) ---
+when OfficeDoorLocked changes
+  OfficeDoorLocked is 0
+  play anim "Open"
+```
+
+`set code of <keypad> to <digits>` / `when code of <keypad> is entered` stay **unbuilt**: they are
+sugar over `set OfficeDoorCode to "1234"` and the block above, and the shipped shapes already read
+well. Add them only if a second keypad proves the copy.
+
+Notes / lore (`Environment.events`) — different keys to open and close, so one press cannot do both:
+
+```text
+# --- Environment.events (notes) ---
+# F reads the note the player is facing, Q closes it. The same text goes to the backlog, so the
+# journal keeps every note the player has read. Swap `set text of` for `type text … into` for the
+# typewriter, and hang a `when text finishes` block off it if a "press Q" prompt should wait.
+when F is pressed
+  me is near NoteRoyal by 90
+  NoteOpen is 0
+  set NoteOpen to 1
+  show group note
+  unlock cursor
+  add to backlog "Note: the code is on the whiteboard."
+  type text "The code is on the whiteboard." into NoteLabel speed 30
+
+when Q is pressed
+  NoteOpen is 1
+  hide group note
+  lock cursor
+  set NoteOpen to 0
+```
+
+Docs (one shipped word, no new one): `WordRegistry` gains the missing
+`when <thing> submits` trigger row (example `when KeypadBox submits`) and `keywords.html` a UI row
+for it beside `text changes`, so the audit parses the example. Also record in `DESIGN.md §9` that
+`... is submitted` is not the spelling.
+
+## Part C — Crates (two shipped behaviours + one word pair)
+
+Stack and kick are already there:
+
+```text
+# --- Environment.events (crates) ---
+# A crate template with a RigidBody + BoxCollider drops onto the one below and PhysX stacks them.
+when 3 is pressed
+  spawn Crate at StackSpot
+
+# A kick: one impulse, or `for 0.2 seconds` to keep shoving (the crate's own forward).
+when V is pressed
+  me is near Crate by 140
+  push Crate forward strength 600
+```
+
+Sustained drag — the part that needs words. **Decision:** add the climb-shaped pair
+
+- `grab <thing>` — take a rigid body and hold it in front of the acting actor.
+- `stop grabbing` — let go (`grab` again while holding releases the old body first; one at a time).
+- mirrored into `my Grabbed` (the target's name, `""` when nothing is held), the way `crouch`
+  mirrors `my Stance` and the inventory mirrors `my HeldCell` — so a HUD or a gate reads
+  `my Grabbed is not ""` with **no condition word**.
+
+Rejected: a component that grabs whatever is under the crosshair on a hard-coded key (nothing
+authorable, and no crosshair pick exists yet), and `drop` (already the inventory word for putting a
+carried item down).
+
+- `Runtime/GrabSpring.cs` (pure): `Step(bodyPos, bodyVel, holdPos, strength, damping)` → an
+  acceleration clamped by `MaxAccel` (4000 cm/s²), plus `GravityCompensation(gravity)` so a held
+  crate neither sags nor floats, and `IsBroken(distance)` against `GrabBreak` (default 200 cm,
+  overridable as a global). The break is what makes a jammed crate let go instead of dragging the
+  player through a wall.
+- `Bridge/PhysicsGrab.cs`: the hold point is the actor's position + forward × `GrabDistance`
+  (default 120 cm) at the actor's own height; the force goes on through `AddForce(ForceMode.Force)`
+  with gravity left **on**, so releasing drops the crate. Refusals warn once and change nothing: no
+  such actor, no `RigidBody` on it ("… isn't a physics body — grab a crate, not a wall"), or a body
+  another actor already holds. Release on `stop grabbing`, on the holder's death/removal, on
+  `teleport` / `respawn` (same clear path as `ForgetStance`) and on the distance break — `my Grabbed`
+  is cleared on every one of them. Generic: any rigid body works, no crate names in C#.
+- `ActionWords.cs` + `EventParser.cs` + `WordRegistry.cs` + `FlaxActions.Execute.cs` for the two
+  shapes, with `keywords.html` rows (the audit parses both examples).
+
+## New words (complete list)
+
+- `[ ]` **Part A:** none.
+- `[ ]` **Part B:** none — `submits` ships and only needs its `WordRegistry` + `keywords.html` rows.
+- `[ ]` **Part C:** `grab <thing>` and `stop grabbing`, with `my Grabbed` as the read-back. No
+  `grab`/`release` condition word, no `drop` overload, no `push … toward`.
+
+## Bridge C# (only what truly needs it)
+
+- `[ ]` `Runtime/VentCrawl.cs` (pure) + `Bridge/VentVolume.cs` (component) — Part A.
+- `[ ]` `Bridge/FlaxActions/FlaxActions.Body.cs` + `FlaxActions.State.cs` — the duct stance lock
+  (`EnterVent` / `ExitVent`, cleared by `ForgetStance`).
+- `[ ]` `Runtime/GrabSpring.cs` (pure) + `Bridge/PhysicsGrab.cs` (component) — Part C.
+- `[ ]` `Runtime/ActionWords.cs`, `Events/EventParser.cs`, `Bridge/FlaxActions/FlaxActions.Execute.cs`
+  — the two grab shapes.
+- `[ ]` `Bridge/EventsManager.cs`, `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`,
+  `Runtime/AwarenessRegistry.cs`: **untouched.**
+
+## Files
+
+- `[x]` `Source/Game/GameFiles/Environment.events` — Part A ships the ladder and warp-duct block
+  with the scene setup in the header; Parts B/C append the keypad, note and crate blocks.
+- `[x]` `Source/Game/GameFiles/Environment_Player.events` — the scene's player sheet (`FPS_Player` +
+  `Environment`), so the `EventSheet` still names one file.
+- `[x]` `Content/scenes/Environment_Test.scene` — generated from `FPS_Temp.scene` (23 nodes): ladder
+  + collider, Ledge1–3, Duct + `VentVolume`, VentWarp/VentExit, the FPS rig kept as it was. Parts
+  B/C add the keypad door, the note panel and the crate stack to the same file.
+- `[ ]` `Tests/Domains/EnvironmentTests.cs` (new, registered in `Tests/Program.cs`) — Part A's clamp
+  math, Part B's `submits` descriptor + the keypad right/wrong path + the note's open/close
+  globals, Part C's spring math and both word shapes.
+- `[ ]` `keywords.html` — the `submits` row and the two grab rows.
+- `[ ]` `DESIGN.md §9` — the `submits` spelling, the duct stance lock, and the grab decision.
+- `[ ]` A `Session Log.md` row per part.
+
+## Done-when (by part)
+
+- `[x]` **A (code and content):** `VentCrawl` clamps a body back inside the box by the capsule
+  radius on every axis, centres a duct thinner than the body, is idempotent and ignores a
+  sub-`MoveEpsilon` hair; `Environment.events` uses only shipped words (one `climb`, two
+  `stop climbing`, one `teleport`) and the include chain expands; no duct word exists.
+- `[ ]` **A (editor play-check):** ladder climb, mid-landing exit and let-go in
+  `Environment_Test.scene`; walking into the duct while crouched slides along it and cannot leave
+  the box sideways; leaving restores the full capsule with no hop and no sink; `stand` inside a
+  duct warns once and changes nothing; a `teleport` out of a duct leaves no locked crouch; the warp
+  variant still works in a scene with no `VentVolume`. None of this can be driven headlessly — no
+  CharacterController exists in the suite.
+- `[ ]` **B:** wrong code → denied and the box is reselected; right code → the door's global flips,
+  the panel hides and the pointer comes back; F reads a note into its label and the backlog and Q
+  closes it; `when <thing> submits` is documented and its example parses.
+- `[ ]` **C:** `spawn Crate at StackSpot` stacks crates by itself; `push Crate forward strength 600`
+  moves a dynamic crate; `grab Crate` holds it in front of the player through a turn and a walk,
+  `stop grabbing` releases it and it falls, a crate jammed behind a wall breaks the grab at
+  `GrabBreak`, and a bodyless target warns and grabs nothing.
+- `[ ]` All new unit tests green, `dotnet build Source/Game.csproj -c Editor.Windows.Debug` 0
+  errors, no new keyword beyond Part C's two, and `Flax.Build -target=GameEditorTarget` run on a
+  machine that has Flax (still owed from Phase 6 Part G).
+
+## Risks / open questions
+
+- **The clamp moves a CharacterController.** If pushing the position each tick fights the
+  controller, the fallback is collider-only ducts (no clamp, no lateral rail) — decide in the scene
+  check, not in the spec.
+- **A, B and C's joints are scene checks.** The suite can drive the pure rules and the sheets, but
+  not a CharacterController, a trigger volume or a RigidBody; nothing here can be called verified
+  from green tests alone.
+- **First-person look follows a free pointer.** `LookDelta` returns `Input.MousePositionDelta`
+  whenever the cursor is not locked, so a panel that needs a mouse click turns the view while the
+  pointer travels. The samples stay keyboard-driven for that reason; gating look on the cursor lock
+  is a one-line `EventsManager` change if a panel ever needs a click, and it is not in this phase.
+- **`Escape` is taken.** `FPS_Controls` binds it to `toggle cursor lock`, so a panel must not also
+  close on Escape — hence F/Q above.
+- **`me is near` is XZ only.** A note on a shelf above the floor needs `me is above`/`below` beside
+  it, exactly as the ladder landings do.
 
 ---
 

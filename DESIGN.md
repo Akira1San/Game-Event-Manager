@@ -2343,6 +2343,25 @@ window around a broken runtime.
   project that never edits either file behaves exactly as before: the shipped file carries the
   same values that used to be compiled in, and saved bindings still win over it.
 
+- **A duct is a component, not a word (Task_FPS Phase 9 Part A):** `Runtime/VentCrawl.cs` is the
+  pure geometry — `Inside` answers the box, `Clamp` brings a body back inside it by the capsule
+  radius and reports only corrections bigger than `MoveEpsilon` (0.5 cm) so a crawler resting on
+  the rail is not nudged every tick, and a duct narrower than the capsule centres that axis instead
+  of inverting the limit. `Bridge/VentVolume.cs` is the scene half: its own transform and local
+  **+Z** are the shaft, `Size` is the full extent (scaled by the actor), and it only considers
+  actors with a `CharacterController`. Walking in is the input, because a duct is geometry and
+  every duct should behave the same way; a sheet reacts (`when me touches VentMouth`, `my Stance`)
+  but never drives the volume. The posture is locked while the body is inside: `FlaxActions.EnterVent`
+  forces the crouch through the same `ApplyStance` the `crouch` word now uses (extracted from
+  `SetStance`, so one capsule/sink/mirror path serves both), `stand` and `toggle crouch` warn once
+  and change nothing until `ExitVent`, and a teleport/respawn out of a duct clears the lock through
+  `ForgetStance`, so a warp can never strand a crouched capsule. Chosen over a `crawl` verb for the
+  reason Phase 6 chose click-then-click over drag: the volume needs a collider, a transform and a
+  per-tick rail anyway, and a word would have had to name one duct actor per shaft. The warp
+  variant needs no component at all — `teleport me to VentExit` is the whole prototype, and
+  `Environment.events` ships it beside the ladder lines (`climb` / `stop climbing` / `me is above`
+  from Task 7 G4, bound to F because `FPS_Controls` owns W/A/S/D/Q/E).
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

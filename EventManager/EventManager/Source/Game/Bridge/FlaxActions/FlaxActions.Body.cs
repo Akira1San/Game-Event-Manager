@@ -32,8 +32,31 @@ namespace Game
                 WarnOnce("\u201Ccrouch\u201D / \u201Cstand\u201D need to run on an actor's sheet \u2014 the global Game sheet has no body to posture.");
                 return;
             }
+            // A duct owns the posture while a body is inside it, so Ctrl released at the far end of
+            // a shaft cannot stand the player up through the roof (Task_FPS Phase 9 Part A).
+            if (IsVentLocked(me) && stance != BodyStance.Crouch)
+            {
+                WarnVentLock(me);
+                return;
+            }
             SheetInstance sheet = context.Sheet ?? EventsManager.Instance?.Runtime?.FindSheetFor(me);
-            if (sheet == null || sheet.Stance == stance)
+            if (sheet == null)
+                return;
+            ApplyStance(context.Runtime, sheet, me, stance);
+        }
+
+        /// <summary>
+        /// The stance swap itself, shared by the sheet words and the duct volume: shorten or restore
+        /// the capsule, sink the body so the feet stay on the floor (a first-person camera child
+        /// comes down with the head), mirror `my Stance`. <paramref name="sheet"/> is null only when
+        /// the body outlived its sheet — a duct exit after a teleport — which still restores the
+        /// authored capsule.
+        /// </summary>
+        private static void ApplyStance(EventRuntime runtime, SheetInstance sheet, Actor me, BodyStance stance)
+        {
+            if (me == null)
+                return;
+            if (sheet != null && sheet.Stance == stance)
                 return;
 
             CharacterController controller = EventSheet.FindCharacterController(me);
@@ -46,7 +69,7 @@ namespace Game
                         Height = controller.Height,
                         StepOffset = controller.StepOffset,
                         SlopeLimit = controller.SlopeLimit,
-                        GroundCheckDistance = sheet.GroundCheckDistance,
+                        GroundCheckDistance = sheet != null ? sheet.GroundCheckDistance : 0f,
                     }.Sanitized()
                     : new CharacterBodySettings();
                 StandBodies[me] = standBody;
@@ -75,8 +98,48 @@ namespace Game
                 StanceSink.Remove(me);
             }
 
-            sheet.Stance = stance;
-            context.Runtime?.Variables.SetLocal(me, Stance.Variable, ValueBox.OfText(Stance.NameOf(stance)));
+            if (sheet != null)
+                sheet.Stance = stance;
+            runtime?.Variables.SetLocal(me, Stance.Variable, ValueBox.OfText(Stance.NameOf(stance)));
+        }
+
+        /// <summary>True while a duct volume holds this actor's stance (Task_FPS Phase 9 Part A).</summary>
+        internal static bool IsVentLocked(Actor actor)
+            => actor != null && VentLocked.Contains(actor);
+
+        /// <summary>
+        /// A duct volume took the actor: force the crawl posture and lock it, so no sheet line can
+        /// stand the body up inside the shaft. Called once per enter by <see cref="VentVolume"/>.
+        /// </summary>
+        internal static void EnterVent(Actor actor)
+        {
+            if (actor == null)
+                return;
+            VentLocked.Add(actor);
+            EventRuntime runtime = EventsManager.Instance?.Runtime;
+            ApplyStance(runtime, runtime?.FindSheetFor(actor), actor, BodyStance.Crouch);
+        }
+
+        /// <summary>
+        /// The actor left the duct: drop the lock and stand, which restores the authored capsule and
+        /// undoes the sink. A body whose sheet is already gone still stands, so a teleport out of a
+        /// duct cannot strand a crouched capsule.
+        /// </summary>
+        internal static void ExitVent(Actor actor)
+        {
+            if (actor == null || !VentLocked.Remove(actor))
+                return;
+            VentWarned.Remove(actor);
+            EventRuntime runtime = EventsManager.Instance?.Runtime;
+            ApplyStance(runtime, runtime?.FindSheetFor(actor), actor, BodyStance.Stand);
+        }
+
+        /// <summary>One refusal per actor: a sheet that writes `stand` every tick says it once.</summary>
+        private static void WarnVentLock(Actor actor)
+        {
+            if (actor == null || !VentWarned.Add(actor))
+                return;
+            WarnOnce($"\u201C{actor.Name}\u201D is inside a duct \u2014 it stays crouched until it crawls out (Task_FPS Phase 9 Part A).");
         }
 
         /// <summary>
@@ -90,6 +153,9 @@ namespace Game
             if (subject == null)
                 return;
             StanceSink.Remove(subject);
+            // A warp out of a duct must not leave the posture locked behind it.
+            VentLocked.Remove(subject);
+            VentWarned.Remove(subject);
             if (StandBodies.TryGetValue(subject, out CharacterBodySettings standBody))
             {
                 StandBodies.Remove(subject);

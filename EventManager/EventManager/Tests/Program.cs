@@ -30,6 +30,7 @@ RunDialogueRunnerTests();
 RunDialogueShippedTests();
 RunUiListTests();
 RunQuestTests();
+RunEnvironmentTests();
 RunGameFileTests();
 RunAugTests();
 RunKeyboardFileTests();

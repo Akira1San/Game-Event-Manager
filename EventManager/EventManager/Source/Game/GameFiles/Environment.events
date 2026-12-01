@@ -1,0 +1,52 @@
+# ---------------- Environment.events (Task_FPS Phase 9 Part A) ----------------
+# The environmental set for `Environment_Test.scene`: a ladder you climb with F, and a warp duct
+# that needs no component at all.
+#
+# The crawl duct in that scene is the `VentVolume` script on the `Duct` actor, not a word: a duct
+# is scene geometry, so walking into it is the input. The volume crouches the body, rails it along
+# the duct's own +Z and refuses `stand` until it is out — a sheet only reacts (to the mouth with
+# `when me touches VentMouth`, to the posture with `my Stance`), and nothing here drives it.
+#
+# Ladder keys: F at the foot starts the climb, F at the mid landing steps off onto it, and F anywhere
+# else on the ladder lets go. The ladder words are Task 7 G4 phase 4 (`climb` / `stop climbing` /
+# `me is climbing` / `me is above`); F is used instead of `LadderTall.events`' W/S/E because
+# `FPS_Controls` already owns W/A/S/D/Q/E.
+#
+# SETUP (editor) — `Environment_Test.scene`:
+#   1. Player: `Environment_Player.events` (FPS_Player + this file), Camera child at eye height.
+#   2. Ladder: `Ladder` actor + BoxCollider, its Y the foot of the climb and the collider height the
+#      span; `Ledge1`/`Ledge2`/`Ledge3` markers on the floors it serves.
+#   3. Duct: `Duct` actor + `VentVolume`, local +Z down the shaft, `Size` a little taller than the
+#      crouched capsule and wider than the body.
+#   4. Warp duct: `VentWarp` at one mouth and `VentExit` at the other; no component needed.
+
+# --- the ladder ---------------------------------------------------------------------------
+# One press starts one climb: holding F would re-grab the ladder the moment the span ends.
+when F is pressed
+  unless me is climbing
+  me is on ground
+  me is near Ladder by 45
+  climb Ladder
+
+# --- the mid-landing exit -----------------------------------------------------------------
+# `me is above Ledge2 by 2` is the height question `near` cannot answer (near measures X/Z only),
+# so the same F both steps off at the landing and lets go everywhere else.
+when F is pressed
+  me is climbing
+  me is above Ledge2 by 2
+  stop climbing
+  move toward Ledge2 speed 120
+
+# --- letting go anywhere ------------------------------------------------------------------
+when F is pressed
+  me is climbing
+  unless me is above Ledge2 by 2
+  stop climbing
+
+# --- the warp duct ------------------------------------------------------------------------
+# The prototype crawl: a duct too short to bother railing. `teleport` is the same warp `respawn`
+# uses — moves, pushes and any climb are cleared and the body is placed at the far mouth.
+when F is pressed
+  me is on ground
+  me is near VentWarp by 60
+  teleport me to VentExit

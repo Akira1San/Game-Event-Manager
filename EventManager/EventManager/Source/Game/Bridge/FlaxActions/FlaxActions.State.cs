@@ -249,6 +249,13 @@ namespace Game
         /// <summary>How far each crouched actor was sunk so its feet stayed on the floor.</summary>
         private static readonly Dictionary<Actor, double> StanceSink = new Dictionary<Actor, double>();
 
+        /// <summary>The actors a duct volume has locked into a crawl (Task_FPS Phase 9 Part A):
+        /// `stand` is refused while the body is in here, and an exit stands it back up.</summary>
+        private static readonly HashSet<Actor> VentLocked = new HashSet<Actor>();
+
+        /// <summary>The actors already told that `stand` does nothing inside a duct.</summary>
+        private static readonly HashSet<Actor> VentWarned = new HashSet<Actor>();
+
         /// <summary>Where each actor was last tick, so a sprint only pays for stamina when the
         /// body actually moved (standing still while holding Shift is free).</summary>
         private static readonly Dictionary<Actor, Vector3> SprintMarks = new Dictionary<Actor, Vector3>();
