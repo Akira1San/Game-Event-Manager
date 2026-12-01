@@ -2726,10 +2726,12 @@ namespace Game
             if (descriptor.Kind == TriggerKind.SkillLearned)
                 return string.Equals(SkillTriggerName(signal.Name), SkillTriggerName(descriptor.RequireName),
                     StringComparison.OrdinalIgnoreCase);
-            // `when objective "<id>" is completed` (Task_FPS Phase 7): the id matches ignoring
-            // case, spaces and punctuation, like every other objective id. `when all objectives
-            // are completed` has no name, so the generic name check below answers it.
-            if (descriptor.Kind == TriggerKind.ObjectiveCompleted)
+            // `when objective "<id>" is completed` / `... is failed` (Task_FPS Phase 7): the id
+            // matches ignoring case, spaces and punctuation, like every other objective id. Each
+            // edge has its own kind, so a failure never reaches a completion handler. `when all
+            // objectives are completed` has no name, so the generic name check below answers it.
+            if (descriptor.Kind == TriggerKind.ObjectiveCompleted ||
+                descriptor.Kind == TriggerKind.ObjectiveFailed)
                 return Quests.SameId(signal.Name, descriptor.RequireName);
             if (descriptor.RequireName.Length == 0)
                 return true;
@@ -3627,9 +3629,11 @@ namespace Game
 
         /// <summary>
         /// <c>complete objective "&lt;id&gt;"</c> / <c>fail objective "&lt;id&gt;"</c> (Task_FPS
-        /// Phase 7): the one transition an objective accepts. Only a real change raises the
-        /// triggers, so a block a held key re-enters cannot complete (or fail) the same objective
-        /// twice, and `when all objectives are completed` fires on the last one only.
+        /// Phase 7): the one transition an objective accepts. Only a real change raises a trigger,
+        /// so a block a held key re-enters cannot complete (or fail) the same objective twice.
+        /// Completion raises <c>when objective … is completed</c> and may raise
+        /// <c>when all objectives are completed</c>; failure raises <c>when objective … is failed</c>
+        /// and nothing else, so the two banners stay on their own edges.
         /// </summary>
         private void ExecuteObjective(ObjectiveNode node)
         {
@@ -3646,8 +3650,13 @@ namespace Game
                 return;
             RefreshObjectives();
             // Every sheet hears the edge, so a mission sheet and a HUD can both react; the id is
-            // in the signal and matches however the trigger cases it.
-            RaisePushAll(new PushSignal { Kind = TriggerKind.ObjectiveCompleted, Name = id });
+            // in the signal and matches however the trigger cases it. A failure has its own edge
+            // so a "mission complete" banner can never hang off one.
+            RaisePushAll(new PushSignal
+            {
+                Kind = node.Failed ? TriggerKind.ObjectiveFailed : TriggerKind.ObjectiveCompleted,
+                Name = id,
+            });
             if (node.Failed)
                 return;
             if (Quests.AllCompleted(Variables))

@@ -82,11 +82,14 @@ namespace Game
             // `when my skills reset` is the actor's own tree, the same edge as the bare form
             // (Task 54 Part D); one registry row names both.
             shapes.Add(SplitShape("when my skills reset"));
-            // `when objective "<id>" is completed` names its id in quotes, and `when my objective
-            // ...` is the same edge (Task_FPS Phase 7). The shape matcher spells a quoted string
-            // `<name>`, while the registry row spells it `<id>` for the reader.
+            // `when objective "<id>" is completed` / `... is failed` name their id in quotes, and
+            // `when my objective ...` is the same edge (Task_FPS Phase 7). The shape matcher
+            // spells a quoted string `<name>`, while the registry rows spell it `<id>` for the
+            // reader.
             shapes.Add(SplitShape("when objective \"<name>\" is completed"));
             shapes.Add(SplitShape("when my objective \"<name>\" is completed"));
+            shapes.Add(SplitShape("when objective \"<name>\" is failed"));
+            shapes.Add(SplitShape("when my objective \"<name>\" is failed"));
             return shapes.ToArray();
         }
 

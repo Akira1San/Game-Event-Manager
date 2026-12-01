@@ -44,6 +44,11 @@ var questTrigger = TriggerClassifier.Classify(parser.Parse(
 Check(questTrigger.Kind == TriggerKind.ObjectiveCompleted &&
       questTrigger.RequireName == "reach lab",
     "`when objective \"<id>\" is completed` classifies as ObjectiveCompleted with its id");
+var questFailedTrigger = TriggerClassifier.Classify(parser.Parse(
+    "when objective \"save_hostage\" is failed\n  print \"x\"\n").Events[0]);
+Check(questFailedTrigger.Kind == TriggerKind.ObjectiveFailed &&
+      questFailedTrigger.RequireName == "save_hostage",
+    "`when objective \"<id>\" is failed` classifies as its own ObjectiveFailed edge");
 var questAllTrigger = TriggerClassifier.Classify(parser.Parse(
     "when all objectives are completed\n  print \"x\"\n").Events[0]);
 Check(questAllTrigger.Kind == TriggerKind.AllObjectivesCompleted &&
@@ -112,6 +117,9 @@ when all objectives are completed
   add 1 to AllDone
 
 when objective ""b"" is completed
+  add 1 to CompletedEdge
+
+when objective ""b"" is failed
   add 1 to FailedEdge
 "));
 questFailEngine.Tick(0);
@@ -119,7 +127,9 @@ questFailEngine.Tick(0.1);
 Check(questFailEngine.Variables.GetGlobal("AllDone").AsNumber() == 0,
     "a failed objective keeps `when all objectives are completed` from firing");
 Check(questFailEngine.Variables.GetGlobal("FailedEdge").AsNumber() == 1,
-    "`when objective` fires for a failure too, so a HUD can repaint");
+    "`when objective ... is failed` fires for the failure, so a HUD can repaint");
+Check(questFailEngine.Variables.GetGlobal("CompletedEdge").AsNumber() == 0,
+    "a failure never raises `when objective ... is completed`, so a success banner stays quiet");
 
 // A complete/failed objective is terminal, and re-staging it keeps the state (a scene's
 // `when scene starts` after a load must not reset a run).

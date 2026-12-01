@@ -2192,9 +2192,10 @@ window around a broken runtime.
   (`reach lab`, `reach-lab` and `ReachLab` are one objective) because those characters cannot
   live in a variable name, so the variables are lower-case (`Objective_reachlab_State`) even when
   the sheet writes the id for a human. Complete and failed are terminal and a repeat is a quiet
-  no-op, so a held key re-entering a block cannot push the completion edge twice; a failure raises
-  the same completion edge (a HUD repaints) but keeps `when all objectives are completed` from
-  ever firing. The tracker is not a data file and not a word: the pending objectives' text is
+  no-op, so a held key re-entering a block cannot push an edge twice. The two outcomes are two
+  edges on purpose: `when objective "<id>" is completed` and `when objective "<id>" is failed`, so
+  a "mission complete" banner can never hang off a failure; a failure also keeps
+  `when all objectives are completed` from ever firing. The tracker is not a data file and not a word: the pending objectives' text is
   painted into the list `ObjectiveList` in id order on every change and on `when scene starts`, so
   a mission needs authored rows (`ObjectiveListRow1`, …) and no `add row` bookkeeping. Staging an
   objective again keeps its state, so a scene's `when scene starts` re-stages the mission after a

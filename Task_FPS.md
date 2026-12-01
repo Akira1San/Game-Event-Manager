@@ -833,7 +833,7 @@ a `ProgressionSystem` that did not need to exist. What landed is the smallest se
 
 | Need | Verdict |
 |---|---|
-| stage/complete/fail an objective, hear its edge, hear "all done" | **new** — `Runtime/Quests.cs` + 3 actions + 2 triggers |
+| stage/complete/fail an objective, hear either edge, hear "all done" | **new** — `Runtime/Quests.cs` + 3 actions + 3 triggers |
 | the tracker on screen | **derived** — the pending objectives paint the list `ObjectiveList` (Task 34's paint); no `add row` lines, no `show`/`hide objective` |
 | a journal | **shipped** — `add to backlog` + `show group journal` (Task 35); `add journal entry` dropped |
 | mission state, failure, restart | **shipped** — `set MissionState to "failed"` is a plain `set`, and `when MissionState becomes "failed"` is the shipped `<var> becomes` trigger; `restart scene` / `load scene` are the failure path |
@@ -843,13 +843,14 @@ a `ProgressionSystem` that did not need to exist. What landed is the smallest se
 - [x] `set objective "<id>" to "<text>"` — stages the objective and its tracker line.
 - [x] `complete objective "<id>"` / `fail objective "<id>"` — the only transitions, terminal, and a
       repeat is a quiet no-op.
-- [x] `when objective "<id>" is completed` / `when all objectives are completed` — the edges; a
-      failure raises the first and blocks the second.
+- [x] `when objective "<id>" is completed`, `when objective "<id>" is failed` and
+      `when all objectives are completed` — three edges, because a success banner and a failure
+      banner must not share one: a failure raises `is failed` only, and blocks all-completed.
 - [x] `Runtime/Quests.cs` (pure): ids are discovered from the globals (`Objective_<id>_Text`,
       `Objective_<id>_State` = 0/1/2), so a save, a reload and a hot reload all rebuild for free.
       Ids match ignoring case, spaces and punctuation. The tracker repaints on every change and on
       `when scene starts`; a scene that never stages an objective never touches the list.
-- [x] `WordRegistry` rows + `keywords.html` rows for all five shapes; the audit parses every
+- [x] `WordRegistry` rows + `keywords.html` rows for all six shapes; the audit parses every
       printed example.
 
 ### Bridge C# — none
