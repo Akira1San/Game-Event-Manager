@@ -823,38 +823,64 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
 Goal: mission objectives, quest log, mission failure, branching outcomes, XP table, Praxis
 awards. Reuses Task 16 Part G (levels/stats) for the scoring baseline.
 
-Depends on Phase 1 + Phase 2 (Praxis awards).
+Depends on Phase 1 + Phase 2 (Praxis awards). **Shipped 2026-11-30** — one small pure runtime and
+five words; everything else on this page is events, because it already was.
 
-### New words
-- [ ] `set objective "<id>" to "<text>"` / `show objective "<id>"` / `hide objective "<id>"`.
-- [ ] `complete objective "<id>"` / `fail objective "<id>"`.
-- [ ] `when objective "<id>" is completed` / `when all objectives are completed`.
-- [ ] `set mission state to "<state>"` — "active"/"failed"/"complete".
-- [ ] `when mission state becomes "failed"` — game over / restart.
-- [ ] `add journal entry "<text>"` / `show journal`.
-- [ ] `add <n> XP` / `my XP is <n>` / `my XP to next level is <n>`.
-- [ ] `when my XP becomes <n>` — level-up trigger.
-- [ ] `gain <n> Praxis` / `my Praxis is <n>`.
-- [ ] `award <n> XP for "<reason>"` — e.g. stealth takedown, hack success.
+### Review (2026-11-30) — the draft, audited against the shipped tree
 
-### Bridge C#
-- [ ] `Runtime/QuestManager.cs` (pure): objective registry, completion conditions, quest log UI, failure states.
-- [ ] `Runtime/ProgressionSystem.cs`: XP table, level-ups grant Praxis points.
-- [ ] `Bridge/FlaxActions`: objective tracker UI, journal panel, mission-failure → `load scene` checkpoint or `restart scene`.
-- [ ] XP reasons: stealth takedown, hack success, exploration, objective completion; non-lethal vs lethal multipliers.
-- [ ] `WordRegistry.cs` + `EventParser.cs` + `keywords.html` rows.
+Half the new-word list duplicated shipped behaviour, and the phase's "Bridge C#" section asked for
+a `ProgressionSystem` that did not need to exist. What landed is the smallest set that composes:
+
+| Need | Verdict |
+|---|---|
+| stage/complete/fail an objective, hear its edge, hear "all done" | **new** — `Runtime/Quests.cs` + 3 actions + 2 triggers |
+| the tracker on screen | **derived** — the pending objectives paint the list `ObjectiveList` (Task 34's paint); no `add row` lines, no `show`/`hide objective` |
+| a journal | **shipped** — `add to backlog` + `show group journal` (Task 35); `add journal entry` dropped |
+| mission state, failure, restart | **shipped** — `set MissionState to "failed"` is a plain `set`, and `when MissionState becomes "failed"` is the shipped `<var> becomes` trigger; `restart scene` / `load scene` are the failure path |
+| XP, levels, Praxis | **shipped** — `my XP` / `my MaxXP` / `my Level` / `my Praxis` with `add`/`set`; `add <n> XP`, `my XP is <n>`, `my XP to next level`, `when my XP becomes <n>`, `gain <n> Praxis` and `award <n> XP for "<reason>"` dropped as duplicates |
+
+### New words (all shipped)
+- [x] `set objective "<id>" to "<text>"` — stages the objective and its tracker line.
+- [x] `complete objective "<id>"` / `fail objective "<id>"` — the only transitions, terminal, and a
+      repeat is a quiet no-op.
+- [x] `when objective "<id>" is completed` / `when all objectives are completed` — the edges; a
+      failure raises the first and blocks the second.
+- [x] `Runtime/Quests.cs` (pure): ids are discovered from the globals (`Objective_<id>_Text`,
+      `Objective_<id>_State` = 0/1/2), so a save, a reload and a hot reload all rebuild for free.
+      Ids match ignoring case, spaces and punctuation. The tracker repaints on every change and on
+      `when scene starts`; a scene that never stages an objective never touches the list.
+- [x] `WordRegistry` rows + `keywords.html` rows for all five shapes; the audit parses every
+      printed example.
+
+### Bridge C# — none
+- [x] No `ProgressionSystem`, no quest UI code: the tracker is a Task 34 list, the journal is the
+      backlog, and mission failure is `restart scene` in the sheet.
 
 ### Files
-- [ ] `Source/Game/GameFiles/Quests.events` — mission objectives sheet.
-- [ ] `Source/Game/GameFiles/Progression.events` — XP/Praxis sheet.
-- [ ] `Content/scenes/Mission_Test.scene` — objective markers, journal UI, failure trigger.
-- [ ] Unit tests: objective complete → tracker updates; all objectives complete → mission state complete; XP threshold → level-up + Praxis.
+- [x] `Source/Game/GameFiles/Quests.events` — the mission: stages two objectives on
+      `when scene starts`, completes them on the `"reached_lab"` / `"found_key"` messages, fails on
+      `"alarm"`, and handles both ends (`when all objectives are completed` → complete,
+      `when MissionState becomes "failed"` → say why and `restart scene`). The header is the editor
+      setup (global `Game` actor, `ObjectiveList` rows, `MissionLabel`).
+- [x] `Source/Game/GameFiles/Progression.events` — XP/level/Praxis, events-only: `when Kills Total
+      changes → add 25 to my XP`, one threshold block that carries the remainder and pays one
+      Praxis, two `bind` HUD lines. No new variable beside the shipped four.
+- [x] Unit tests: `Tests/Domains/QuestTests.cs` (30 checks) — the three action shapes and their
+      friendly errors, both trigger descriptors, staging + state globals, the tracker's pending
+      rows and order, the completion edge firing once, all-completed firing once, a failure
+      blocking it while still raising the edge, terminal states, id matching, the unknown-id
+      warning, a blank staged line, a save/restore rebuild from globals, and both shipped sheets
+      (every objective line typed, every other line a shipped word, no invented variable).
 
 ### Done-when
-- [ ] Mission start → objectives shown; completing all → "Mission complete!" + next level.
-- [ ] Failing an objective → mission state failed → game over/restart.
-- [ ] XP awarded for actions; crossing a threshold grants a level + Praxis.
-- [ ] Journal shows entries; objective tracker lists active objectives.
+- [x] Mission start → objectives shown; completing all → "Mission complete!" + the next step.
+      (The sheet prints and `show text`s; the "next level" hand-off is content — `next level` or
+      `load scene` — because a mission can end a story as easily as advance it.)
+- [x] Failing an objective → mission state failed → the scene restarts (after a 2 s beat).
+- [x] XP awarded for actions; crossing a threshold grants a level + Praxis (Progression.events).
+- [x] Journal shows entries; the objective tracker lists the active objectives.
+- [ ] Editor play-check: the tracker rows on screen and the mission→restart path in play. Needs the
+      `ObjectiveList` actors and the `Game` actor wired, so it is a scene check, not a suite one.
 
 ---
 
@@ -976,7 +1002,7 @@ Depends on Phase 1 + Phase 3 + Phase 5.
 - [ ] Hacking minigame, cameras, turrets, alarms, laser grids (Phase 5).
 - [ ] Grid inventory (Phase 6 A–C), credits & vendors (6 D), crafting (6 E), weapon slots/ammo
   decisions recorded (6 F).
-- [ ] Objectives, quest log, XP, Praxis awards, mission fail/complete (Phase 7).
+- [x] Objectives, quest log, XP, Praxis awards, mission fail/complete (Phase 7).
 - [ ] Save/load, checkpoints, quicksave (Phase 8).
 - [ ] Vents, ladders, keypads, notes, movable crates (Phase 9).
 - [ ] Lethal/non-lethal tracking changes NPC dialogue (Phase 10).

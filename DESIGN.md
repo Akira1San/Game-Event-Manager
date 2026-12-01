@@ -2182,6 +2182,40 @@ window around a broken runtime.
   announces the level-up. Entirely events-only — no new C# word, no `XP-threshold helper`. Enemy
   sheets add `1 to EnemyKills` on death, and `EnemyKills` starts at 0 in `Game_rpg.events`.
 
+- **Missions are objectives in globals, not a quest manager (Task_FPS Phase 7):** three words —
+  `set objective "<id>" to "<text>"`, `complete objective "<id>"`, `fail objective "<id>"` — and
+  two triggers — `when objective "<id>" is completed`, `when all objectives are completed`.
+  `Runtime/Quests.cs` is pure rules over ordinary globals: every objective owns
+  `Objective_<id>_Text` and `Objective_<id>_State` (0 pending, 1 complete, 2 failed), written
+  lazily, so `save game` (Task 30) restores a mission with no save section of its own and a HUD
+  reads `Objective_reachlab_State is 1`. An id matches ignoring case, spaces and punctuation
+  (`reach lab`, `reach-lab` and `ReachLab` are one objective) because those characters cannot
+  live in a variable name, so the variables are lower-case (`Objective_reachlab_State`) even when
+  the sheet writes the id for a human. Complete and failed are terminal and a repeat is a quiet
+  no-op, so a held key re-entering a block cannot push the completion edge twice; a failure raises
+  the same completion edge (a HUD repaints) but keeps `when all objectives are completed` from
+  ever firing. The tracker is not a data file and not a word: the pending objectives' text is
+  painted into the list `ObjectiveList` in id order on every change and on `when scene starts`, so
+  a mission needs authored rows (`ObjectiveListRow1`, …) and no `add row` bookkeeping. Staging an
+  objective again keeps its state, so a scene's `when scene starts` re-stages the mission after a
+  load without resetting what the run did. Dropped from the draft, and why: `show`/`hide objective`
+  (an objective exists once its text is set; the tracker shows the pending ones), `set mission
+  state` and `when mission state becomes` (plain `set` and the shipped `<var> becomes` already do
+  it — `MissionState` is a content convention, not a runtime variable), and `add journal entry`
+  (`add to backlog`, Task 35).
+
+- **XP, levels and Praxis stay events (Task_FPS Phase 7):** `GameFiles/Progression.events` levels
+  the player with the shipped variables — `my XP`, `my MaxXP`, `my Level`, `my Praxis` — one
+  `when Kills Total changes → add 25 to my XP`, and one threshold block that carries the remainder
+  (`set my XP to my XP - my MaxXP`), raises `my Level`, sets the next threshold as one expression
+  (`set my MaxXP to 100 * my Level`, Task 29) and pays one `add 1 to my Praxis`. No
+  `ProgressionSystem`, no XP table, and no `add <n> XP` / `gain Praxis` / `my XP to next level` /
+  `when my XP becomes <n>` words: those four duplicate `add … to my XP`, `add … to my Praxis` and
+  the shipped `becomes` trigger, and a sixth per-actor variable was refused. `my Level` keeps its
+  shipped meaning (the character's level); the scene's level stays `level number` / `level name` /
+  `set level to <n>`. Praxis is the Phase 2 currency, earned here with the same `add` a level's
+  unlock spends.
+
 - **A skill tree is data, and every learned level leaves a receipt (Task 54 Parts B–D):** the
   tree is rows in `SkillTree.events` (`Cost`, `MaxLevel`, `Prereq`/`PrereqLevel`, `Buff`,
   `BuffAmount`, `Stat`, `Spell`), so a game adds a branch by adding rows and never writes C#.

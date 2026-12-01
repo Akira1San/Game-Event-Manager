@@ -468,6 +468,9 @@ namespace Game
         /// <summary>Refusals already said (Task_FPS Phase 6 Part E): a key held down repeats the
         /// same `combine` line, and the same refusal should not be logged twice.</summary>
         private readonly HashSet<string> combineWarned = new HashSet<string>();
+        /// <summary>Objective ids already warned about (Task_FPS Phase 7): a door re-entered every
+        /// tick must not repeat "I don't know that objective" on every touch.</summary>
+        private readonly HashSet<string> objectiveWarned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The global `my cursor` reads and `when cursor changes` watches (Task 48
         /// Part E). The bridge writes the resolved name here every frame.</summary>
@@ -906,6 +909,9 @@ namespace Game
             // before it loaded (Task 34 Part A).
             foreach (string listName in Lists.Names())
                 OnListChanged(listName, Lists.RowsFor(listName));
+            // The objective tracker is derived from quest state (Task_FPS Phase 7), so a scene
+            // that reloads after a save repaints the objectives the run already staged.
+            RefreshObjectives();
             // Grids repaint the same way, so a bag window comes back after a scene change
             // (Task 34 Part B).
             foreach (string gridName in Grids.Names())
@@ -2720,6 +2726,11 @@ namespace Game
             if (descriptor.Kind == TriggerKind.SkillLearned)
                 return string.Equals(SkillTriggerName(signal.Name), SkillTriggerName(descriptor.RequireName),
                     StringComparison.OrdinalIgnoreCase);
+            // `when objective "<id>" is completed` (Task_FPS Phase 7): the id matches ignoring
+            // case, spaces and punctuation, like every other objective id. `when all objectives
+            // are completed` has no name, so the generic name check below answers it.
+            if (descriptor.Kind == TriggerKind.ObjectiveCompleted)
+                return Quests.SameId(signal.Name, descriptor.RequireName);
             if (descriptor.RequireName.Length == 0)
                 return true;
             // `when me is selected` / `when me is deselected`: the signal is broadcast, so
@@ -3305,6 +3316,14 @@ namespace Game
                 {
                     ExecuteFillList(context, fillList);
                 }
+                else if (statement is SetObjectiveNode setObjective)
+                {
+                    ExecuteSetObjective(context, setObjective);
+                }
+                else if (statement is ObjectiveNode objective)
+                {
+                    ExecuteObjective(objective);
+                }
                 else if (statement is ClearGridNode clearGrid)
                 {
                     ExecuteClearGrid(clearGrid);
@@ -3484,6 +3503,8 @@ namespace Game
                     {
                         Variables.WipeGlobals();
                         Levels.Reseed(Variables);
+                        // Every objective was a global, so the tracker is empty now.
+                        RefreshObjectives();
                         continue;
                     }
                     // A `spawn Bullet` on a player's sheet is a shot fired — the accuracy
@@ -3585,6 +3606,67 @@ namespace Game
                         CursorHidden = false;
                     break;
             }
+        }
+
+        /// <summary>
+        /// <c>set objective "&lt;id&gt;" to "&lt;text&gt;"</c> (Task_FPS Phase 7): stages the
+        /// objective and repaints the tracker. The text is a value, so `set objective "find_key" to
+        /// my ObjectiveText` works like any other `set`.
+        /// </summary>
+        private void ExecuteSetObjective(EventContext context, SetObjectiveNode node)
+        {
+            string id = Quests.Canonical(node.Id);
+            if (id.Length == 0)
+            {
+                OnRuntimeWarning($"`set objective \"{node.Id}\"` has no usable id — an id needs at least one letter or digit, like `set objective \"reach_lab\" to \"Reach the lab\"`.");
+                return;
+            }
+            Quests.Set(Variables, id, context.Evaluate(node.Value).AsText());
+            RefreshObjectives();
+        }
+
+        /// <summary>
+        /// <c>complete objective "&lt;id&gt;"</c> / <c>fail objective "&lt;id&gt;"</c> (Task_FPS
+        /// Phase 7): the one transition an objective accepts. Only a real change raises the
+        /// triggers, so a block a held key re-enters cannot complete (or fail) the same objective
+        /// twice, and `when all objectives are completed` fires on the last one only.
+        /// </summary>
+        private void ExecuteObjective(ObjectiveNode node)
+        {
+            string id = Quests.Canonical(node.Id);
+            string shape = node.Failed ? "fail" : "complete";
+            if (!Quests.Exists(Variables, id))
+            {
+                if (objectiveWarned.Add(id))
+                    OnRuntimeWarning($"I don't know the objective \u201C{node.Id}\u201D \u2014 `{shape} objective` needs one that was staged first, like `set objective \"{id}\" to \"…\"`. The staged objectives are {(Quests.Ids(Variables).Count == 0 ? "none yet" : "" + string.Join(", ", Quests.Ids(Variables)))}.");
+                return;
+            }
+            bool changed = node.Failed ? Quests.Fail(Variables, id) : Quests.Complete(Variables, id);
+            if (!changed)
+                return;
+            RefreshObjectives();
+            // Every sheet hears the edge, so a mission sheet and a HUD can both react; the id is
+            // in the signal and matches however the trigger cases it.
+            RaisePushAll(new PushSignal { Kind = TriggerKind.ObjectiveCompleted, Name = id });
+            if (node.Failed)
+                return;
+            if (Quests.AllCompleted(Variables))
+                RaisePushAll(new PushSignal { Kind = TriggerKind.AllObjectivesCompleted });
+        }
+
+        /// <summary>
+        /// Repaints the objective tracker from quest state (Task_FPS Phase 7). The rows are the
+        /// pending objectives' text in id order, so a completed or failed objective leaves the
+        /// tracker with no per-sheet bookkeeping. A game that never stages an objective never
+        /// touches the list — and so never warns about missing row actors in every other scene.
+        /// </summary>
+        private void RefreshObjectives()
+        {
+            var rows = Quests.PendingTexts(Variables);
+            if (rows.Count == 0 && Lists.CountOf(Quests.TrackerList) == 0)
+                return;
+            Lists.Fill(Quests.TrackerList, rows);
+            OnListChanged(Quests.TrackerList, Lists.RowsFor(Quests.TrackerList));
         }
 
         /// <summary><c>clear list &lt;thing&gt;</c> — Task 34 Part A. Forgets the rows; the bridge

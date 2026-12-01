@@ -1,0 +1,71 @@
+# ---------------- Quests.events (Task_FPS Phase 7: missions & objectives) ----------------
+# One mission, told in mission state, objectives and the tracker. This sheet runs on the global
+# actor (the same permanent `Game` actor that already runs Game.events), so every scene shares
+# the run's mission.
+#
+# HOW IT FITS TOGETHER
+#   * `set objective "<id>" to "<text>"` stages an objective and its tracker line.
+#   * `complete objective "<id>"` / `fail objective "<id>"` are the only transitions, and each
+#     happens once: a door re-entered every tick cannot complete the same objective twice.
+#   * The pending objectives paint the list `ObjectiveList` in id order on their own — the words
+#     do not fill a list, so a tracker needs no `add row` lines and no per-objective booleans.
+#   * The state is two plain globals per objective, `Objective_<Id>_Text` and
+#     `Objective_<Id>_State` (0 pending, 1 complete, 2 failed), so `save game` keeps the mission
+#     with no save section of its own and a HUD can read `Objective_ReachLab_State is 1`.
+#   * `MissionState` is not a runtime variable: it is a plain global this sheet writes, so a game
+#     can use different states, or none.
+#
+# SCENE SETUP (editor)
+#   1. This sheet on the global `Game` actor (Event File = Quests).
+#   2. The tracker: an actor named `ObjectiveList` whose UIControl children are `ObjectiveListRow1`,
+#      `ObjectiveListRow2`, … (Task 34's list paint). Author as many rows as the mission can have
+#      objectives at once; a blank row hides.
+#   3. `MissionLabel` (optional): a Label for the `bind` below.
+#   4. `show text` draws on the existing GameText control; `print` is enough to try it without one.
+#
+# The interactive actors only send the message; the mission decides what it means:
+#   Door.events:        when me touches Door
+#                         send message "reached_lab" to Game
+#   Key.events:         when me touches Key
+#                         send message "found_key" to Game
+#   AlarmPanel.events:  when me touches AlarmPanel
+#                         send message "alarm" to Game
+# (any actor named `Game` on the global sheet works — `send message` targets by name)
+#
+# XP is not awarded here: `my XP` is the player's own variable, so the player's sheet does it
+# (see Progression.events). A mission that awards XP on completion sends a message instead.
+
+bind MissionLabel to MissionState format "Mission: {0}"
+
+# ---- the mission is set up on every scene start; state already won is kept ----
+when scene starts
+  set MissionState to "active"
+  set objective "reach_lab" to "Reach the lab"
+  set objective "find_key" to "Find the lab key"
+
+# ---- objectives complete on the message the world sends ----
+when message "reached_lab" arrives
+  complete objective "reach_lab"
+
+when message "found_key" arrives
+  complete objective "find_key"
+
+# ---- a failure is a choice the mission makes, in the same block ----
+when message "alarm" arrives
+  fail objective "find_key"
+  set MissionState to "failed"
+
+# ---- the success gate: every objective is done and none failed ----
+when all objectives are completed
+  set MissionState to "complete"
+  add to backlog "Mission complete: the lab is reached and the key is found."
+  show text "Mission complete!"
+  print "Mission complete!"
+
+# ---- the failure path: say why, then put the scene back ----
+when MissionState becomes "failed"
+  add to backlog "Mission failed: the alarm was raised."
+  show text "Mission failed"
+  print "Mission failed — restarting the scene."
+  wait 2 seconds
+  restart scene

@@ -135,6 +135,13 @@ namespace Game
         /// <summary><c>when game loads</c> — raised after a save was loaded and restored
         /// (Task 30 Part E).</summary>
         GameLoads,
+        /// <summary><c>when objective "&lt;id&gt;" is completed</c> (Task_FPS Phase 7) — raised once,
+        /// on the transition, so a re-complete is a no-op. Every sheet hears it; the id matches
+        /// ignoring case, spaces and punctuation like every other objective id.</summary>
+        ObjectiveCompleted,
+        /// <summary><c>when all objectives are completed</c> (Task_FPS Phase 7) — raised once when
+        /// the last pending objective completes, and only when nothing failed.</summary>
+        AllObjectivesCompleted,
     }
 
     /// <summary>
@@ -208,6 +215,24 @@ namespace Game
 
             if (words.Length >= 2 && words[0] == "every")
                 return EveryDescriptor(trigger, ev);
+            // `when objective "<id>" is completed` / `when my objective ...` (Task_FPS Phase 7):
+            // a mission objective's edge, checked before the generic `is` conditions so
+            // `objective` is never read as a variable name.
+            {
+                int at = words.Length > 0 && words[0] == "my" ? 1 : 0;
+                if (words.Length == at + 4 && words[at] == "objective" &&
+                    trigger[at + 1].Type == TokenType.Str && words[at + 2] == "is" &&
+                    words[at + 3] == "completed")
+                    return new TriggerDescriptor
+                    {
+                        Kind = TriggerKind.ObjectiveCompleted,
+                        RequireName = trigger[at + 1].Text,
+                    };
+            }
+            // `when all objectives are completed` — the success gate, with no id to match.
+            if (words.Length == 4 && words[0] == "all" && words[1] == "objectives" &&
+                words[2] == "are" && words[3] == "completed")
+                return new TriggerDescriptor { Kind = TriggerKind.AllObjectivesCompleted };
             if (words.Length >= 2 && words[0] == "wheel")
                 return new TriggerDescriptor
                 {

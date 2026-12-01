@@ -82,6 +82,11 @@ namespace Game
             // `when my skills reset` is the actor's own tree, the same edge as the bare form
             // (Task 54 Part D); one registry row names both.
             shapes.Add(SplitShape("when my skills reset"));
+            // `when objective "<id>" is completed` names its id in quotes, and `when my objective
+            // ...` is the same edge (Task_FPS Phase 7). The shape matcher spells a quoted string
+            // `<name>`, while the registry row spells it `<id>` for the reader.
+            shapes.Add(SplitShape("when objective \"<name>\" is completed"));
+            shapes.Add(SplitShape("when my objective \"<name>\" is completed"));
             return shapes.ToArray();
         }
 
@@ -672,6 +677,22 @@ namespace Game
                 var deleteRaw = new RawActionNode { Line = line.Line };
                 deleteRaw.Words.AddRange(line.Words);
                 line.Statement = deleteRaw;
+                return;
+            }
+            // `complete objective "<id>"` / `fail objective "<id>"` (Task_FPS Phase 7): neither
+            // verb is an action word anywhere else, so they are read here and become their own
+            // statement rather than a raw action a later system might try to interpret.
+            if ((first.Text == "complete" || first.Text == "fail") && line.Words.Count >= 2 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "objective")
+            {
+                if (line.Words.Count != 3 || line.Words[2].Type != TokenType.Str)
+                    throw new ParseException($"`{first.Text} objective` names the objective in quotes — `{first.Text} objective \"reach_lab\"`", line.Line);
+                line.Statement = new ObjectiveNode
+                {
+                    Line = line.Line,
+                    Id = line.Words[2].Text,
+                    Failed = first.Text == "fail",
+                };
                 return;
             }
             if (Array.IndexOf(WordRegistry.ActionWords, first.Text) >= 0)
@@ -1311,6 +1332,21 @@ namespace Game
         private StatementNode ParseSet(BodyLineNode line)
         {
             var words = line.Words;
+            // `set objective "<id>" to "<text>"` — a mission objective (Task_FPS Phase 7), not a
+            // global variable called "objective". The id is quoted like every other named thing,
+            // so `set objective "reach lab" to "Reach the lab"` keeps the space in the text but
+            // not in the variable name (see Quests.Canonical).
+            if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "objective")
+            {
+                if (words.Count < 5 || words[2].Type != TokenType.Str ||
+                    words[3].Type != TokenType.Word || words[3].Text != "to")
+                    throw new ParseException("`set objective` reads `set objective \"<id>\" to \"<text>\"` — the id in quotes, like `set objective \"reach_lab\" to \"Reach the lab\"`", line.Line);
+                var objectiveNode = new SetObjectiveNode { Line = line.Line, Id = words[2].Text };
+                int objectiveIndex = 4;
+                objectiveNode.Value = ReadValue(words, ref objectiveIndex, line.Line);
+                CheckEndOfLine(words, objectiveIndex, line.Line, "set objective \"<id>\" to \"<text>\"");
+                return objectiveNode;
+            }
             // `set game file to "<name>"` — the scene-wide global sheet (Task 23): an action word,
             // not a global variable called "game".
             if (words.Count >= 3 && words[1].Type == TokenType.Word && words[1].Text == "game" &&

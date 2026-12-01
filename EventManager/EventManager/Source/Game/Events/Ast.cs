@@ -493,4 +493,22 @@ namespace Game
     {
         public double Seconds = 5.0;
     }
+
+    /// <summary><c>set objective "&lt;id&gt;" to "&lt;text&gt;"</c> — stages a mission objective
+    /// and its tracker line (Task_FPS Phase 7). The state lives in
+    /// <see cref="Quests"/>' globals, so a save and a reload keep it.</summary>
+    public class SetObjectiveNode : StatementNode
+    {
+        public string Id = "";
+        public ValueNode Value = new TextValue();
+    }
+
+    /// <summary><c>complete objective "&lt;id&gt;"</c> / <c>fail objective "&lt;id&gt;"</c> — the
+    /// one transition an objective accepts (Task_FPS Phase 7). A repeat is a quiet no-op, so a
+    /// re-entered trigger cannot fire `when objective ... is completed` twice.</summary>
+    public class ObjectiveNode : StatementNode
+    {
+        public string Id = "";
+        public bool Failed;
+    }
 }

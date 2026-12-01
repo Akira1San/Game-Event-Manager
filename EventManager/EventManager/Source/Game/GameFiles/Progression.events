@@ -1,0 +1,54 @@
+# ---------------- Progression.events (Task_FPS Phase 7: XP, levels, Praxis) ----------------
+# Levels, XP and Praxis are events, not C#: `my XP`, `my MaxXP`, `my Level` and `my Praxis` are
+# ordinary per-actor variables, the curve is one `set` line, and a level-up is one block. No
+# helper class, no XP table, no per-level event.
+#
+# The shape is the RPG_Temp convention (Task 37 E6, `hero_rpg.events`): XP fills `my XP`, the
+# threshold is `my MaxXP`, and crossing it levels the actor once. This sheet carries the XP over
+# (`my XP - my MaxXP`) instead of resetting it, so a big award can level more than once — the
+# `changes` watcher re-fires next tick with the remainder.
+#
+# SETUP (editor)
+#   1. This sheet on the player actor (with FPS_Controls / TK_Player / whatever moves it).
+#   2. `LevelLabel` and `PraxisLabel` Labels for the two `bind`s (optional; `print` works alone).
+#   3. Enemies only need to count kills — `add 1 to kills my Type`, which Task 16 G already turns
+#      into `Kills Total`. Any other award is one `add` where the deed happens (see the hooks).
+#
+# AWARD HOOKS (one line each, in the sheet that owns the deed)
+#   Kill:          when Kills Total changes
+#                    add 25 to my XP
+#   Stealth:       when me performs nonlethal takedown on nearest Guard by 1.5
+#                    add 20 to my XP
+#   Objective:     when objective "find_key" is completed
+#                    add 50 to my XP
+#   Exploration / hack / whatever the game rewards: the same two lines.
+# The XP goes to the actor whose sheet runs the `add`, so award it on the player, not on the
+# mission sheet (a global actor's `my XP` is the global actor's).
+
+bind LevelLabel to my Level and my XP and my MaxXP format "Level {0}   XP {1}/{2}"
+bind PraxisLabel to my Praxis format "Praxis {0}"
+
+# ---- a new run (a save restores these globals instead) ----
+when me appears
+  set my Level to 1
+  set my XP to 0
+  set my MaxXP to 100
+  set my Praxis to 0
+
+# ---- killing anything pays XP; Task 16 G writes Kills Total on every enemy death ----
+when Kills Total changes
+  add 25 to my XP
+
+# ---- the level-up: one block, carries the remainder, one Praxis point per level ----
+# `my XP is higher than my MaxXP` is the only comparison needed: the curve is authored, so the
+# threshold is a variable the next level raises. A level is worth 100 XP per level reached, so
+# level 2 costs 200, level 3 costs 300, and so on.
+when my XP changes
+  my XP is higher than my MaxXP
+  set my XP to my XP - my MaxXP
+  set my Level to my Level + 1
+  set my MaxXP to 100 * my Level
+  add 1 to my Praxis
+  add to backlog "Level up!"
+  show text "Level up!"
+  print "Level up!"
