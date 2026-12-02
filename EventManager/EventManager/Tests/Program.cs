@@ -39,6 +39,7 @@ RunHackingTests();
 RunLockpickTests();
 RunSecurityTests();
 RunAxisConstraintTests();
+RunSecuritySceneTests();
 
 Console.WriteLine($"{passed} passed, {failed} failed");
 if (failed > 0)

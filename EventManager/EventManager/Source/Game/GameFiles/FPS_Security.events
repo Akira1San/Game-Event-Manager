@@ -1,0 +1,29 @@
+# ---------------- FPS_Security.events (Task_FPS Phase 5 Part E) ----------------
+# The player of `Security_Test.scene`. One EventSheet carries one file, and a second EventSheet on
+# the same actor does not add a second sheet (EventsManager keeps one per actor and only re-syncs
+# the flags), so the first-person rig and the security set are joined here by two includes instead
+# of by a second component.
+#
+# `FPS_Player` brings the feel — its own includes pull in FPS_Controls, Player_Augs and Progression
+# — and `Security` brings the laser grid, the alarm panel, the camera kill switch, the turret cut-off
+# and the camera meter's edge. Everything else in this scene is on its own actor: Hacking.events on
+# `HackTerminal`, Lockpick.events on `SideDoor`, Turret.events on `Turret`.
+#
+# Keeping this file out of `FPS_Player.events` is deliberate: every other first-person scene
+# (FPS_Temp) has no AlarmStatus label, no laser group and no turret, and a set that ships on the
+# shared sheet would warn about all three in each of them.
+
+include "FPS_Player"
+include "Security"
+
+# --- the two slabs ------------------------------------------------------------------------------
+# The vault and the side door watch the flag their own actor writes, not the terminal or the pick:
+# a keycard, a second terminal or a designer's `set VaultLocked to 0` opens the same slab, which is
+# the `OfficeDoorLocked` pattern Environment.events already uses.
+when VaultLocked changes
+  VaultLocked is 0
+  hide VaultDoor
+
+when SideDoorLocked changes
+  SideDoorLocked is 0
+  hide SideDoorSlab

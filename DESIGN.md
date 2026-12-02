@@ -2437,6 +2437,18 @@ window around a broken runtime.
   `"alarm"` — so the alarm is still a message and Phase 3's registry is untouched. A camera is
   therefore a component and not a word: a cone is geometry, and every security sheet in every
   project composes the same three globals.
+- **A prepared scene is checked as JSON, not as a play-through (Task_FPS Phase 5 E):** there is no
+  editor inside the suite, so `Security_Test.scene` cannot be played there. What the suite *can*
+  prove is the part a typo breaks: the scene parses, it holds every actor the four Phase 5 sheets
+  name by hand, its group tags match the `show group` / `hide group` lines, the camera carries the
+  real `SecurityCamera` component, the grid's collider is a trigger, and the player is flagged
+  first-person + physics + camera-relative. That is why the row says "prepared, not played" rather
+  than "done": the numbers on screen (a metered fill, a turret that actually fires a bullet, a
+  panel that reads well at eye height) still need one editor session. The scene also carries its
+  own player sheet (`FPS_Security.events`, two includes plus the two slab blocks) because one
+  `EventSheet` carries one file — a second component on the same actor only re-syncs flags — and
+  because the shared `FPS_Player` is used by scenes with no alarm label, no laser group and no
+  turret, where a security include would warn three times a scene.
 - **The rich hacking tiers stay parked (Task_FPS Phase 5):** the breach-protocol pipe puzzle (and a
   `PipeSolver` flood-fill), the Deus Ex `HackingGame` node-capture race and beam/mirror routing each
   need a data file and a solver, not a sheet. The five events-only styles ship instead — stat, code,

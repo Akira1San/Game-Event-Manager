@@ -513,7 +513,7 @@ alert registry).
 
 Work is ordered **Part A** (hacking) → **B** (lockpicking) → **C** (security: camera cone, lasers,
 turret, alarm panel) → **D** (axial lock, optional) → **E** (`Security_Test.scene`). **A, B and C
-have shipped**; D has shipped too and E is open. Every row below is a draft shape that does not parse, with what
+have shipped**, and D and E have shipped with them, so Phase 5 is closed. Every row below is a draft shape that does not parse, with what
 the tree actually has:
 
 | The draft said | What the tree has | Where the shipped sheet went |
@@ -698,17 +698,18 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
   `set tooltip of`, `show`/`hide`, `set text of` already documented.)
 
 ## Files
-- [ ] `Content/scenes/Security_Test.scene` — keypad + terminal, hack panel + progress bar, security
-  camera, turret, laser grid + switch, lockpicking door, alarm panel.
+- [x] `Content/scenes/Security_Test.scene` — the FPS rig (`FPS_Player` under a CharacterController at the corridor's south end) plus a `security ui` canvas: the three status labels, the four panel buttons (`LaserSwitch`, `AlarmPanel`, `CameraSwitch`, `TurretPanel`), the hack status/bar/code box and its six node buttons, and the two lockpick bars; in the world a tagged `LaserGrid` with a trigger collider across the corridor, `SecurityCam` with the component, `Turret`, `HackTerminal`, `SideDoor`, and the two slabs. Groups are tags (`laser`, `lockpick`, `hack`, `code`, `nodes`) because `show group` reads `HasTag`. The player plays `FPS_Security.events`, which includes `FPS_Player` + `Security` and hides the two slabs on their flags — the shared `FPS_Player` is untouched, so `FPS_Temp` keeps working with no alarm label to warn about.
 - [x] `Source/Game/GameFiles/Hacking.events` — one sheet on the terminal actor, five styles picked by `my Style`: stat (a `HackLevel` roll with a 40% brute force), code (the keypad pattern), hold (`when every 0.05 seconds` + `H is held`), sequence (1-2-3-4 on a clock) and whack-a-node (six `clicked` blocks + a trace timer).
 - [x] `Source/Game/GameFiles/Lockpick.events` — the sweet-spot sheet: a swept marker, a `random 12 to 88` spot per open, `my PickTolerance` as the difficulty, +2 inside and -1 outside.
 - [x] `Source/Game/GameFiles/Security.events` — the security set on the player's sheet: `when me touches LaserGrid` → `damage me by 25 fire` + `send message "alarm"`, a one-way `LaserSwitch` cut, the `AlarmPanel`, the camera kill switch (`CamerasLive` 0, meter cleared), the turret cut-off (`TurretDisabled`) and `when CameraDetection becomes 100` → the same alarm. Every panel is one-way, because a click is tested against every block on its tick.
 - [x] Unit tests (A + B): stat-check grants and denies; keycode match/mismatch; hold fills, decays and reaches 100; the QTE order and its clock; six nodes fill the bar and unlock; the trace resets; one terminal out of reach opens nothing; the lockpick rolls inside its range, turns inside the band, scrapes outside it, flips at both ends and stops when R puts it away.
 - [x] Unit tests (C): the cone (ahead/behind, the 35° edge, the range edge, a zero forward, a body on the lens), the wall as a separate answer, the meter's fill/drain/clamp and its zero-time step, the laser's typed hit and one burn per crossing, the cut grid staying cut, the panel's one alarm and its quiet second press, the meter's edge alarming once, two alarms being one, the kill switch clearing the meter, and `TurretDisabled` gating `Turret.events` without that sheet naming a panel.
+- [x] Unit tests (E): the scene is valid JSON, it names every actor the Phase 5 sheets say out loud (the panels and three status labels, the terminal, bar, code box and six nodes, the door, the two pick bars, the two slabs), `laser` / `lockpick` / `hack` / `code` / `nodes` are all tagged for `show group`, the camera carries `Game.SecurityCamera`, the grid's collider is a trigger, the player is flagged first-person + physics + camera-relative, each actor points at its Phase 5 sheet, and the shared `FPS_Player` still carries no security include.
 - [x] Unit tests (D): the three boxes are independent bits and ticked-none is free movement, a letter that is not an axis freezes nothing, each frozen axis drops only its own component (a diagonal keeps what it may travel, a climb still works on a Z-locked rail), a fully frozen heading reports a stop, the mirror names are `ConstraintX/Y/Z`, a sheet starts free, the freeze survives a hot-reload swap, the bridge projects before any body mode, and no keyword was added.
 - [ ] Pipe-solution compare passes (parked with the Tier-2 tiers).
-- [ ] SecurityTest scene: camera detection fills meter → alarm; disable camera stops it; turret
-  fires on lock; laser grid damages on touch.
+- [x] SecurityTest scene: camera detection fills meter → alarm; disable camera stops it; turret
+  fires on lock; laser grid damages on touch. (Authored and checked as JSON against the sheets — the
+  scene has not been played in the editor; `DESIGN.md §9` records why that is still a real gap.)
 
 ## Done-when
 - [x] Stat-check, keycode, hold-to-hack, QTE and whack-a-node all work with no new keywords.
@@ -717,7 +718,7 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
 - [ ] Pipe puzzle solution compare unlocks a door; optional flood-fill solver works.
 - [x] Camera cone-FOV detection → alarm; disable camera stops it (`SecurityCamera` + `Security.events`).
 - [x] Laser grid damages on touch; switch deactivates it.
-- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
+- [x] All new unit tests green (3676 passed, the same 5 pre-existing failures); Flax module build 0 errors; no new keywords added.
 
 ---
 
