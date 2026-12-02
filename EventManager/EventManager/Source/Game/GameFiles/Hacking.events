@@ -1,0 +1,384 @@
+# ---------------- Hacking.events (Task_FPS Phase 5 Part A) ----------------
+# One sheet, one actor (the terminal) and five styles to pick from. No new words: every style is
+# shipped triggers plus shipped actions, and the style is a variable, so a project keeps this file
+# whole and writes one word on the terminal.
+#
+# SETUP (editor) — `Security_Test.scene`:
+#   1. `HackTerminal` actor with this sheet on its EventSheet. Its variables panel may preset
+#      `Style` ("stat" | "code" | "hold" | "sequence" | "nodes") and `HackDifficulty`; the
+#      scene-start block fills in whatever is left blank, so an untouched actor is a stat check.
+#   2. `HackPanel` tagged `hack` holding `HackBar` (a ProgressBar) and `HackStatus` (a Label).
+#   3. `CodePanel` tagged `code` holding `HackCodeBox` (a TextBox) — only the "code" style shows it.
+#   4. `NodePanel` tagged `nodes` holding `HackNode1` … `HackNode6` (Buttons) — only "nodes" shows it.
+#   5. `VaultDoor` actor with `when VaultLocked changes` → `VaultLocked is 0` → `hide VaultDoor`,
+#      so the door watches the flag and not the terminal: a keycard or a second terminal opens the
+#      same slab by writing the same variable (the `OfficeDoorLocked` pattern from Environment.events).
+#   6. The player's sheet writes the global `HackLevel` (a hacking aug or a progression stat).
+#
+# KEYS — F engages the terminal, H does the work, and the two are different keys on purpose: every
+# block in a sheet is tested against the same tick, so one key would open the panel and then meet
+# its own now-open gate in the same press (the lesson Environment.events' note pair records).
+#
+# The five styles, and what each one needs:
+#   stat      one roll of `HackLevel` vs `my HackDifficulty`, with a 40% brute-force fallback
+#   code      type the code into a TextBox — the keypad pattern from Environment.events
+#   hold      hold H, the bar fills at 2 per 0.05 s, and it decays while H is let go
+#   sequence  press 1, 2, 3, 4 in order before `my SequenceClock` runs out
+#   nodes     click six lit nodes before the trace completes
+#
+# WHAT IS NOT HERE: the Deus Ex node-capture race (a graph and a detection timer), the
+# breach-protocol pipe puzzle and the beam/mirror routing. Those need a data file and a solver,
+# not a sheet, and they are parked in `DESIGN.md §9`.
+
+# --- defaults -------------------------------------------------------------------------------
+# The `my Style is ""` gate lets the variables panel win: a preset Style, difficulty or timing
+# survives the scene start, and an untouched terminal is a three-roll stat check.
+when scene starts
+  set VaultLocked to 1
+  set HackLevel to 0
+  my Style is ""
+  set my Style to "stat"
+  set my HackDifficulty to 3
+  set my HackOpen to 0
+  set my HackTries to 0
+  set my HackProgress to 0
+  set my SequenceStep to 0
+  set my SequenceClock to 0
+  set my NodesHit to 0
+  set my NodeClock to 0
+  set my HackFill to 0
+  hide group hack
+  hide group code
+  hide group nodes
+
+# =============================================================================================
+# 1 — stat check: an RPG roll, no minigame
+# =============================================================================================
+# F only raises the panel; H spends an attempt. Three H handlers, and the order carries the logic:
+# the grant runs first, the brute-force roll second, and the refusal last — gated on
+# `VaultLocked is 1` so a success on this press is never also called a failure.
+when F is pressed
+  my Style is "stat"
+  my HackOpen is 0
+  VaultLocked is 1
+  me is near Player by 140
+  set my HackOpen to 1
+  set my HackTries to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Press H to run the exploit"
+  show group hack
+  show text "Terminal: press H to run the exploit."
+
+when H is pressed
+  my Style is "stat"
+  my HackOpen is 1
+  add 1 to my HackTries
+  HackLevel is higher than my HackDifficulty
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set progress of HackBar to 100
+  set text of HackStatus to "Access granted"
+  play sound "granted.wav"
+  hide group hack
+  show text "Access granted."
+
+# A brute force is the same grant with a gate instead of a skill margin: 40% of the presses, and
+# `chance` is evaluated once per roll, so a retry is a new roll.
+when H is pressed
+  my Style is "stat"
+  my HackOpen is 1
+  VaultLocked is 1
+  chance 40%
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set progress of HackBar to 100
+  set text of HackStatus to "Brute-forced"
+  play sound "granted.wav"
+  hide group hack
+  show text "Brute-forced."
+
+when H is pressed
+  my Style is "stat"
+  my HackOpen is 1
+  VaultLocked is 1
+  set my HackOpen to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Access denied"
+  play sound "denied.wav"
+  hide group hack
+  show text "Access denied — press F to try again."
+
+# =============================================================================================
+# 2 — keycode: the shipped TextBox, exactly like the office keypad
+# =============================================================================================
+# `when <thing> submits` is the shipped Enter edge, `text of <thing> is "<code>"` the comparison,
+# and the refusal is the same edge read against `VaultLocked` — the language has no
+# `text of X is not "v"` shape, so the gate is the flag the accept block just changed.
+when F is pressed
+  my Style is "code"
+  my HackOpen is 0
+  VaultLocked is 1
+  me is near Player by 140
+  set my HackOpen to 1
+  set progress of HackBar to 0
+  set text of HackStatus to "Enter the access code"
+  show group hack
+  show group code
+  unlock cursor
+  focus HackCodeBox
+  set text of HackCodeBox to ""
+  select all HackCodeBox
+
+when HackCodeBox submits
+  my Style is "code"
+  text of HackCodeBox is "0451"
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set progress of HackBar to 100
+  set text of HackStatus to "Access granted"
+  play sound "unlock.wav"
+  hide group code
+  hide group hack
+  unfocus HackCodeBox
+  lock cursor
+  show text "Access granted."
+
+when HackCodeBox submits
+  my Style is "code"
+  VaultLocked is 1
+  play sound "denied.wav"
+  select all HackCodeBox
+  show text "Denied — the box clears for another try."
+
+# Escape already hands the pointer back (FPS_Controls), so this only puts the panel away; the next
+# F reopens it with an empty box instead of leaving a half-typed code on screen.
+when Escape is pressed
+  my Style is "code"
+  my HackOpen is 1
+  set my HackOpen to 0
+  hide group code
+  hide group hack
+  unfocus HackCodeBox
+
+# =============================================================================================
+# 3 — hold-to-hack: the bar fills while H is down and decays while it is up
+# =============================================================================================
+# `when HackButton is held` is not a word — its only spelling is a poll plus the shipped condition
+# `<key> is held`. 2 per 0.05 s fills the 100-point bar in 2.5 s, and the decay is the same poll
+# reading `unless H is held`, so letting go and coming back is a pause and not a reset.
+when F is pressed
+  my Style is "hold"
+  my HackOpen is 0
+  VaultLocked is 1
+  me is near Player by 140
+  set my HackOpen to 1
+  set my HackProgress to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Hold H to crack the cipher"
+  show group hack
+
+when every 0.05 seconds
+  my Style is "hold"
+  my HackOpen is 1
+  H is held
+  add 2 to my HackProgress
+  set progress of HackBar to my HackProgress
+
+when every 0.05 seconds
+  my Style is "hold"
+  my HackOpen is 1
+  H is held
+  my HackProgress is higher than 100
+  set my HackProgress to 100
+  set progress of HackBar to my HackProgress
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set text of HackStatus to "Cipher cracked"
+  play sound "click.wav"
+  hide group hack
+  show text "Cipher cracked."
+
+when every 0.05 seconds
+  my Style is "hold"
+  my HackOpen is 1
+  unless H is held
+  my HackProgress is higher than 0
+  add -1 to my HackProgress
+  set progress of HackBar to my HackProgress
+
+# =============================================================================================
+# 4 — sequence QTE: 1, 2, 3, 4 in order, on a clock
+# =============================================================================================
+# The required order is the order of these four handlers: renumber them and the code changes, so a
+# designer reorders the exploit without a new word. A wrong digit costs nothing but clock, which
+# keeps the sheet to four press blocks instead of sixteen.
+when F is pressed
+  my Style is "sequence"
+  my HackOpen is 0
+  VaultLocked is 1
+  me is near Player by 140
+  set my HackOpen to 1
+  set my SequenceStep to 1
+  set my SequenceClock to 4
+  set progress of HackBar to 0
+  set text of HackStatus to "Press 1, 2, 3, 4 in order"
+  show group hack
+  show text "Terminal: press 1, 2, 3, 4 in order."
+
+when every 0.1 seconds
+  my Style is "sequence"
+  my HackOpen is 1
+  add -0.1 to my SequenceClock
+
+when every 0.1 seconds
+  my Style is "sequence"
+  my HackOpen is 1
+  my SequenceClock is lower than 0
+  set my SequenceStep to 0
+  set my HackOpen to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Sequence lost"
+  play sound "denied.wav"
+  hide group hack
+  show text "Sequence lost — the terminal reset."
+
+when 1 is pressed
+  my Style is "sequence"
+  my HackOpen is 1
+  my SequenceStep is 1
+  set my SequenceStep to 2
+  set my SequenceClock to 4
+  set progress of HackBar to 25
+
+when 2 is pressed
+  my Style is "sequence"
+  my HackOpen is 1
+  my SequenceStep is 2
+  set my SequenceStep to 3
+  set my SequenceClock to 4
+  set progress of HackBar to 50
+
+when 3 is pressed
+  my Style is "sequence"
+  my HackOpen is 1
+  my SequenceStep is 3
+  set my SequenceStep to 4
+  set my SequenceClock to 4
+  set progress of HackBar to 75
+
+when 4 is pressed
+  my Style is "sequence"
+  my HackOpen is 1
+  my SequenceStep is 4
+  set my SequenceStep to 0
+  set my SequenceClock to 0
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set progress of HackBar to 100
+  set text of HackStatus to "Sequence accepted"
+  play sound "granted.wav"
+  hide group hack
+  show text "Sequence accepted."
+
+# =============================================================================================
+# 5 — whack-a-node: six clicks before the trace completes
+# =============================================================================================
+# Six separate click blocks, because a node is an actor and `when <thing> is clicked` names one.
+# Each hit adds a sixth of the bar (16, so five hits read 80 and the sixth reads 96 — the unlock
+# edge paints the last 4), because `set progress of` takes one value and no arithmetic: a sum
+# belongs in a `set`. The six clicks that fill the bar are the same six that unlock the door, so
+# there is no second counter to drift from them.
+when F is pressed
+  my Style is "nodes"
+  my HackOpen is 0
+  VaultLocked is 1
+  me is near Player by 140
+  set my HackOpen to 1
+  set my NodesHit to 0
+  set my NodeClock to 8
+  set my HackFill to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Click all six nodes"
+  show group hack
+  show group nodes
+  unlock cursor
+  show text "Click the six nodes before the trace completes."
+
+when every 0.1 seconds
+  my Style is "nodes"
+  my HackOpen is 1
+  add -0.1 to my NodeClock
+
+when every 0.1 seconds
+  my Style is "nodes"
+  my HackOpen is 1
+  my NodeClock is lower than 0
+  set my NodesHit to 0
+  set my NodeClock to 8
+  set my HackFill to 0
+  set progress of HackBar to 0
+  set text of HackStatus to "Trace reset"
+  show group nodes
+  show text "Trace complete — the nodes are back."
+
+when HackNode1 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode1
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+when HackNode2 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode2
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+when HackNode3 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode3
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+when HackNode4 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode4
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+when HackNode5 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode5
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+when HackNode6 is clicked
+  my Style is "nodes"
+  my HackOpen is 1
+  hide HackNode6
+  add 1 to my NodesHit
+  add 16 to my HackFill
+  set progress of HackBar to my HackFill
+
+# The edge, not a poll: whichever click brought the sixth hit is the one that finishes the hack.
+when my NodesHit becomes 6
+  my Style is "nodes"
+  my HackOpen is 1
+  set VaultLocked to 0
+  set my HackOpen to 0
+  set progress of HackBar to 100
+  set text of HackStatus to "All nodes captured"
+  play sound "granted.wav"
+  hide group nodes
+  hide group hack
+  lock cursor
+  show text "All nodes captured."

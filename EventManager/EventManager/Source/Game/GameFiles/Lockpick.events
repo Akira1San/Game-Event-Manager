@@ -1,0 +1,119 @@
+# ---------------- Lockpick.events (Task_FPS Phase 5 Part B) ----------------
+# The shipped events-only lockpick: a marker sweeps a bar, and holding the pick while the marker
+# sits in the lock's own sweet spot turns the tumblers. No new words and no C# — the analog
+# `Lockpick` helper the draft proposed is parked in `DESIGN.md §9`, because a bar the player can
+# read is the whole feel when the sweet spot is random per lock.
+#
+# SETUP (editor) — `Security_Test.scene`:
+#   1. `SideDoor` actor with this sheet on its EventSheet.
+#   2. `PickPanel` tagged `lockpick` holding `PickBar` (a ProgressBar — the tumblers) and
+#      `PickMarker` (a ProgressBar used as the pointer: its fill *is* `my PickPos`).
+#   3. `SideDoorSlab` actor with `when SideDoorLocked changes` → `SideDoorLocked is 0` → `hide`.
+#   4. The player starts within 140 cm of the door to open the pick.
+#
+# KEYS — F starts picking, L holds the pick, R puts it away. H is the hacking sheet's key and F the
+# scene's interact key, so a level carrying both sheets binds three gestures with no collision.
+#
+# WHY A SWEEP AND NOT A CLICK: the tolerance is `my PickTolerance` around a spot rolled on every
+# open (`random 12 to 88`), so the numbers are the difficulty — tighten the tolerance or speed the
+# sweep up and the same sheet becomes a master lock, with nothing to re-author.
+
+# --- defaults -------------------------------------------------------------------------------
+# The lock starts locked and shut. These four numbers are the whole tuning surface: the sweep speed
+# (per 0.05 s tick), the sweet-spot width and the two decimals the bar reads in.
+when scene starts
+  set SideDoorLocked to 1
+  set my PickOpen to 0
+  set my PickPos to 0
+  set my PickDir to 1
+  set my PickSpeed to 3
+  set my PickTolerance to 8
+  set my PickProgress to 0
+  set my PickSweet to 50
+  set my PickLow to 42
+  set my PickHigh to 58
+  hide group lockpick
+
+# --- opening the pick ------------------------------------------------------------------------
+# One roll per open: `chance` would be a roll per tick, so the spot is a `random` range written
+# once, and the two edges are cached in `my PickLow` / `my PickHigh` rather than recomputed in
+# every gate (a condition compares two reads, not a sum of three).
+when F is pressed
+  me is near Player by 140
+  SideDoorLocked is 1
+  my PickOpen is 0
+  set my PickOpen to 1
+  set my PickProgress to 0
+  set my PickPos to 0
+  set my PickDir to 1
+  set my PickSweet to random 12 to 88
+  set my PickLow to my PickSweet - my PickTolerance
+  set my PickHigh to my PickSweet + my PickTolerance
+  set progress of PickBar to 0
+  set progress of PickMarker to 0
+  show group lockpick
+  show text "Hold L while the marker is in the sweet spot."
+
+when R is pressed
+  my PickOpen is 1
+  set my PickOpen to 0
+  hide group lockpick
+  show text "Pick put away — the tumblers reset."
+
+# --- the sweep -------------------------------------------------------------------------------
+# One poll, because a block's conditions gate the lines under them: the marker is painted before
+# the two end stops, so the pointer never lingers a tick behind its own position.
+when every 0.05 seconds
+  my PickOpen is 1
+  set my PickPos to my PickPos + my PickDir * my PickSpeed
+  set progress of PickMarker to my PickPos
+  my PickPos is higher than 100
+  set my PickPos to 100
+  set my PickDir to -1
+  my PickPos is lower than 0
+  set my PickPos to 0
+  set my PickDir to 1
+
+# --- holding the pick ------------------------------------------------------------------------
+# Inside the band: two points per 0.05 s, so a clean hold is 2.5 s of a sweeping marker. The bar is
+# painted in the same block that moves it, so the tumblers never read a tick behind the number.
+when every 0.05 seconds
+  my PickOpen is 1
+  L is held
+  my PickPos is higher than my PickLow
+  my PickPos is lower than my PickHigh
+  add 2 to my PickProgress
+  set progress of PickBar to my PickProgress
+
+# Outside it: the pick scrapes the warding and the tumblers slip back. Two blocks rather than one
+# `unless`, because a body is a list of ANDs — it has no "and neither of these". The
+# `higher than 0` guard is the floor: a scrape can empty the bar but never take it below zero.
+when every 0.05 seconds
+  my PickOpen is 1
+  L is held
+  my PickPos is lower than my PickLow
+  my PickProgress is higher than 0
+  add -1 to my PickProgress
+  set progress of PickBar to my PickProgress
+
+when every 0.05 seconds
+  my PickOpen is 1
+  L is held
+  my PickPos is higher than my PickHigh
+  my PickProgress is higher than 0
+  add -1 to my PickProgress
+  set progress of PickBar to my PickProgress
+
+# --- the turn --------------------------------------------------------------------------------
+# The same one-bar edge the hacking sheet uses: 100 is the open, and the sound is the click of the
+# last pin rather than a separate word.
+when every 0.05 seconds
+  my PickOpen is 1
+  my PickProgress is higher than 100
+  set my PickProgress to 100
+  set progress of PickBar to 100
+  set SideDoorLocked to 0
+  set my PickOpen to 0
+  play sound "click.wav"
+  hide group lockpick
+  show text "The lock gives."

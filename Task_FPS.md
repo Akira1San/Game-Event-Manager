@@ -509,6 +509,29 @@ Reuses Task 15 (UI binds/progress/sliders/textbox), Task 15 D (tweens), Task 34 
 Depends on Phase 1 + Phase 2 (hacking aug reduces detection) + Phase 3 (cameras/alarms via the
 alert registry).
 
+### Review (2026-12-02) — the draft, audited against the shipped tree; Parts A + B are in
+
+Work is ordered **Part A** (hacking) → **B** (lockpicking) → **C** (security: camera cone, lasers,
+turret, alarm panel) → **D** (axial lock, optional) → **E** (`Security_Test.scene`). **A and B have
+shipped**; C–E are open. Every row below is a draft shape that does not parse, with what the tree
+actually has:
+
+| The draft said | What the tree has | Where the shipped sheet went |
+|---|---|---|
+| `when HackButton is held` | no held *button* trigger; `when every <n> seconds` + `<key> is held` | `Hacking.events` "hold" |
+| `when KeypadBox is submitted` | `when <thing> submits` (shipped Task 15 C) | `Hacking.events` "code" |
+| `text of X is not "v"` | it *is* a condition now, but the refusal gates on the flag the accept block wrote | `Hacking.events` "code" |
+| `set DoorLocked to false` | booleans are 1/0 in this tree | `VaultLocked` / `SideDoorLocked` |
+| `set progress of X to <sum>` | the progress node takes one value, no expression | "nodes" adds 16 to `my HackFill` |
+| one key opens *and* runs the hack | one tick, so a block meets its own now-open gate | F engages, H works |
+| `raise alarm` / `when alarm is raised` | `send message "alarm"` — the seam Phase 10 reads | Phase 5 Part C |
+| Phase 3's `AwarenessRegistry` | not built; Part C must not depend on it | Phase 5 Part C |
+| `SecurityCamera` optional | cone FOV is not expressible (`sees` is a ray, no angle) | Phase 5 Part C |
+
+The Tier-2/Tier-3 rich tiers (breach-protocol pipes and `PipeSolver`, the Deus Ex `HackingGame`
+node capture, beam/mirror routing, the analog `Lockpick.cs`) stay parked in `DESIGN.md §9`: each
+needs a data file or a solver, and none of them is a keyword.
+
 ## The tiered hack menu
 
 | Tier | Hack type | Feel | Events-only? | Needs C#? |
@@ -674,18 +697,18 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
 ## Files
 - [ ] `Content/scenes/Security_Test.scene` — keypad + terminal, hack panel + progress bar, security
   camera, turret, laser grid + switch, lockpicking door, alarm panel.
-- [ ] `Source/Game/GameFiles/Hacking.events` — stat-check / keycode / hold-to-hack sheets.
-- [ ] `Source/Game/GameFiles/Lockpick.events` — sweet-spot QTE sheet.
+- [x] `Source/Game/GameFiles/Hacking.events` — one sheet on the terminal actor, five styles picked by `my Style`: stat (a `HackLevel` roll with a 40% brute force), code (the keypad pattern), hold (`when every 0.05 seconds` + `H is held`), sequence (1-2-3-4 on a clock) and whack-a-node (six `clicked` blocks + a trace timer).
+- [x] `Source/Game/GameFiles/Lockpick.events` — the sweet-spot sheet: a swept marker, a `random 12 to 88` spot per open, `my PickTolerance` as the difficulty, +2 inside and -1 outside.
 - [ ] `Source/Game/GameFiles/Security.events` — camera/turret/alarm/laser sheets.
-- [ ] Unit tests: stat-check grants/denies; keycode match/mismatch; hold-to-hack reaches 100;
-  lockpick sweet-spot grants; pipe-solution compare passes; alarm raises/disables; `Playstyle.Derive`
-  thresholds (Phase 10 tie-in).
+- [x] Unit tests (A + B): stat-check grants and denies; keycode match/mismatch; hold fills, decays and reaches 100; the QTE order and its clock; six nodes fill the bar and unlock; the trace resets; one terminal out of reach opens nothing; the lockpick rolls inside its range, turns inside the band, scrapes outside it, flips at both ends and stops when R puts it away.
+- [ ] Unit tests (C): alarm raises/disables; a camera cone fills its meter and alarms once.
+- [ ] Pipe-solution compare passes (parked with the Tier-2 tiers).
 - [ ] SecurityTest scene: camera detection fills meter → alarm; disable camera stops it; turret
   fires on lock; laser grid damages on touch.
 
 ## Done-when
-- [ ] Stat-check, keycode, hold-to-hack, QTE and whack-a-node all work with no new keywords.
-- [ ] Lockpick sweet-spot grants access (events-only rhythm form verified).
+- [x] Stat-check, keycode, hold-to-hack, QTE and whack-a-node all work with no new keywords.
+- [x] Lockpick sweet-spot grants access (events-only rhythm form verified).
 - [ ] Axis constraint `stay on axis <axis>` holds movement to one axis (if C# built).
 - [ ] Pipe puzzle solution compare unlocks a door; optional flood-fill solver works.
 - [ ] Camera cone-FOV detection → alarm; disable camera stops it (if SecurityCamera built).

@@ -2399,6 +2399,29 @@ window around a broken runtime.
   nothing, so a mistyped crate name is a message and not a lost stack. Crates themselves stay
   content: a dynamic `RigidBody` with a collider, and the stack is `spawn` / `push`, not a word.
 
+- **`set progress of` takes one value, never a sum (Task_FPS Phase 5 A):** `set progress of
+  HackBar to my NodesHit * 100 / 6` is refused — "it should look like `set progress of HackBar to
+  <value>`, but the word `*` comes after the value" — while a plain `set` reads the same expression
+  fine. A bar fed by arithmetic therefore needs a third variable to hold the sum: the whack-a-node
+  style adds 16 to `my HackFill` per node and paints that. Worth relaxing (the progress node could
+  read the expression parser `set` already uses) before a second sheet wants a computed bar.
+- **A 0.1-second poll is not exactly ten times a second (Task_FPS Phase 5 A):** `when every 0.1
+  seconds` fires when the gap between ticks is at least the interval, and floating error leaves some
+  0.100 gaps a hair short, so the block skips that tick and fires on the next one. In the suite 100
+  ticks of 0.1 advanced a ten-per-second poll about 65 times. A countdown built on a poll is
+  therefore approximate: fine for a QTE clock, wrong for anything that has to be exact — a
+  `put "x" on cooldown` timer is the exact one. Tests that drive a deadline should overshoot it
+  rather than tick the authored seconds.
+- **Holding a *button* is not a trigger (Task_FPS Phase 5 A):** there is no `when <thing> is held`;
+  the only spelling is `when every <n> seconds` gated on the shipped `<key> is held` condition.
+  `<thing> is pressed` / `is released` are button *edges*, and adding a held form would duplicate the
+  poll for no new expressiveness — the hold-to-hack sheet is four lines with the poll.
+- **The rich hacking tiers stay parked (Task_FPS Phase 5):** the breach-protocol pipe puzzle (and a
+  `PipeSolver` flood-fill), the Deus Ex `HackingGame` node-capture race and beam/mirror routing each
+  need a data file and a solver, not a sheet. The five events-only styles ship instead — stat, code,
+  hold, sequence, whack-a-node — plus the lockpick, all on variables and shipped words. Nothing in
+  the parked list is a keyword, so adding one later costs a generic component and no vocabulary.
+
 ## 10. The one-paragraph pitch
 
 Event Manager is a text-first game-logic system for non-programmers, inspired by Blender Game

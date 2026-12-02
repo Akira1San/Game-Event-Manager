@@ -35,6 +35,8 @@ RunConsequencesTests();
 RunGameFileTests();
 RunAugTests();
 RunKeyboardFileTests();
+RunHackingTests();
+RunLockpickTests();
 
 Console.WriteLine($"{passed} passed, {failed} failed");
 if (failed > 0)
