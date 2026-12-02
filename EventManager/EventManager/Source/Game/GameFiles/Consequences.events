@@ -1,0 +1,139 @@
+# ---------------- Consequences.events (Task_FPS Phase 10: playstyle & consequences) ----------------
+# What the run did, counted in ordinary globals, so every NPC, dialogue gate and ending can read
+# it. No new words and no manager: the counters are globals the sheets already write, the label is
+# derived here once, and the reactions are story content (a `.dialog` gate, a sheet condition, an
+# ending scene).
+#
+# GLOBALS (one sheet owns each)
+#   Kills Total      every enemy death this run (Task 16 G; Enemy.events writes it)
+#   StealthCount     non-lethal takedowns (run-wide)
+#   AlarmCount       times an alarm was raised (run-wide)
+#   Playstyle        "clean" / "stealth" / "mixed" / "lethal", derived from the two counters below
+#   GhostBonus       1 until this level's first alarm, then 0 — reset by every scene start
+#   SmoothOperator   1 until this level's first kill, then 0 — reset by every scene start
+#   LevelKillsStart  what `Kills Total` read when this level began — the level's own baseline
+#   Ending           the scene a finished mission asks for (see the last blocks)
+#
+# WHY THERE IS NO KILL COUNTER OF ITS OWN
+#   `Kills Total` already is the run's kill count, written once per enemy death by Task 16 G. A
+#   second counter could only be a copy, and a copy has to be kept in step: an increment misses a
+#   step that kills three at once (`add 3 to kills Zombie`) and counts a save load as another kill,
+#   and a mirror is the copy it was avoiding. Deriving the label straight from `Kills Total` means
+#   a load and a multi-kill step are right with no bookkeeping at all — the number is the number.
+#
+# SEAMS (one line each, in the sheet that owns the deed)
+#   Alarm:      AlarmPanel.events   when AlarmPanel is clicked → send message "alarm" to Game
+#   Takedown:   the player's sheet  when X is pressed → send message "takedown" to nearest Guard
+#               Guard.events        when message "takedown" arrives → set my Conscious to false
+#   Kill:       nothing to send — `add 1 to kills my Type` on the death block (Task 16 G) is
+#               already the counter this sheet reads, so one enemy sheet serves every type.
+# A message is the seam rather than a word because neither an alarm nor a takedown is a thing the
+# language names: any actor that can send a message can report one, and the tally stays here.
+#
+# WHERE IT RUNS
+#   Included from Game.events (the global sheet), beside Quests.events, so one run has one tally
+#   in every scene. Nothing here stages a mission: a mission's end is Phase 7's `MissionState`,
+#   which Quests.events sets to "complete" when the last objective is done.
+#
+# WHAT REACTS
+#   1. Dialogue: `MissionNPC.dialog` gates its greeting on the run's counters with `@if`, so a
+#      butcher, a ghost and a clean run hear different lines from the same node.
+#   2. A sheet condition is the same read in `.events`: `Kills Total is higher than 5`.
+#   3. The ending: `Ending` is written at mission end; a project with the three scenes swaps the
+#      `set Ending` line below for `load scene "Ending_Dark"` and the branch is done.
+
+# ---- a new level starts clean; the run counters (and the label) carry over ----
+# `LevelKillsStart` is the level's own baseline, so "did anyone die in this level?" is a
+# comparison rather than a run-wide total — a save that restores twelve kills from earlier levels
+# has not killed anyone here.
+when scene starts
+  set GhostBonus to 1
+  set SmoothOperator to 1
+  set LevelKillsStart to Kills Total
+
+# ---- a fresh run reads "clean" before anyone is hurt ----
+# Nothing is zeroed here: the counters are ordinary globals that read 0 until the first deed
+# writes them, and Task 16 G's `wipe game variables` already owns clearing a run.
+when game starts
+  set Playstyle to "clean"
+  set Ending to ""
+
+# ---- an alarm costs the ghost bonus, every time it is raised ----
+when message "alarm" arrives
+  add 1 to AlarmCount
+  set GhostBonus to 0
+
+# ---- a kill is a kill: the level flag is the only thing the run total cannot answer ----
+# `Kills Total` is the run's count, so a step that kills three at once and a load that restores
+# the counters are both already right. The flag is per level, though, so it flips only when the
+# total rises above where this level started.
+when Kills Total changes
+  if Kills Total is higher than LevelKillsStart
+  set SmoothOperator to 0
+
+# ---- a non-lethal takedown is the player's message; the guard sleeps on its own sheet ----
+when message "takedown" arrives
+  add 1 to StealthCount
+
+# ---- the label, derived from the two counters ----
+# Only the counters enter, so the four labels are the only outcomes and the branches cannot
+# disagree. Both counters change the answer, so both edges carry the same four gates: the blocks
+# are mutually exclusive (kills lead, takedowns lead, level pegging above zero, or neither).
+# `Kills Total` is always the left side of the comparison because it is a two-word name.
+when Kills Total changes
+  Kills Total is higher than StealthCount
+  set Playstyle to "lethal"
+
+when Kills Total changes
+  unless Kills Total is higher than StealthCount
+  unless Kills Total is lower than StealthCount
+  Kills Total is higher than 0
+  set Playstyle to "mixed"
+
+when Kills Total changes
+  Kills Total is 0
+  StealthCount is 0
+  set Playstyle to "clean"
+
+when Kills Total changes
+  Kills Total is lower than StealthCount
+  set Playstyle to "stealth"
+
+when StealthCount changes
+  Kills Total is higher than StealthCount
+  set Playstyle to "lethal"
+
+when StealthCount changes
+  unless Kills Total is higher than StealthCount
+  unless Kills Total is lower than StealthCount
+  Kills Total is higher than 0
+  set Playstyle to "mixed"
+
+when StealthCount changes
+  Kills Total is 0
+  StealthCount is 0
+  set Playstyle to "clean"
+
+when StealthCount changes
+  Kills Total is lower than StealthCount
+  set Playstyle to "stealth"
+
+# ---- the ending the mission earned ----
+# The mission is Phase 7's: `MissionState` becomes "complete" when the last objective is done.
+# Three exclusive gates, so the neutral branch cannot overwrite the other two in the same tick.
+when MissionState becomes "complete"
+  Kills Total is higher than 10
+  set Ending to "Ending_Dark"
+  add to backlog "The mission is over. The reports will call it a bloodbath."
+
+when MissionState becomes "complete"
+  unless Kills Total is higher than 10
+  GhostBonus is 1
+  set Ending to "Ending_Ghost"
+  add to backlog "The mission is over. Nobody ever knew you were there."
+
+when MissionState becomes "complete"
+  unless Kills Total is higher than 10
+  unless GhostBonus is 1
+  set Ending to "Ending_Neutral"
+  add to backlog "The mission is over. Loud, but not bloody."

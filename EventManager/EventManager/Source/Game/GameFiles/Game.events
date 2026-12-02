@@ -6,6 +6,11 @@
 # once for the whole run and every scene shares the same mission and tracker.
 include "Quests"
 
+# Playstyle & consequences (Task_FPS Phase 10): the run's kill / takedown / alarm tally, the
+# `Playstyle` label derived from it and the ending a finished mission earns. One global sheet for
+# the whole run, like Quests, so every scene reads the same counters.
+include "Consequences"
+
 when game starts
   #camera free
   set Score to 0

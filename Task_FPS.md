@@ -25,6 +25,10 @@ event language; the bridge supplies the FPS-specific C# that existing words cann
   pool, the cooldowns and the Praxis purse over flat `my Aug_*` variables (no aug name in C#),
   `GameFiles/Player_Augs.events` buys, switches and computes cloak/speed/jump on existing words,
   and `FlaxActions.StepAugs` wires the two data-driven effects (`_Speed`, `_Hide`). 32 new checks.
+- [x] Deus Ex Phase 10 shipped: `GameFiles/Consequences.events` (included from `Game.events`) keeps the run's kill / takedown / alarm
+  tally in globals, derives `Playstyle`, resets `GhostBonus` / `SmoothOperator` each level and picks `Ending` at mission end;
+  `Runtime/Playstyle.cs` is the same thresholds as a pure rule and `GameFiles/MissionNPC.dialog` gates its greeting on the counters.
+  No new words. 57 checks; no scene yet, so the editor play-check is open.
 - [ ] Still open: the editor play-checks, and FPS Phases 4–5 (ADS/FOV, gunplay, the acceptance scene).
 
 ## Context / reuse (already in repo)
@@ -1428,148 +1432,218 @@ stack — is open.
 Goal: track playstyle (stealth / lethal / mixed), let NPCs and the story react to kill count,
 takedowns, hacks and alerts. **No new keywords and no manager.** Counters are ordinary globals,
 the playstyle label is derived from them, and NPCs/story branch via shipped dialogue gates,
-sheet conditions and scene branching. Reuses Phase 3 (takedowns) + Phase 5 (hacking).
+sheet conditions and scene branching. Reuses the shipped kill counter (Task 16 Part G) and the
+shipped message seam; Phase 3's takedowns and Phase 5's hacks are **not** shipped, so this phase
+models them as the messages those phases will send.
 
-Depends on Phase 1 + Phase 3 + Phase 5.
+Depends on Phase 1 + Phase 7 (the `MissionState` an ending branches on) + Task 16 Part G
+(`Kills Total`). Phase 3 and Phase 5 are not prerequisites any more: nothing here calls a
+takedown or a hack word.
+
+## Review (2026-12-01) — the draft, audited against the shipped tree
+
+| Draft claim | Verdict |
+|---|---|
+| `Kills Total` / `Kills <Type>` are globals to read | **true** — Task 16 G ships both, and `add 1 to kills my Type` writes the type's counter *and* `Kills Total` from one enemy sheet. |
+| `when any enemy raises alarm` | **false** — there is no alarm trigger and no alarm system (Phase 3 is unbuilt). The shipped seam is a message: Phase 7's `Quests.events` already fails the mission on `when message "alarm" arrives`, so the tally listens to the same message, and any panel, camera or turret that wants an alarm sends it. |
+| `when me performs nonlethal takedown on nearest Guard by 1.5` | **false** — Phase 3 is not shipped (no `AwarenessRegistry`, no takedown word). The seam is `send message "takedown" to nearest Guard`: the tally counts it, and a guard sheet's `when message "takedown" arrives` is the sleep. `Progression.events` already documents that pair as its stealth XP hook. |
+| `add 1 to Kills my Type` in the tally | **wrong spelling** — the kill word is `add 1 to kills my Type`, and it already counts `Kills Total`, so the label reads that number and there is no second kill counter to keep in step. |
+| `when me is talked to` | **not a word** — Task 50 ships `talk to "<name>"` / `when dialogue ends`, so an NPC's reaction is a `.dialog` `@if` gate (or a message handler), which is what `MissionNPC.dialog` uses. |
+| a trailing `@if …` at the end of a spoken line | **not the syntax** — `@if` is its own line and holds for the lines below it until the next `@if`, so each case in a greeting is its own gate line. |
+| `when mission ends` | **not a word** — Phase 7 ends a mission by setting `MissionState` to `"complete"` (`when all objectives are completed`), so the ending branch watches `when MissionState becomes "complete"`. |
+| `Playstyle.Derive(lethal, stealth, bias)` | **kept, as specced** — stateless, four labels, unit tested. The shipped sheet derives in words because no word can call C#, and the tests keep both answers the same. |
+| `Content/scenes/Mission_Test.scene` + three ending scenes | **not shipped** — no `Ending_Dark` / `Ending_Ghost` / `Ending_Neutral` scene asset exists, so a `load scene` at mission end would only warn. The branch writes the scene's name to `Ending`, and a project swaps that line for `load scene "Ending_Dark"` once it authors the scene. |
+
+## What shipped
+
+- `Runtime/Playstyle.cs` — the pure rule: `Derive(lethal, stealth, bias)` answers `"clean"` /
+  `"stealth"` / `"lethal"` / `"mixed"`, negatives clamp, `DefaultBias` is 0 (any lead names the
+  style). No state, no per-tick, no names.
+- `GameFiles/Consequences.events` — the whole tally, included from `Game.events` beside `Quests`:
+  the per-level reset of `GhostBonus` / `SmoothOperator` with the `LevelKillsStart` baseline,
+  `when message "alarm" arrives` (count and flip the ghost flag), `when Kills Total changes`
+  (flip the smooth flag only when the level's own total rose),
+  `when message "takedown" arrives` (`StealthCount`), the label derivation over both counters, and
+  the ending chosen at `when MissionState becomes "complete"`.
+- `GameFiles/MissionNPC.dialog` — the story reading it: three nodes (`greet` → `lethal` / `ghost`),
+  the greeting gated on `Kills Total` and `GhostBonus`, each reply gated on its own counter.
+- `Tests/Domains/ConsequencesTests.cs` — 57 checks: the label rule's corners, the shipped sheet
+  played headlessly (alarm, kill, takedown, a multi-kill step and a save load, the label, level
+  reset, mission end), the include chain, the conversation's gates and its audit.
+- No new keyword, no `WordRegistry` row, no `EventParser` change, no bridge change. `keywords.html`
+  gains one prose paragraph for the globals, because the variable audit reads a `public const`
+  string a shipped sheet names.
+
+The seams, one line each (the sheet's header says the same):
+
+```text
+# an alarm is a message any panel can send (Quests.events already fails the mission on it)
+when AlarmPanel is clicked
+  send message "alarm" to Game
+
+# a takedown is a message; the guard sleeps on its own sheet
+when X is pressed
+  me is near Guard by 150
+  send message "takedown" to nearest Guard
+```
 
 ## Data model — globals (not `my`)
 
 | Variable | Type | Meaning | Scope |
 |---|---|---|---|
 | `Kills Total` / `Kills <Type>` | number | run-wide kill counters | global (Task 16 Part G) |
-| `LethalCount` | number | lethal takedowns / kills | global |
-| `StealthCount` | number | non-lethal takedowns | global |
+| `StealthCount` | number | non-lethal takedowns this run | global |
 | `AlarmCount` | number | times alarms were raised | global |
-| `Playstyle` | text | `"stealth"` / `"lethal"` / `"mixed"` / `"clean"` | global, derived |
-| `GhostBonus` | bool | `0` = alerted at least once this level | global, reset per level |
-| `SmoothOperator` | bool | `0` = killed someone this level | global, reset per level |
+| `Playstyle` | text | `"clean"` / `"stealth"` / `"mixed"` / `"lethal"`, derived | global, derived |
+| `GhostBonus` | number | `1` until this level's first alarm, then `0` | global, reset per level |
+| `SmoothOperator` | number | `1` until this level's first kill, then `0` | global, reset per level |
+| `LevelKillsStart` | number | what `Kills Total` read when this level began — the level's own baseline | global, reset per level |
+| `Ending` | text | the scene a finished mission asks for | global, mission end |
 
-Globals are readable by every NPC sheet and every scene, and survive scene changes within a session
-(same as Task 16 G's `Kills Total`). Only the **global sheet `Game.events`** writes `GhostBonus` /
-`SmoothOperator` / `Playstyle` so the bookkeeping stays in one place.
+The two flags are numbers rather than booleans (`GhostBonus is 1`) because the sheet writes `0` /
+`1` and a `.dialog` gate compares them the same way. Globals are readable by every NPC sheet and
+every scene and survive scene changes within a session; only `Consequences.events` writes
+`Playstyle`, `GhostBonus`, `SmoothOperator` and `Ending`, and `Quests.events` still owns
+`MissionState`.
 
-## Events-only example
+## How the tally is written
 
 ```text
-# --- Game.events (global bookkeeping, one place) ---
-
-when scene starts
-  set GhostBonus to 1
-  set SmoothOperator to 1
-
-when any enemy raises alarm
-  add 1 to AlarmCount
-  set GhostBonus to 0
-
-# Derive the playstyle label from the two counters — centrally, once.
-when LethalCount changes
-  LethalCount is higher than StealthCount
-  set Playstyle to "lethal"
-
-when StealthCount changes
-  StealthCount is higher than LethalCount
-  set Playstyle to "stealth"
-
-when LethalCount changes
-  LethalCount is 0
-  StealthCount is 0
-  set Playstyle to "clean"
-
-# --- Enemy death block (lethal kill) ---
-when my Health becomes 0
-  add 1 to Kills Total
-  add 1 to Kills my Type
-  add 1 to LethalCount
-  destroy me
-
-# --- Player non-lethal takedown (Phase 3 perform takedown nonlethal) ---
-when me performs nonlethal takedown on nearest Guard by 1.5
-  add 1 to StealthCount
-  send message "sleep" to nearest Guard
+when scene starts                 → GhostBonus 1, SmoothOperator 1, LevelKillsStart = Kills Total
+when game starts                  → Playstyle "clean", Ending ""
+when message "alarm" arrives      → AlarmCount + 1, GhostBonus 0
+when Kills Total changes          → SmoothOperator 0 if the total rose above LevelKillsStart
+when message "takedown" arrives   → StealthCount + 1
+Kills Total / StealthCount change → Playstyle, four exclusive gates
+MissionState becomes "complete"   → Ending, three exclusive gates
 ```
 
-The kill/takedown increments can happen on any sheet (enemy death block, player takedown block)
-because the variable is global — but the reset, label derivation and achievement flags all live in
-`Game.events` so nothing is duplicated.
+Why the label reads `Kills Total` instead of a line on every death block: Task 16 G already writes
+that number once per enemy death from one death block, so every enemy type is counted without
+touching `Enemy.events`.
+
+Why there is no second kill counter: `Kills Total` already is the run's kill count, so a copy could
+only drift. An increment misses a step that kills three at once (`add 3 to kills Zombie` would count
+once) and counts a save load as another kill; a mirror is that copy again, and a scene-start resync to
+keep it honest is the same bookkeeping in a different place. Reading the total directly makes both
+cases right with no bookkeeping at all: the number is the number.
+
+The level flag is the one place a run-wide total would lie: a restored total from earlier levels is
+not a kill in this level, so `LevelKillsStart` records the baseline at scene start and `SmoothOperator`
+only flips when the total rises above it. Loading into a level nobody died in therefore keeps both
+flags, however many kills the run has.
+
+Why the label is derived on both counters' edges: the answer depends on the pair, and one takedown
+alone can turn `"lethal"` into `"mixed"` into `"stealth"`. The blocks are mutually exclusive
+(lethal leads, stealth leads, level pegging above zero, or neither), so the last one to run cannot
+disagree with the first.
 
 ## New words
-- [ ] None — everything composes from existing `add` / `set` / `when <var> changes` /
-  `is higher/lower than` / `@if` / `load scene`. `Kills Total` / `Kills <Type>` already ship from
-  Task 16 Part G.
+- [x] None — everything composes from existing `add` / `set` / `when <var> changes` /
+  `is higher/lower than` / `send message` / `@if` / `load scene`. `Kills Total` / `Kills <Type>`
+  already ship from Task 16 Part G.
 
-## Bridge C# (optional helper only)
-- [ ] **Optional** — a stateless pure helper `Playstyle.Derive(lethal, stealth, bias)` that returns
-  `"stealth"` / `"lethal"` / `"mixed"` / `"clean"`. Use it if you want consistent thresholds across
-  the whole game instead of hand-writing `if` blocks per sheet. **No state, no per-tick, no
-  hardcoded names.** One small file, unit tested.
-- [ ] `Bridge/EventsManager.cs`, `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`,
+## Bridge C#
+- [x] **Optional helper only:** `Runtime/Playstyle.cs` — stateless `Derive(lethal, stealth, bias)`,
+  the four labels as constants, negatives clamped. Pure and unit tested; nothing ticks it, because
+  a stateless helper wired into a tick would be a manager.
+- [x] `Bridge/EventsManager.cs`, `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`,
   `Runtime/CoverSystem.cs`: **untouched.**
-- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
-- [ ] `keywords.html`: **no changes needed.** (Existing condition words already documented.)
+- [x] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
+- [x] `keywords.html`: one prose paragraph for the tally's globals; no word row, so the word audit
+  is unchanged.
 
-## How NPCs react to kill count
+## How NPCs react to the kill count (a `.dialog` gate)
 
-Three shipped mechanisms, all events-only:
+```text
+== greet ==
+@if Kills Total is higher than 10
+You again. I heard the plant was a bloodbath.
+@if GhostBonus is 1
+You again. Quiet as a ghost, they say.
+@if Kills Total is lower than 3
+Keep it clean this time.
+> Who is counting? if Kills Total is higher than 2 -> lethal
+```
 
-1. **Dialogue gate (Phase 4 `.dialog`)** — different line based on the count:
-   ```text
-   == greet ==
-   You again. I heard the plant was a bloodbath.   @if LethalCount is higher than 10
-   You again. Quiet as a ghost, they say.          @if GhostBonus is 1
-   Keep it clean this time.                        @if LethalCount is lower than 3
-   -> merge
-   ```
-
-2. **Sheet condition** — an NPC's `.events` branches on the global:
-   ```text
-   when me is talked to
-     LethalCount is higher than 5
-     show text "I don't deal with killers."
-     stop this event
-
-   when me is talked to
-     show text "Good to see a professional."
-   ```
+`@if` is its own line and holds for the lines below it, so a case is a gate plus its line(s); the
+ship is `MissionNPC.dialog`, whose two reply nodes are gated on their own counters. A sheet that
+wants the branch without dialogue writes the same read as a condition in any block
+(`Kills Total is higher than 5`); there is no `me is talked to` trigger, and `talk to` /
+`when dialogue ends` are the shipped conversation edges.
 
 ## How the story reacts
 
-At level / mission end, branch on the globals to pick an outcome scene:
+At mission end — Phase 7's `MissionState` — the counters pick the ending:
 
 ```text
-# --- Game.events ---
-when mission ends
-  LethalCount is higher than 20
-  load scene "Ending_Dark"
+when MissionState becomes "complete"
+  Kills Total is higher than 10
+  set Ending to "Ending_Dark"
 
-when mission ends
+when MissionState becomes "complete"
+  unless Kills Total is higher than 10
   GhostBonus is 1
-  load scene "Ending_Ghost"
+  set Ending to "Ending_Ghost"
 
-when mission ends
-  load scene "Ending_Neutral"
+when MissionState becomes "complete"
+  unless Kills Total is higher than 10
+  unless GhostBonus is 1
+  set Ending to "Ending_Neutral"
 ```
 
-Or set story flags that later quests/dialogue read (`set KilledSarif to true`).
+Three exclusive gates, so the neutral branch cannot overwrite the other two in the same tick. A
+project that authors those three scenes swaps `set Ending` for `load scene "Ending_Dark"` in the
+same block; this phase ships no scene assets, so a `load scene` today would only warn.
 
 ## Files
-- [ ] `Source/Game/GameFiles/Game.events` — global bookkeeping (reset per level, derive Playstyle,
-      flip GhostBonus / SmoothOperator).
-- [ ] `Source/Game/GameFiles/Consequences.events` — optional tally sheet (kill / takedown blocks)
-      using existing words; may be folded into Game.events.
-- [ ] `Source/Game/Runtime/Playstyle.cs` (optional pure helper): `Derive(lethal, stealth, bias)`,
-      stateless, unit tested.
-- [ ] `Content/scenes/Mission_Test.scene` — ending-scene branching, NPC dialogue with `@if` gates.
-- [ ] Unit tests: lethal kill increments LethalCount / Kills Total; non-lethal takedown increments
-      StealthCount; alarm flips GhostBonus to 0; `Playstyle.Derive` thresholds; `Load scene`
-      branches on globals.
+- [x] `Source/Game/GameFiles/Consequences.events` — the tally, the label and the ending branch.
+- [x] `Source/Game/GameFiles/MissionNPC.dialog` — `greet` → `lethal` / `ghost`, gated on the run.
+- [x] `Source/Game/Runtime/Playstyle.cs` (pure, unit tested).
+- [x] `Tests/Domains/ConsequencesTests.cs`, registered in `Tests/Program.cs`.
+- [x] `Source/Game/GameFiles/Game.events` — includes `Consequences` beside `Quests`.
+- [x] `keywords.html` — one prose paragraph for the tally's globals and `Playstyle`.
+- [ ] `Content/scenes/Mission_Test.scene` — **not shipped** (see the review row). The scene half is
+      scene authoring — an NPC running `MissionNPC.dialog` behind a `talk to` sheet, the mission's
+      ending scenes, a HUD label bound to `Playstyle` — and none of it can be checked headlessly.
 
 ## Done-when
-- [ ] Lethal kill / takedown → `LethalCount` rises; non-lethal takedown → `StealthCount` rises.
-- [ ] Playstyle derives from the counter comparison (`lethal` / `stealth` / `mixed` / `clean`).
-- [ ] GhostBonus flips to 0 on alarm; SmoothOperator flips to 0 on kill; both reset on each level.
-- [ ] NPC dialogue branches on `LethalCount` / `GhostBonus` via `@if` gates.
-- [ ] Mission end branches to a different scene based on `LethalCount` / `GhostBonus`.
-- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
+- [x] A lethal kill → `Kills Total` rises and the label turns `lethal`; a non-lethal takedown →
+      `StealthCount` rises (through the message seam, driven headlessly in the tests).
+- [x] Playstyle derives from the counter comparison (`lethal` / `stealth` / `mixed` / `clean`),
+      and the sheet's four labels match `Playstyle.Derive`'s.
+- [x] `GhostBonus` flips to 0 on alarm; `SmoothOperator` flips to 0 on kill; both reset on each
+      level while the run's counters carry over.
+- [x] NPC dialogue branches on `Kills Total` / `GhostBonus` via `@if` gates
+      (`MissionNPC.dialog`, audited for reachability and gates).
+- [x] Mission end picks a different `Ending` from `Kills Total` / `GhostBonus`. Loading the three
+      ending scenes is the project's content and is open until those scenes exist.
+- [x] The tally is robust to the two ways a change is not one kill: a multi-kill step
+      (`add 3 to kills Zombie` counts three) and a save load (the restored total does not count
+      again, and an older or smaller save brings the count down). `SmoothOperator` compares
+      against `LevelKillsStart`, so a load into a kill-free level keeps it.
+- [x] All new unit tests green (57 checks, 3543 passed / 5 failed — the 5 are the pre-existing
+      RpgData sheet checks and the pre-existing variable-audit gaps for `Player1 Lives` /
+      `Player2 Score`); Flax module build 0 errors; no new keywords added.
+- [ ] Editor play-check: there is no scene to play yet, so the tally has only been driven
+      headlessly.
+
+## Risks / open questions
+- **A message seam is only as good as its sender.** Both exploits the phase reacts to (an alarm, a
+  takedown) need a line in the sheet that owns the deed; nothing in C# raises them.
+- **A `.dialog` gate cannot be cleared mid-node.** `@if` holds until the next `@if`, so a node
+  needs one gate per case — the greeting ships four lines for that reason, and a case with no
+  gate would inherit its neighbour's.
+- **`Ending` is a value, not a load.** The three ending scenes are content this phase does not
+  author; until they exist, a mission end records the outcome and the backlog line only.
+- **The label counts enemy deaths only.** `Kills Total` is the one number Task 16 G keeps exactly,
+  so a game that counts lethal deeds which kill nobody (a scripted execution, a knockout it calls
+  lethal) needs its own counter and its own label rule; the shipped one is kills vs takedowns.
+- **Playstyle is run-wide, the three level values are per level.** A save restores all of them
+  because they are ordinary globals (Task 30) — no save section of its own.
+- **Cataloguing friction for `DESIGN.md §9` if a designer asks:** `when any enemy raises alarm` and
+  `when me performs nonlethal takedown on nearest Guard by 1.5` are the two words this phase wanted
+  and did not add; both are Phase 3/5's to add, with their own systems.
 
 ---
 

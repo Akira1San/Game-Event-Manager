@@ -832,6 +832,9 @@
       </tbody>
     </table>
 
+    <h3>Run consequences (playstyle)</h3>
+    <p>A Deus Ex-style run keeps what it did in ordinary globals that one sheet writes, so any NPC, dialogue gate or ending can read them: <code>Kills Total</code> (every enemy death, Task 16 G), <code>StealthCount</code> (non-lethal takedowns), <code>AlarmCount</code>, and the per-level values <code>GhostBonus</code> (1 until this level's first alarm), <code>SmoothOperator</code> (1 until its first kill) and <code>LevelKillsStart</code> (what the run total read when the level began, so a level's own kills are <code>Kills Total</code> above it). <code>Playstyle</code> is derived from <code>Kills Total</code> against <code>StealthCount</code> and reads <code>"clean"</code> (neither), <code>"lethal"</code>, <code>"stealth"</code> or <code>"mixed"</code> when the two are level; <code>Ending</code> is the scene a finished mission asks for. Nothing here is a word: an alarm and a takedown reach the tally as messages (<code>send message "alarm"</code>, <code>send message "takedown"</code>), and the reactions are a <code>@if</code> gate in a <code>.dialog</code>, a condition in a sheet, or a <code>load scene</code> at mission end.</p>
+
     <h3>Per-player counters and upgrades</h3>
     <table>
       <thead>

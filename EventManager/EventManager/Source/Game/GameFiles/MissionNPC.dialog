@@ -1,0 +1,39 @@
+# --- MissionNPC.dialog (Task_FPS Phase 10: the story reacts to the run) ---
+# One conversation, three greetings: a killer gets a colder one, a ghost gets respect and a clean
+# run gets the plain brief. Every line is gated by `@if` over the globals `Consequences.events`
+# writes — the run's `Kills Total` and this level's `GhostBonus`, so there is no per-kill variable
+# to keep in step. The sheet only needs the two words — `talk to "MissionNPC"` and `when dialogue
+# ends`.
+#
+# A `.dialog` tag names the lines below it until the next one, so each case is its own `@if` and
+# a line never carries a gate at its end.
+#
+# Scene actors it expects: MissionNPC (this sheet, clickable), DialogPanel with DialogLabel and
+# SpeakerLabel, SarifPortrait, the buttons Choice1..Choice3, and BacklogRow1..3 labels.
+
+== greet ==
+@speaker Sarif
+@portrait SarifPortrait sarif
+@if Kills Total is higher than 10
+You again. Half the building heard about the plant, and none of it was good.
+@if GhostBonus is 1
+Quiet as a ghost, they say. That is the kind of work I pay for.
+@if Kills Total is higher than 2
+Results are not the same as a clean job. Remember that.
+@if Kills Total is lower than 3
+Keep it clean this time and we will get along.
+> Who is counting? if Kills Total is higher than 2 -> lethal
+> Nobody saw me. if GhostBonus is 1 -> ghost
+> Understood. if Kills Total is lower than 3 -> end
+
+== lethal ==
+@speaker Sarif
+@flag HeardTheBodyCount
+I am. The whole building is. Keep it off my floor.
+-> end
+
+== ghost ==
+@speaker Sarif
+@flag WalkedThroughClean
+Then keep it that way. The bonus is real.
+-> end
