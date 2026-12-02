@@ -25,7 +25,8 @@
 # GLOBALS (this sheet writes them; anything else may read them)
 #   AlarmRaised     0 quiet / 1 the alarm is up — the laser, the camera and the panel all use it,
 #                   so two alarms in the same room are one alarm and not two
-#   CamerasLive     1 cameras see / 0 the feed is cut
+#   CamerasLive     1 cameras see / 0 the feed is cut — the camera's alarm block reads it too, so a
+#                   cut feed is silent and not just dark
 #   CameraDetection 0..100, written by the camera component (this sheet only reads and clears it)
 #   LaserArmed      1 the grid bites / 0 the switch took it down
 #   TurretDisabled  1 the turret is offline — read by `Turret.events`' firing block
@@ -89,7 +90,8 @@ when AlarmPanel is clicked
 
 # --- the camera kill switch --------------------------------------------------------------------
 # Killing the feed clears the meter it had filled: a camera that is off cannot hold a sighting, and
-# a meter frozen at 100 would trip the alarm block below the moment the feed came back.
+# a meter left sitting at 100 would turn the feed's return into an instant alarm. The silence itself
+# is the sighting block's `CamerasLive is 1` gate, so the meter is a courtesy and the gate the rule.
 when CameraSwitch is clicked
   CamerasLive is 1
   set CamerasLive to 0
@@ -110,7 +112,11 @@ when TurretPanel is clicked
 # The component fills the number and this block decides what a full meter means, which is why the
 # alarm fires once per fill: the meter holds at 100 while the camera keeps looking, and `becomes`
 # is an edge. `AlarmRaised is 0` keeps a camera from re-raising an alarm the panel already raised.
+# `CamerasLive is 1` is the kill switch's half of the contract: the component may keep measuring a
+# cut camera, but a meter's edge is only a sighting while the feed is up, so cutting it silences
+# the camera for good — a cut camera that comes back must fill the meter again to report.
 when CameraDetection becomes 100
+  CamerasLive is 1
   AlarmRaised is 0
   set AlarmRaised to 1
   send message "alarm"

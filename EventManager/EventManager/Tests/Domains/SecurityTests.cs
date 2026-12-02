@@ -263,17 +263,29 @@ var cut = SecurityEngine(cutWorld, out _);
 cut.Variables.SetGlobal("CameraDetection", ValueBox.OfNumber(80));
 Click(cut, "CameraSwitch");
 cut.Tick(0.5);
-Check(Global(cut, "CamerasLive") == 0 && Global(cut, "CameraDetection") == 0,
-    "the kill switch cuts the feed and clears the meter, so a stale 100 cannot trip the alarm later");
-Click(cut, "CameraSwitch");
-cut.Tick(1.0);
+cut.Tick(0.75);
+Check(Global(cut, "CamerasLive") == 0 && Global(cut, "CameraDetection") == 0 &&
+      Global(cut, "AlarmRaised") == 0 && Global(cut, "AlarmHits") == 0,
+    "the kill switch cuts the feed and clears a half-filled meter without reporting a sighting");
+
+// The silence is the sighting block's own `CamerasLive is 1` gate, not the meter being cleared: the
+// component can still measure a cut camera, so the meter is driven to 100 and the alarm stays quiet.
 cut.Variables.SetGlobal("CameraDetection", ValueBox.OfNumber(100));
+cut.Tick(1.0);
 cut.Tick(1.25);
+Check(Global(cut, "CameraDetection") == 100 && Global(cut, "AlarmRaised") == 0 &&
+      Global(cut, "AlarmHits") == 0,
+    "a cut camera whose meter reaches 100 trips nothing, so the kill switch silences it and not just the meter");
+
+// The gate is a switch, not a permanent mute: with the feed restored a full meter reports again.
+cut.Variables.SetGlobal("CamerasLive", ValueBox.OfNumber(1));
+cut.Variables.SetGlobal("CameraDetection", ValueBox.OfNumber(99));
 cut.Tick(1.5);
-Check(Global(cut, "CameraDetection") == 100,
-    "the component owns the meter after a cut: the sheet does not keep nudging it while the feed is off");
-Check(Global(cut, "AlarmHits") == 1,
-    "and the cleared meter meant the cut camera raised no alarm at the moment it was cut");
+cut.Variables.SetGlobal("CameraDetection", ValueBox.OfNumber(100));
+cut.Tick(1.75);
+cut.Tick(2.0);
+Check(Global(cut, "AlarmRaised") == 1 && Global(cut, "AlarmHits") == 1,
+    "with the feed back, the meter's edge reports again — the gate reads `CamerasLive` and not a latch");
 
 // ---- the turret cut-off: the flag is the whole contract with the turret's own sheet ----------
 string turretText = File.ReadAllText("Source/Game/GameFiles/Turret.events");
