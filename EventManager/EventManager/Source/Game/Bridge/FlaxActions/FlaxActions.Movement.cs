@@ -338,6 +338,19 @@ namespace Game
             bool flying = IsFlyingActor(subject);
             if (flying)
                 direction.Y = 0f;
+            // Axis freeze (Task_FPS Phase 5 Part D): a ticked axis is one this actor cannot walk
+            // along, so the heading loses that component before any body mode sees it. A heading
+            // that was entirely along a frozen axis leaves nothing to do — stand still rather than
+            // slide somewhere the actor never asked to go.
+            AxisFreeze frozen = FrozenAxes(subject);
+            if (frozen != AxisFreeze.None)
+            {
+                AxisConstraint.Heading(frozen, direction.X, direction.Y, direction.Z,
+                    out double freeX, out double freeY, out double freeZ);
+                if (AxisConstraint.StopsMove(freeX, freeY, freeZ))
+                    return;
+                direction = new Vector3((float)freeX, (float)freeY, (float)freeZ);
+            }
             float step = (float)PhysicsMovement.MoveStep(speed, DeltaTime);
             // A hitched (or paused) frame used to multiply the step by the hitch length, which
             // reads as a body lurching or jumping through a wall; `MoveStep` clamps it instead.
@@ -538,6 +551,11 @@ namespace Game
             }
             return character.IsGrounded;
         }
+
+        /// <summary>The axis freeze authored on the moving actor's own EventSheet, or none when it
+        /// has no sheet — a sheet-less bridge-driven body keeps every axis it had.</summary>
+        private static AxisFreeze FrozenAxes(Actor actor)
+            => EventsManager.Instance?.Runtime?.FindSheetFor(actor)?.Frozen ?? AxisFreeze.None;
 
         /// <summary>The actor sheet's authored ground-check distance, or the character default.</summary>
         private static float GroundCheckDistanceFor(Actor subject)

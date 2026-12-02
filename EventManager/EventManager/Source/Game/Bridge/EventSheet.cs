@@ -75,6 +75,27 @@ namespace Game
         public bool MoveRelativeToCamera = false;
 
         /// <summary>
+        /// Opt-in axis freeze (Task_FPS Phase 5 Part D): an axis ticked here is one this actor's
+        /// walking moves cannot travel along. `move`, `wander`, a `goto` leg and an order step all
+        /// lose that component before any body mode sees it, so an X-frozen actor slides along Z
+        /// and an actor frozen on all three simply stands still. No new word — the boxes are the
+        /// whole interface — and the flags are mirrored as `my ConstraintX` / `my ConstraintY` /
+        /// `my ConstraintZ` (1 frozen, 0 free) so a sheet can gate on them. Warps (`teleport`,
+        /// `spawn`, a `goto`'s final snap) and `push` still move a frozen actor: they are not
+        /// walking.
+        /// </summary>
+        [Tooltip("Freeze movement along X: `move`, `wander` and `goto` lose their X component. Mirrored as `my ConstraintX` (1 frozen, 0 free).")]
+        public bool ConstrainX = false;
+
+        /// <summary>Freeze movement along Y (no rising or falling while walking).</summary>
+        [Tooltip("Freeze movement along Y: a walking move cannot rise or fall. Mirrored as `my ConstraintY`.")]
+        public bool ConstrainY = false;
+
+        /// <summary>Freeze movement along Z (no forward or back while walking).</summary>
+        [Tooltip("Freeze movement along Z: `move`, `wander` and `goto` lose their Z component. Mirrored as `my ConstraintZ`.")]
+        public bool ConstrainZ = false;
+
+        /// <summary>
         /// Opt-in (Task_FPS Phase 3): let the bridge own this sheet's <c>my Stamina</c> — spend it
         /// at 50/s while sprinting and moving, refill it at 16/s otherwise, and force <c>walk</c>
         /// when it reaches 0. A sheet that uses <c>sprint</c> / <c>walk</c> / <c>toggle sprint</c>

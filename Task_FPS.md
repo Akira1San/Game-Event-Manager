@@ -513,7 +513,7 @@ alert registry).
 
 Work is ordered **Part A** (hacking) → **B** (lockpicking) → **C** (security: camera cone, lasers,
 turret, alarm panel) → **D** (axial lock, optional) → **E** (`Security_Test.scene`). **A, B and C
-have shipped**; D and E are open. Every row below is a draft shape that does not parse, with what
+have shipped**; D has shipped too and E is open. Every row below is a draft shape that does not parse, with what
 the tree actually has:
 
 | The draft said | What the tree has | Where the shipped sheet went |
@@ -688,7 +688,7 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
   minigame.
 - [ ] Optional: `Runtime/PipeSolver.cs` — flood-fill connectivity over a grid of rotatable tiles.
 - [ ] Optional: `Runtime/Lockpick.cs` — analog sweet-spot distance per tick (feel).
-- [ ] Optional: runtime `AxisConstraint` flag + `stay on axis <axis>` handler in the move bridge.
+- [x] `Runtime/AxisConstraint.cs` (pure flags + heading projection) and three `EventSheet` tick boxes (**Constrain X / Y / Z**) read by `MoveSubject`: a ticked axis is dropped from the move heading, a heading that was entirely along a frozen axis stands still instead of sliding, and the flags are mirrored as `my ConstraintX` / `my ConstraintY` / `my ConstraintZ` (1 frozen). There is no `constrain x` / `stay on axis <axis>` word — Phase 5 allows no new keywords, so the box is the whole interface. Warps (`teleport`, `spawn`, a `goto`'s final snap) and `push` still move a frozen actor, because they are not walking.
 - [ ] `Bridge/EventsManager.cs`: register cameras/hacking terminals/lasers/turrets as actors with
   `EventSheet`s so their sheets gate on `touches`/`sees`/`submitted` (existing triggers).
 - [ ] `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`, `Runtime/AwarenessRegistry.cs`: untouched
@@ -705,6 +705,7 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
 - [x] `Source/Game/GameFiles/Security.events` — the security set on the player's sheet: `when me touches LaserGrid` → `damage me by 25 fire` + `send message "alarm"`, a one-way `LaserSwitch` cut, the `AlarmPanel`, the camera kill switch (`CamerasLive` 0, meter cleared), the turret cut-off (`TurretDisabled`) and `when CameraDetection becomes 100` → the same alarm. Every panel is one-way, because a click is tested against every block on its tick.
 - [x] Unit tests (A + B): stat-check grants and denies; keycode match/mismatch; hold fills, decays and reaches 100; the QTE order and its clock; six nodes fill the bar and unlock; the trace resets; one terminal out of reach opens nothing; the lockpick rolls inside its range, turns inside the band, scrapes outside it, flips at both ends and stops when R puts it away.
 - [x] Unit tests (C): the cone (ahead/behind, the 35° edge, the range edge, a zero forward, a body on the lens), the wall as a separate answer, the meter's fill/drain/clamp and its zero-time step, the laser's typed hit and one burn per crossing, the cut grid staying cut, the panel's one alarm and its quiet second press, the meter's edge alarming once, two alarms being one, the kill switch clearing the meter, and `TurretDisabled` gating `Turret.events` without that sheet naming a panel.
+- [x] Unit tests (D): the three boxes are independent bits and ticked-none is free movement, a letter that is not an axis freezes nothing, each frozen axis drops only its own component (a diagonal keeps what it may travel, a climb still works on a Z-locked rail), a fully frozen heading reports a stop, the mirror names are `ConstraintX/Y/Z`, a sheet starts free, the freeze survives a hot-reload swap, the bridge projects before any body mode, and no keyword was added.
 - [ ] Pipe-solution compare passes (parked with the Tier-2 tiers).
 - [ ] SecurityTest scene: camera detection fills meter → alarm; disable camera stops it; turret
   fires on lock; laser grid damages on touch.
@@ -712,7 +713,7 @@ grid size, no hardcoded tiles. Only needed if you want free-form puzzles instead
 ## Done-when
 - [x] Stat-check, keycode, hold-to-hack, QTE and whack-a-node all work with no new keywords.
 - [x] Lockpick sweet-spot grants access (events-only rhythm form verified).
-- [ ] Axis constraint `stay on axis <axis>` holds movement to one axis (if C# built).
+- [x] Axis constraint holds walking movement to the unfrozen axes (`Constrain X/Y/Z` boxes), `my ConstraintX is 1` reads it, and no new word was needed.
 - [ ] Pipe puzzle solution compare unlocks a door; optional flood-fill solver works.
 - [x] Camera cone-FOV detection → alarm; disable camera stops it (`SecurityCamera` + `Security.events`).
 - [x] Laser grid damages on touch; switch deactivates it.

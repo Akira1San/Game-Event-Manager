@@ -579,6 +579,7 @@ namespace Game
                 existing.SprintStamina = component.SprintStamina;
                 existing.GroundCheckDistance = component.ReadCharacterBodySettings().GroundCheckDistance;
                 SyncStepSoundMap(existing, component.StepSoundMap);
+                SyncAxisConstraint(existing, component);
                 return;
             }
             string source = component.SourceName();
@@ -601,6 +602,29 @@ namespace Game
             sheet.SprintStamina = component.SprintStamina;
             sheet.GroundCheckDistance = component.ReadCharacterBodySettings().GroundCheckDistance;
             SyncStepSoundMap(sheet, component.StepSoundMap);
+            SyncAxisConstraint(sheet, component);
+        }
+
+        /// <summary>
+        /// Copies the EventSheet's axis-freeze boxes onto the runtime sheet and mirrors them as
+        /// <c>my ConstraintX/Y/Z</c> (1 frozen, 0 free), so a sheet can gate on its own lock
+        /// (Task_FPS Phase 5 Part D). Runs on attach and on re-attach alike, so a hot reload
+        /// cannot leave the flag and the boxes disagreeing.
+        /// </summary>
+        private void SyncAxisConstraint(SheetInstance sheet, EventSheet component)
+        {
+            if (sheet == null || component == null)
+                return;
+            sheet.Frozen = AxisConstraint.Of(component.ConstrainX, component.ConstrainY, component.ConstrainZ);
+            EventVariables variables = Runtime.Variables;
+            if (variables == null)
+                return;
+            variables.SetLocal(sheet.Actor, AxisConstraint.VariableName('x'),
+                ValueBox.OfNumber(AxisConstraint.IsFrozen(sheet.Frozen, 'x') ? 1 : 0));
+            variables.SetLocal(sheet.Actor, AxisConstraint.VariableName('y'),
+                ValueBox.OfNumber(AxisConstraint.IsFrozen(sheet.Frozen, 'y') ? 1 : 0));
+            variables.SetLocal(sheet.Actor, AxisConstraint.VariableName('z'),
+                ValueBox.OfNumber(AxisConstraint.IsFrozen(sheet.Frozen, 'z') ? 1 : 0));
         }
 
         /// <summary>Copies the component's inspector-authored material→clip list onto the

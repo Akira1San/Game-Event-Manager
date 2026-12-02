@@ -307,6 +307,11 @@ namespace Game
         /// strafe never turns the body (Task_FPS Phase 2). Off = the historical actor-relative
         /// answer, which every top-down sheet still gets.</summary>
         public bool MoveRelativeToCamera;
+        /// <summary>Opt-in (EventSheet "Constrain X / Y / Z"): axes a walking move may not travel
+        /// along (Task_FPS Phase 5 Part D). <see cref="AxisFreeze.None"/> is free movement, which
+        /// every existing sheet keeps. Also mirrored into the readable <c>my ConstraintX</c>,
+        /// <c>my ConstraintY</c> and <c>my ConstraintZ</c> variables.</summary>
+        public AxisFreeze Frozen;
         /// <summary>Posture from <c>crouch</c> / <c>stand</c> / <c>toggle crouch</c>; also mirrored
         /// into the readable <c>my Stance</c> variable (Task_FPS Phase 2).</summary>
         public BodyStance Stance = BodyStance.Stand;

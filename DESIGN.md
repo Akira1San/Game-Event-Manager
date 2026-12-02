@@ -2442,6 +2442,19 @@ window around a broken runtime.
   need a data file and a solver, not a sheet. The five events-only styles ship instead — stat, code,
   hold, sequence, whack-a-node — plus the lockpick, all on variables and shipped words. Nothing in
   the parked list is a keyword, so adding one later costs a generic component and no vocabulary.
+- **An axis lock is a tick box, not a word (Task_FPS Phase 5 D):** the draft wanted `constrain x` /
+  `stay on axis <axis>`, which would have bought a rotation idea (lockpicking, a hack panel that
+  holds the camera on one axis) at the price of two more keywords and a parsing corner
+  (`stay on axis` with no axis, a frozen axis nobody can unfreeze). It is instead three boxes on
+  the actor's `EventSheet` — **Constrain X / Y / Z**, next to Use Physics Movement — mirrored as
+  `my ConstraintX` / `my ConstraintY` / `my ConstraintZ` so a sheet can still gate on its own lock,
+  the way `my Sprinting` and `my Stance` already work. The rule is arithmetic in
+  `Runtime/AxisConstraint.cs`: drop the frozen components of the move heading, and a heading that
+  was entirely along a frozen axis is a no-op rather than a slide. Two deliberate seams: warps
+  (`teleport`, `spawn`, a `goto`'s final snap) and `push` ignore the lock, because a checkpoint has
+  to win over a rail and a shoved crate is not walking; and the heading is not re-normalised, so an
+  unlocked diagonal is exactly as fast as it was. A real constraint actuator ("keep me inside the
+  arena") stays parked — this is a movement filter, not a joint.
 
 ## 10. The one-paragraph pitch
 
