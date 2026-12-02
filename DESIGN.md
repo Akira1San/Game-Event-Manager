@@ -2416,6 +2416,27 @@ window around a broken runtime.
   the only spelling is `when every <n> seconds` gated on the shipped `<key> is held` condition.
   `<thing> is pressed` / `is released` are button *edges*, and adding a held form would duplicate the
   poll for no new expressiveness — the hold-to-hack sheet is four lines with the poll.
+- **A two-block toggle flips twice on one press (Task_FPS Phase 5 C):** `clicked` has no on/off
+  edge, so the obvious toggle — one block that sees the flag at 0 and sets 1 beside one that sees 1
+  and sets 0 — runs *both* on the same signal, because every block is tested against the same tick
+  and the first block's write is already visible to the second. One press therefore lands back
+  where it started. The security panels are one-way cut-offs for that reason (raise the alarm, cut
+  the grid, kill the feed, take the turret down); a real toggle needs a bridge primitive like
+  `toggle crouch`, or a separate reset actor.
+- **An unset flag reads 0, so a negative gate is safe to add to an existing sheet (Task_FPS Phase
+  5 C):** `Turret.events` gained `unless TurretDisabled is 1` and every scene that never sets the
+  flag keeps firing, which is what let Phase 5 add a cut-off to a sheet shipped by Task 16 without a
+  scene migration. The positive form (`TurretEnabled is 1`) would have disarmed every existing
+  turret until each scene loaded the new set — the same reason `SecurityCamera` treats an unset
+  `CamerasLive` as live.
+- **A cone is not a `sees` (Task_FPS Phase 5 C):** `sees` is a distance plus one raycast with no
+  angle, so it watches the half of the room behind the camera too. `Bridge/SecurityCamera.cs`
+  carries a FOV, a range and a meter, `Runtime/SecurityCone.cs` is the pure arithmetic (dot product
+  against half the FOV, range inclusive, a wall as a separate answer), and the component writes one
+  global. The sheet owns what the number means — `when CameraDetection becomes 100` sends
+  `"alarm"` — so the alarm is still a message and Phase 3's registry is untouched. A camera is
+  therefore a component and not a word: a cone is geometry, and every security sheet in every
+  project composes the same three globals.
 - **The rich hacking tiers stay parked (Task_FPS Phase 5):** the breach-protocol pipe puzzle (and a
   `PipeSolver` flood-fill), the Deus Ex `HackingGame` node-capture race and beam/mirror routing each
   need a data file and a solver, not a sheet. The five events-only styles ship instead — stat, code,

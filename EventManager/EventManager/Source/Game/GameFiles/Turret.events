@@ -12,7 +12,10 @@ when me appears
 when me sees player by my SightDistance
   face nearest player
 
-# Fire only while parked and aiming at something.
+# Fire only while parked and aiming at something, and only while the security set has not taken it
+# offline (Task_FPS Phase 5 Part C). `TurretDisabled` is written by `Security.events`' panel and by
+# nothing else; an unset flag reads as 0, so a scene that never loads Security.events keeps firing.
 when every 2 seconds
   me is still
+  unless TurretDisabled is 1
   spawn Bullet at me offset 30
