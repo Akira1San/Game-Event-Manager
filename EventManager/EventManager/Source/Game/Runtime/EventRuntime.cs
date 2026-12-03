@@ -327,6 +327,13 @@ namespace Game
         /// <summary>Opt-in (EventSheet "Sprint Stamina"): manage <c>my Stamina</c> even for a sheet
         /// whose events never say a pace word, e.g. one that calls the pool by hand.</summary>
         public bool SprintStamina;
+        /// <summary>
+        /// Opt-in (EventSheet "Stealth Aware", Task_FPS Phase 3): this sheet is a stealth guard.
+        /// The scene's <c>AwarenessRegistry</c> component reads its <c>my mode</c> / <c>my Zone</c>
+        /// and writes its <c>my SightDistance</c>. Off by default, so a sheet that never opted in
+        /// keeps every variable its own lines wrote.
+        /// </summary>
+        public bool StealthAware;
         /// <summary>Set by the EventSheet "Self Test" flag (or a sheet named `SelfTest`): this
         /// file is the project's self-test sheet (Task 51 Part C). Case discovery still comes
         /// from the `expect` lines, so the marker never changes how an ordinary sheet runs.</summary>

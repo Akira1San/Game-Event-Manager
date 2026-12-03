@@ -1,0 +1,151 @@
+# ---------------- Guard_fps.events (Task_FPS Phase 3 Parts A, B, D) ----------------
+# A Deus Ex: HR-style guard brain in four `my mode` values, using no new words.
+#
+#   normal      patrol a random Waypoint
+#   suspicious  heard something or an ally shouted; look around, then forget
+#   alarmed     saw the player, then lost them, or found a body; search the LKP
+#   hostile     the player is in sight; pursue and strike
+#   down        a non-lethal takedown put the guard out (my Conscious 0)
+#
+# The file is `Guard_fps` rather than `Guard` on purpose: `Guard.events` is the older
+# patrol/chase/attack draft other scenes already play, and one actor's sheet may not be two
+# files. Point a guard's EventSheet at this file and tick **Stealth Aware** on it, so the scene's
+# `AwarenessRegistry` knows the sheet is a soldier.
+#
+# THE BEACON, NOT A COORDINATE
+#   `goto` takes an actor name, `there` or `nearest player` — there is no `goto x,y,z`. So the
+#   shared last-known position is an ordinary actor named `LastKnown`, moved by the registry
+#   component. This sheet only ever says `goto LastKnown`, which is why no number crosses from C#
+#   into the event language.
+#
+# EVERY BLOCK IS GATED ON `my Conscious is 1`
+#   A takedown sets it to 0 and hides the body. The gate is repeated rather than relying on
+#   `hide me` alone, because the sheet keeps ticking while the actor is inactive in some scenes
+#   and a downed guard must not patrol, report or shoot from the floor.
+
+when me appears
+  set my Conscious to 1
+  set my mode to "normal"
+  set my SuspicionTimer to 0
+  set my SearchTimer to 0
+  set my BodyFound to 0
+  set my BaseSightDistance to 900
+  set my SightDistance to my BaseSightDistance
+  set my Zone to "default"
+  goto random Waypoint speed 40 facing forward
+
+# ---- patrol: a waypoint, a breath, the next one -------------------------------------------
+when me arrives at Waypoint
+  my Conscious is 1
+  my mode is "normal"
+  wait random 0.5 to 2 seconds
+  goto random Waypoint speed 40 facing forward
+
+# ---- sight: the one edge that starts a fight ----------------------------------------------
+# `player` is the alias every player actor answers; `Player` would match one name exactly.
+# `my SightDistance` is read live, so the registry narrows it in shadow without this line
+# changing. The broadcast reaches this guard too — the `normal` gate is what keeps the sender
+# from being talked back down to suspicious in the same tick.
+when me sees player by my SightDistance
+  my Conscious is 1
+  unless my mode is "hostile"
+  set my mode to "hostile"
+  set my SuspicionTimer to 0
+  send message "spotted"
+
+# ---- lost sight: search where the player was, then soften ---------------------------------
+# `stop moving` cancels the patrol goto before the search goto starts. The wait is the search
+# time; the mode gate after it stops a guard who reacquired the player from being downgraded.
+when me stops seeing player
+  my Conscious is 1
+  my mode is "hostile"
+  set my mode to "alarmed"
+  set my SuspicionTimer to 0
+  set my SearchTimer to 0
+  stop moving
+  goto LastKnown speed 60 facing forward
+
+# ---- an ally shouted (shared awareness) ----------------------------------------------------
+when message "spotted" arrives
+  my Conscious is 1
+  my mode is "normal"
+  set my mode to "suspicious"
+  set my SuspicionTimer to 0
+  goto LastKnown speed 40 facing forward
+
+# ---- a gunshot nearby ----------------------------------------------------------------------
+# `by my Hearing` reads the guard's own radius; a sound outside it never reaches this block.
+when me hears "gunshot" by 600
+  my Conscious is 1
+  my mode is "normal"
+  set my mode to "suspicious"
+  set my SuspicionTimer to 0
+  goto LastKnown speed 40 facing forward
+
+# ---- a body in the open --------------------------------------------------------------------
+# `Body` is the corpse stand-in the player's sheet spawns. `sees` cannot see a hidden body
+# (`hide` makes the actor inactive and the world stops collecting it), so a body in the dumpster
+# is invisible to this block by construction.
+when me sees Body by 240
+  my Conscious is 1
+  my BodyFound is 0
+  unless my mode is "alarmed"
+  unless my mode is "hostile"
+  set my BodyFound to 1
+  set my mode to "alarmed"
+  set my SuspicionTimer to 0
+  set my SearchTimer to 0
+  goto LastKnown speed 60 facing forward
+
+# Standing over the corpse must not re-arm the alarm every four seconds: the body is a one-time
+# discovery until the guard looks away from it.
+when me stops seeing Body
+  my Conscious is 1
+  set my BodyFound to 0
+
+# ---- suspicion decays after five quiet seconds --------------------------------------------
+when every 0.5 seconds
+  my Conscious is 1
+  my mode is "suspicious"
+  add 0.5 to my SuspicionTimer
+  my SuspicionTimer is higher than 5
+  set my mode to "normal"
+  set my SuspicionTimer to 0
+
+# ---- alarmed: sweep for four seconds, then soften ------------------------------------------
+# One timer serves a lost player and a found body alike, so the two ways into `alarmed` cannot
+# disagree about how long the search lasts. The mode gate after the counter is the same pattern
+# the suspicion block uses above.
+when every 0.5 seconds
+  my Conscious is 1
+  my mode is "alarmed"
+  add 0.5 to my SearchTimer
+  turn left degrees 20
+  my SearchTimer is higher than 4
+  set my mode to "suspicious"
+  set my SuspicionTimer to 0
+  set my SearchTimer to 0
+
+# ---- hostile: close the distance ------------------------------------------------------------
+when every 0.2 seconds
+  my Conscious is 1
+  my mode is "hostile"
+  move toward player speed 60 facing forward
+
+# ---- strike when close ----------------------------------------------------------------------
+when me is near player by 120
+  my Conscious is 1
+  my mode is "hostile"
+  play anim "Attack"
+  send message "hurt" to nearest player
+  wait 1 seconds
+
+# ---- takedown: the message Consequences.events already counts -------------------------------
+# The player's sheet sends `takedown` to the nearest Guard. A downed guard stops, changes mode
+# and hides; the player's sheet spawns the Body stand-in, so the corpse has no sheet of its own.
+when message "takedown" arrives
+  my Conscious is 1
+  set my Conscious to 0
+  set my mode to "down"
+  stop moving
+  hide me

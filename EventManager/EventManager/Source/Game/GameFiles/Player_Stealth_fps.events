@@ -1,0 +1,122 @@
+# ---------------- Player_Stealth_fps.events (Task_FPS Phase 3 Part D) ----------------
+# The player's stealth half: cover snap and release, a camera-only peek, a non-lethal takedown,
+# dragging a body and hiding it. Everything here is an existing word — `teleport`, `crouch`,
+# `parent`, `hide`, `send message` — plus two small numbers the bridge reads (`my InCover`,
+# `my Peek`). No verb was added, and the aim offset / blind-fire penalty stay parked (§9).
+#
+# This file is the scene's player sheet, so it pulls the shared first-person rig in and adds the
+# stealth lines around it: one EventSheet carries one file, the same arrangement
+# `FPS_Security.events` uses for the security set.
+#
+# SETUP (editor) — `Stealth_Test_fps.scene`:
+#   1. Player: this file on the EventSheet, with First Person, Use Physics Movement and
+#      Move Relative To Camera ticked, and the camera child at eye height.
+#   2. `CoverA`, `CoverB`, `CoverC`: ordinary actors at the cover spots. Snapping is a `teleport`
+#      to the spot plus a `crouch`, so a designer authors the exact stance position in the scene.
+#   3. `Guard1`, `Guard2`: `Guard_fps.events` with **Stealth Aware** ticked.
+#   4. `LastKnown`: the beacon the registry moves; the guards `goto` it. No name is hardcoded in
+#      C# — the scene assigns it to the registry's Point field.
+#   5. `ShadowZone`: actor tagged `shadow`, with `my ShadowRadius` (150 default) set in its sheet
+#      or left at the default.
+#   6. `Body`: the corpse stand-in template (`spawn Body at Guard` copies it). `Dumpster` is where
+#      a dragged body is hidden.
+#
+# KEYS
+#   C  snap to the nearest reachable cover spot and crouch      V  leave cover and stand
+#   Z  peek left (camera only)                                  X  peek right
+#   T  takedown the nearest Guard                                B  grab a nearby Body
+#   Y  hide the carried Body in the Dumpster
+#
+# The peek moves the camera child, not the shot: `spawn Bullet at me offset 30` leaves the body,
+# and the language has no aim-ray term to shift. That is the parked decision, not an oversight.
+
+when me appears
+  set my InCover to 0
+  set my Peek to 0
+  set my Dragging to 0
+
+include "FPS_Player"
+
+# ---- cover: snap, crouch, flag ------------------------------------------------------------
+# Three blocks rather than a loop because the spots are scene content: a fourth crate is one
+# more block, and a designer can see exactly which spot each line names.
+when C is pressed
+  my InCover is 0
+  me is near CoverA by 120
+  teleport me to CoverA
+  crouch
+  set my InCover to 1
+
+when C is pressed
+  my InCover is 0
+  me is near CoverB by 120
+  teleport me to CoverB
+  crouch
+  set my InCover to 1
+
+when C is pressed
+  my InCover is 0
+  me is near CoverC by 120
+  teleport me to CoverC
+  crouch
+  set my InCover to 1
+
+# Release is a different key on purpose: one press tested against two blocks that gate on
+# opposite values would flip the flag twice and land back where it started (the NoteOpen lesson
+# Security.events records).
+when V is pressed
+  my InCover is 1
+  set my InCover to 0
+  set my Peek to 0
+  stand
+
+# ---- peek: one number, two held keys ------------------------------------------------------
+# `my Peek` is -1 (left), 0 (centre) or 1 (right). `CoverCamera.cs` eases the first-person
+# camera child along its local right axis from this number and returns it to centre when cover
+# is released, so the sheet never touches a transform.
+when Z is held
+  my InCover is 1
+  set my Peek to -1
+
+when Z is released
+  my Peek is -1
+  set my Peek to 0
+
+when X is held
+  my InCover is 1
+  set my Peek to 1
+
+when X is released
+  my Peek is 1
+  set my Peek to 0
+
+# ---- takedown: a message is the whole contract -------------------------------------------
+# Consequences.events counts the message and Guard_fps sets `my Conscious` to 0 on receipt.
+# `spawn Body at Guard` leaves the corpse where the guard stood; the guard's own `hide me` takes
+# the living body away.
+when T is pressed
+  my Dragging is 0
+  me is near Guard by 120
+  send message "takedown" to nearest Guard
+  play anim "Takedown"
+  spawn Body at Guard
+
+# ---- drag a body ---------------------------------------------------------------------------
+# `parent Body to me` is the drag: the body follows the player's transform with no new word.
+when B is pressed
+  my Dragging is 0
+  me is near Body by 120
+  parent Body to me
+  set my Dragging to 1
+
+# ---- hide it -------------------------------------------------------------------------------
+# A hidden actor leaves `World.Actors()`, so a guard's `sees Body` cannot find it again — the
+# dumpster is scene authoring plus `hide`, not a special container type.
+when Y is pressed
+  my Dragging is 1
+  me is near Dumpster by 150
+  unparent Body
+  parent Body to Dumpster
+  hide Body
+  set my Dragging to 0
+  send message "body_hidden"

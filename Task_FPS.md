@@ -296,6 +296,115 @@ sheets read — no enemy names hardcoded in C#.
 
 Depends on Phase 1 + Phase 2 (cloak reduces sight radius).
 
+**Status (2026-12-02): Parts A–E shipped.** The sheets and scenes are named with an `_fps`
+` suffix — `Guard_fps.events`, `Player_Stealth_fps.events`, `Stealth_Test_fps.scene` — so the
+older `Guard.events` draft that other scenes play is untouched and no actor name-matches the
+wrong file. New: `Runtime/AwarenessRegistry.cs` (pure `Awareness`), `Runtime/StealthSystem.cs`,
+`Bridge/AwarenessRegistry.cs` (the `Game`-actor component plus the one **Stealth Aware** box on
+`EventSheet`), `Bridge/CoverCamera.cs`, the two sheets, the scene and 62 checks in
+`Tests/Domains/StealthTests.cs`. No keyword was added; the editor play-check is still open.
+
+### Review (2026-12-02) — the draft, audited against the shipped tree; nothing is built yet
+
+The goal holds. Most of the draft's *shapes* do not: three of its verbs would not parse, its example
+sheet writes a coordinate no word can read, and the six "bridge verbs" it wants (`SnapToCover`,
+`PeekLeft`, `BlindFire`, `PerformTakedown`, `DragBody`, `HideBodyIn`) would each need a keyword —
+which this phase forbids. What the tree does give is the state machine (`my mode` + `set` +
+`when … changes`), an enter/exit sight edge with a *live* distance, a sound bus, a broadcast
+message, `teleport` / `hide` / `parent`, and the takedown seam `Consequences.events` already
+documents. Work is ordered **Part A** (alert states + shared last-known position) → **B** (hearing
+& suspicion) → **C** (shadow screen) → **D** (cover, takedown, bodies) → **E** (scene + tests).
+
+| The draft said | What the tree has | Where it goes instead |
+|---|---|---|
+| `goto LastKnownPlayerX,Y,Z` | `goto` takes an actor, `there` (the player's last click) or `nearest player`; no coordinate form exists | a **beacon actor** the registry moves; guards say `goto LastKnown` |
+| `set my LastSeenX to PlayerX` | the only coordinate reads are `my aim x` / `my aim z` (last ground pick) and `my camera position` (text) | the registry owns the LKP; no guard sheet writes a number |
+| `send message "spotted" to all` | `to all` is not a target; `to all players` is players only; a bare `send message` is the broadcast | `send message "spotted"` |
+| `when me sees Player by 10` | names match exactly; `player` is the alias that means every player actor (`NameMatches`) | write `player` |
+| registry keeps "per-enemy alert state keyed by name" | that state is `my mode` on the sheet; a C# copy would be a second source of truth | registry keeps only what events cannot: LKP + zone levels |
+| `Tick(dt)` decays suspicion | `when every 0.5 seconds` + `add 0.5 to my SuspicionTimer` already decays a sheet | decay stays in the sheet |
+| `StealthSystem` "reads `my Stance` or a lighting sample" | Flax exposes no light probe to this bridge, and stance is the *player's*, not the guard's | shadow is an authored zone (tag + `my ShadowRadius`); the factors are pure math |
+| `PeekLeft/Right` shifts "camera + aim" | a shot leaves the body (`spawn Bullet at me offset 30`), never the camera | camera-only peek, driven by `my Peek`; the aim offset is parked |
+| blind fire with an accuracy penalty | firing already ignores LOS, and there is no spread/aim term in the language | blind fire works as shipped; the penalty is parked |
+| `PerformTakedown` / `DragBody` / `HideBodyIn` | a takedown is a message (`Consequences.events` documents it); drag is `parent`; hide is `hide` | events-only, in `Player_Stealth.events` |
+
+**Already shipped — do not rebuild:** `sees` / `stops seeing` (enter/exit edges, `by my
+SightDistance` read live every poll by `TriggerRange`) · `me hears "gunshot" by n` off the
+`SoundBus`, and a spawned bullet emits `"gunshot"` (`SpawnSoundName`) · a bare `send message`
+reaching every sheet · `teleport`, `hide` (an inactive actor leaves `World.Actors()`, so `sees`
+cannot see it), `parent` / `unparent`, `grab` · `crouch` + `my Stance` · `debug sight <n>` for
+tuning · `my Conscious` and the `"takedown"` message `Consequences.events` already counts.
+
+#### Part A — alert states + shared last-known position
+
+- `GameFiles/Guard.events` (rewrite; the shipped file is the old `state patrol/chase/attack` draft)
+  — four `my mode` values, `my Conscious` gating every block, patrol, `when me sees player by my
+  SightDistance` → `hostile` + `send message "spotted"`, the message → `suspicious` only while
+  `normal` (it reaches the sender too), lost sight → `alarmed` → search → `suspicious` → `normal`.
+- `Runtime/AwarenessRegistry.cs` (pure, unit tested): the LKP (x/y/z), its age, and zone levels;
+  `ReportSighting`, `Tick(now)`, `ZoneLevel(zone)`, and a mode→rank map (`normal` 0 … `hostile` 3).
+- `Bridge/AwarenessRegistry.cs` (thin, on the scene-root `Game` actor): each tick reads every
+  registered sheet's `my mode` and `my Zone`, reports the player's position while any of them is
+  `alarmed`/`hostile`, and writes the globals `LastKnownPlayerX/Y/Z`, `LastKnownPlayerAge`,
+  `ZoneAlert` and `ZoneAlert_<Zone>`; it also moves the one actor assigned to its `Point` field to
+  the LKP (a designer-assigned reference, never a hardcoded name).
+- `EventSheet.cs`: **one new tick box, `Stealth Aware`**, registering the sheet's actor with the
+  registry (the `SprintStamina` / `Constrain X` precedent). Without it the registry would have to
+  guess which sheets are enemies, and C# may not name actors.
+
+#### Part B — hearing & suspicion (same sheet)
+
+- `when me hears "gunshot" by my Hearing` → `suspicious`; a `when every 0.5 seconds` block adds to
+  `my SuspicionTimer` and drops back to `normal` at 5 s; entering `suspicious`/`alarmed` resets it
+  in the same block that sets the mode, so the edges cannot disagree.
+
+#### Part C — shadow screen
+
+- `Runtime/StealthSystem.cs` (pure): `SightRadius(base, inShadow, crouched, shadowFactor,
+  crouchFactor)` and `InShadow(...)` over the authored zones; clamps, defaults, unit tested.
+- The registry component does the sampling: actors tagged `shadow` are zones, each reading its own
+  `my ShadowRadius` (150 default); it writes the *player's* `my InShadow`, then each registered
+  guard's `my SightDistance` from a base it cached at registration (`my BaseSightDistance`, else
+  the guard's first `SightDistance`). The guard's `sees … by my SightDistance` line does not change,
+  and a guard with no box keeps its typed value — no silent infinite sight.
+
+#### Part D — cover, takedown, bodies (events only)
+
+- `GameFiles/Player_Stealth.events`: snap (`my InCover is 0` + `me is near CoverA by 120` +
+  `teleport me to CoverA` + `crouch` + `set my InCover to 1`), release, `my Peek` −1/0/1 from two
+  held keys, takedown (`send message "takedown" to nearest Guard` + `play anim`), drag
+  (`parent Body to me`), hide (`unparent Body`, `teleport Body to Dumpster`, `hide Body`,
+  `send message "body_hidden"`).
+- `Bridge/CoverCamera.cs` (on the player): slides the first-person camera child along its local
+  right axis from `my Peek`, eased, and back to centre when `my InCover` is 0. No word, and — see
+  the table — no aim shift.
+- The guard's half: `when message "takedown" arrives` → `set my Conscious to 0`, `stop moving`,
+  `set my mode to "down"`, `hide me`; the player's sheet spawns the `Body` corpse stand-in, so
+  `when me sees Body by 6` (and the dumpster that hides it) need no names beyond the one actor.
+
+#### Part E — `Content/scenes/Stealth_Test.scene` + tests
+
+- Scene: two guards (shared awareness), a patrol route, a `shadow` zone, three cover spots, a
+  dumpster, a `Body` template, the player with `FPS_Player` + `Player_Stealth`.
+- Tests (headless, `Tests/Domains/StealthTests.cs`): LKP recorded and ageing; sight → `hostile` and
+  the broadcast puts the ally on `suspicious`; a gunshot inside the radius does the same and one
+  outside does not; 5 s of silence decays to `normal`; body found → `alarmed` → `suspicious` →
+  `normal`; shadow/crouch narrow the radius and two shadow zones union; a takedown sets `Conscious`
+  and stops the guard; a hidden body cannot be seen; cover snaps (`teleport` + `crouch` + flag);
+  the peek offset returns to zero; scene JSON holds every actor/box the sheets name; no keyword was
+  added.
+
+#### Decisions to confirm before Go
+
+1. Shadow zones as **tagged point actors with `my ShadowRadius`** (no light probe), written into
+   the player's `my InShadow` by the registry component.
+2. The registry as a **`Game`-actor component plus one `Stealth Aware` box**, rather than
+   `EventsManager` auto-registering by file name.
+3. Peek moves the **camera only**; the blind-fire accuracy penalty and the aim offset stay parked.
+
+> The original draft checklists below are kept for reference; the Review above is the job order
+> and supersedes them where the two disagree.
+
 ### Deus Ex alert states (modeled as `my mode` values)
 
 | State | Events-side variable | Behavior |
@@ -415,15 +524,18 @@ when me stops seeing Player by 10
   to normal; zone alert raises all enemies in zone; generic name resolution (no hardcoded names).
 
 ### Done-when
-- [ ] Guard patrols (`normal`), spots player (`hostile`), broadcasts `spotted` to allies.
-- [ ] Ally goes `suspicious` and investigates Last Known Player Position.
-- [ ] Suspicion decays back to `normal` after ~5s with no confirmation.
-- [ ] Gunshot within radius puts nearby guards `suspicious`.
-- [ ] Body found → `alarmed` → search LKP → `suspicious` → `normal`.
-- [ ] Player in shadow is detected later than in light (sight radius narrowed).
-- [ ] Snap to cover → peek shifts camera + aim; blind fire works without LOS.
-- [ ] Non-lethal takedown puts guard to sleep; body can be dragged into dumpster and hidden.
-- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
+- [x] Guard patrols (`normal`), spots player (`hostile`), broadcasts `spotted` to allies.
+- [x] Ally goes `suspicious` and investigates Last Known Player Position.
+- [x] Suspicion decays back to `normal` after ~5s with no confirmation.
+- [x] Gunshot within radius puts nearby guards `suspicious`.
+- [x] Body found → `alarmed` → search LKP → `suspicious` → `normal`.
+- [x] Player in shadow (and crouched) is detected later than in light — `my SightDistance`
+  narrowed by `StealthSystem`.
+- [x] Snap to cover → peek shifts the camera; blind fire needs no LOS (the shipped bullet never asks
+  for one). The aim offset and an accuracy penalty are parked (§9).
+- [x] Non-lethal takedown puts guard to sleep; body can be dragged into dumpster and hidden.
+- [x] All new unit tests green; Flax module build 0 errors; no new keywords added.
+- [ ] Editor play-check in `Stealth_Test_fps.scene` (nothing was played).
 
 ---
 

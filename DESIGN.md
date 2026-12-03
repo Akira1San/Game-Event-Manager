@@ -2467,6 +2467,28 @@ window around a broken runtime.
   to win over a rail and a shoved crate is not walking; and the heading is not re-normalised, so an
   unlocked diagonal is exactly as fast as it was. A real constraint actuator ("keep me inside the
   arena") stays parked — this is a movement filter, not a joint.
+- **A last-known position needs a beacon, not a coordinate word (Task_FPS Phase 3):** the language
+  has no `x of Player` read and no `goto x,y,z` — the only coordinate values are `my aim x` /
+  `my aim z` (the player's last ground pick) and `my camera position` (text). So shared awareness is
+  a thin registry on the scene-root `Game` actor: it reads each `Stealth Aware` sheet's `my mode`,
+  snapshots the player's position into `LastKnownPlayerX/Y/Z` + `LastKnownPlayerAge` while any guard
+  is alarmed or hostile, and **moves one designer-assigned actor** (its `Point` field) onto that
+  point. Guards then say `goto LastKnown`, which is an ordinary `goto` at an ordinary actor. The
+  registry owns only what events cannot (the snapshot and the zone levels); per-enemy state stays
+  `my mode` on the guard's own sheet, so there is one source of truth. The same component samples
+  the shadow screen: zone actors carry the tag `shadow` and their own `my ShadowRadius`, and it
+  writes the player's `my InShadow` plus each guard's `my SightDistance` — `sees … by my
+  SightDistance` already re-reads a local every poll, so no trigger changed. One tick box
+  (`Stealth Aware`) is the whole registration interface, mirroring `SprintStamina` and
+  `Constrain X/Y/Z`; the registry never names an actor.
+- **A peek moves the camera, not the shot (Task_FPS Phase 3):** firing is `spawn Bullet at me
+  offset 30`, which inherits the body's position and yaw, so a shoulder peek offsets the view and
+  leaves the bullet where the body points. An aim offset (and a blind-fire accuracy penalty, since
+  the language has no spread term) is therefore parked rather than faked: the shipped bullet
+  already ignores line of sight, so blind fire is what it is until a spread/aim seam exists. Cover
+  itself is events-only — `teleport` to an authored spot, `crouch`, and a flag — because a cover
+  system would otherwise buy five keywords (`snap`, `peek`, `takedown`, `drag`, `hide body`) for
+  what a message plus `parent` / `hide` already does.
 
 ## 10. The one-paragraph pitch
 

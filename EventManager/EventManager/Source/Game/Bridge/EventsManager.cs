@@ -577,6 +577,7 @@ namespace Game
                 existing.FirstPerson = component.FirstPerson;
                 existing.MoveRelativeToCamera = component.MoveRelativeToCamera;
                 existing.SprintStamina = component.SprintStamina;
+                existing.StealthAware = component.StealthAware;
                 existing.GroundCheckDistance = component.ReadCharacterBodySettings().GroundCheckDistance;
                 SyncStepSoundMap(existing, component.StepSoundMap);
                 SyncAxisConstraint(existing, component);
@@ -600,6 +601,7 @@ namespace Game
             sheet.FirstPerson = component.FirstPerson;
             sheet.MoveRelativeToCamera = component.MoveRelativeToCamera;
             sheet.SprintStamina = component.SprintStamina;
+            sheet.StealthAware = component.StealthAware;
             sheet.GroundCheckDistance = component.ReadCharacterBodySettings().GroundCheckDistance;
             SyncStepSoundMap(sheet, component.StepSoundMap);
             SyncAxisConstraint(sheet, component);

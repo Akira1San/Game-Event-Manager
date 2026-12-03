@@ -106,6 +106,18 @@ namespace Game
         public bool SprintStamina = false;
 
         /// <summary>
+        /// Opt-in (Task_FPS Phase 3): this sheet is a stealth guard. The scene's
+        /// <see cref="AwarenessRegistry"/> component reads its <c>my mode</c> and <c>my Zone</c>,
+        /// writes its <c>my SightDistance</c> from the authored shadow zones, and can move a
+        /// beacon actor to the shared last-known position. Unticked, the sheet is left completely
+        /// alone — which matters, because a guard with no written <c>my SightDistance</c> would
+        /// otherwise read as having infinite sight. The alert state itself is always the sheet's
+        /// own <c>my mode</c>; this box only says "count me" and never names the guard in C#.
+        /// </summary>
+        [Tooltip("This sheet is a stealth guard: the scene's AwarenessRegistry reads its `my mode` / `my Zone` and writes its `my SightDistance` from the shadow zones. Off = the sheet is left alone.")]
+        public bool StealthAware = false;
+
+        /// <summary>
         /// Ticks the capsule settings below onto the actor's <c>CharacterController</c> when the
         /// sheet starts. Leave unticked to use whatever the CharacterController inspector says.
         /// </summary>

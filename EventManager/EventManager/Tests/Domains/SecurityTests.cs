@@ -107,8 +107,8 @@ Check(bridgeSource.Contains("SecurityCone.Meter", StringComparison.Ordinal) &&
 Check(!bridgeSource.Contains("AwarenessRegistry", StringComparison.Ordinal) &&
       !bridgeSource.Contains("StealthSystem", StringComparison.Ordinal) &&
       !coneSource.Contains("AwarenessRegistry", StringComparison.Ordinal) &&
-      !File.Exists("Source/Game/Runtime/AwarenessRegistry.cs"),
-    "Part C does not reach into Phase 3: no alert registry and no stealth system anywhere in it");
+      !coneSource.Contains("StealthSystem", StringComparison.Ordinal),
+    "a camera does not reach into Phase 3: it has its own cone and meter, no alert registry and no stealth system");
 
 // The meter belongs to the component and the meaning belongs to the sheet: the sheet clears it and
 // reads its edge, but never nudges it, so the two cannot disagree about how full it is.

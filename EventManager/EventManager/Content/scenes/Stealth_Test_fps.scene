@@ -1,0 +1,236 @@
+{
+	"ID": "5ec00000000000000000000000000101",
+	"TypeName": "FlaxEngine.SceneAsset",
+	"EngineBuild": 7014,
+	"Data": [
+		{
+			"ID": "5ec00000000000000000000000000101",
+			"TypeName": "FlaxEngine.Scene",
+			"LightmapSettings": {
+				"IndirectLightingIntensity": 1.0,
+				"GlobalObjectsScale": 1.0,
+				"ChartsPadding": 3,
+				"AtlasSize": 1024,
+				"BounceCount": 1,
+				"CompressLightmaps": true,
+				"UseGeometryWithNoMaterials": true,
+				"Quality": 10
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000102",
+			"TypeName": "FlaxEngine.DirectionalLight",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Sun",
+			"Transform": {
+				"Translation": { "X": 40.0, "Y": 160.0, "Z": 0.0 },
+				"Orientation": { "X": 0.3826834559440613, "Y": 0.0, "Z": 0.0, "W": 0.9238795042037964 }
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000103",
+			"TypeName": "FlaxEngine.Sky",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Sky",
+			"Transform": { "Translation": { "X": 40.0, "Y": 150.0, "Z": 0.0 } },
+			"Sun": "5ec00000000000000000000000000102"
+		},
+		{
+			"ID": "5ec00000000000000000000000000104",
+			"TypeName": "FlaxEngine.SkyLight",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "SkyLight",
+			"Brightness": 2.5,
+			"CustomTexture": "c54410104ff39427bc11e5bc761d66b0"
+		},
+		{
+			"ID": "5ec00000000000000000000000000105",
+			"TypeName": "FlaxEngine.StaticModel",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Floor",
+			"Transform": {
+				"Scale": { "X": 12.0, "Y": 0.5, "Z": 12.0 }
+			},
+			"Model": "b43f0f8f4aaba3f3156896a5a22ba493",
+			"Buffer": {
+				"Entries": [
+					{
+						"Material": "ea4b98824f51d74380d64fa533ea934a",
+						"ShadowsMode": 3,
+						"Visible": true,
+						"ReceiveDecals": true
+					}
+				]
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000106",
+			"TypeName": "FlaxEngine.CharacterController",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Transform": {
+				"Translation": { "X": 0.0, "Y": 75.0, "Z": -700.0 }
+			},
+			"Radius": 25.0,
+			"Height": 50.0,
+			"StepOffset": 30.0,
+			"SlopeLimit": 45.0
+		},
+		{
+			"ID": "5ec00000000000000000000000000107",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000106",
+			"Name": "FPS_Player",
+			"Transform": { "Translation": { "X": 0.0, "Y": 0.0, "Z": 0.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000108",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "5ec00000000000000000000000000107",
+			"V": {
+				"EventFile": "Player_Stealth_fps",
+				"UsePhysicsMovement": true,
+				"FirstPerson": true,
+				"MoveRelativeToCamera": true,
+				"ConfigureCharacterBody": true,
+				"CharacterRadius": 25.0,
+				"CharacterHeight": 50.0,
+				"CharacterStepOffset": 30.0,
+				"CharacterSlopeLimit": 45.0,
+				"CharacterGroundCheckDistance": 10.0
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000109",
+			"TypeName": "Game.CoverCamera",
+			"ParentID": "5ec00000000000000000000000000107",
+			"V": {
+				"PeekDistance": 40.0,
+				"EaseSpeed": 120.0
+			}
+		},
+		{
+			"ID": "5ec0000000000000000000000000010a",
+			"TypeName": "FlaxEngine.Camera",
+			"ParentID": "5ec00000000000000000000000000107",
+			"Name": "Camera",
+			"Transform": { "Translation": { "X": 0.0, "Y": 40.0, "Z": 0.0 } }
+		},
+		{
+			"ID": "5ec0000000000000000000000000010b",
+			"TypeName": "FlaxEngine.AudioListener",
+			"ParentID": "5ec0000000000000000000000000010a",
+			"Name": "Audio Listener"
+		},
+		{
+			"ID": "5ec0000000000000000000000000010c",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Game"
+		},
+		{
+			"ID": "5ec0000000000000000000000000010d",
+			"TypeName": "Game.AwarenessRegistry",
+			"ParentID": "5ec0000000000000000000000000010c",
+			"V": {
+				"Point": "5ec00000000000000000000000000112",
+				"MemorySeconds": 30.0,
+				"ShadowTag": "shadow",
+				"ShadowFactor": 0.35,
+				"CrouchFactor": 0.7,
+				"DefaultShadowRadius": 150.0,
+				"DefaultSightDistance": 900.0
+			}
+		},
+		{
+			"ID": "5ec0000000000000000000000000010e",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Guard1",
+			"Tags": [ "guard" ],
+			"Transform": { "Translation": { "X": 400.0, "Y": 0.0, "Z": -300.0 } }
+		},
+		{
+			"ID": "5ec0000000000000000000000000010f",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "5ec0000000000000000000000000010e",
+			"V": {
+				"EventFile": "Guard_fps",
+				"StealthAware": true
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000110",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Guard2",
+			"Tags": [ "guard" ],
+			"Transform": { "Translation": { "X": -400.0, "Y": 0.0, "Z": -300.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000111",
+			"TypeName": "Game.EventSheet",
+			"ParentID": "5ec00000000000000000000000000110",
+			"V": {
+				"EventFile": "Guard_fps",
+				"StealthAware": true
+			}
+		},
+		{
+			"ID": "5ec00000000000000000000000000112",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "LastKnown",
+			"Transform": { "Translation": { "X": 0.0, "Y": 0.0, "Z": -400.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000113",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Waypoint",
+			"Transform": { "Translation": { "X": 0.0, "Y": 0.0, "Z": 200.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000114",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "ShadowZone",
+			"Tags": [ "shadow" ],
+			"Transform": { "Translation": { "X": -600.0, "Y": 0.0, "Z": -500.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000116",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "CoverA",
+			"Transform": { "Translation": { "X": 250.0, "Y": 0.0, "Z": -200.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000117",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "CoverB",
+			"Transform": { "Translation": { "X": -250.0, "Y": 0.0, "Z": -200.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000118",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "CoverC",
+			"Transform": { "Translation": { "X": 0.0, "Y": 0.0, "Z": -650.0 } }
+		},
+		{
+			"ID": "5ec00000000000000000000000000119",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Dumpster",
+			"Transform": { "Translation": { "X": 700.0, "Y": 0.0, "Z": -700.0 } }
+		},
+		{
+			"ID": "5ec0000000000000000000000000011a",
+			"TypeName": "FlaxEngine.EmptyActor",
+			"ParentID": "5ec00000000000000000000000000101",
+			"Name": "Body",
+			"Transform": { "Translation": { "X": 700.0, "Y": 0.0, "Z": -650.0 } }
+		}
+	]
+}
