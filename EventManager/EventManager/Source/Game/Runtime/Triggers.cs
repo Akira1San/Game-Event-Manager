@@ -244,6 +244,12 @@ namespace Game
                 {
                     Kind = words[words.Length - 1] == "up" ? TriggerKind.WheelScrollUp : TriggerKind.WheelScrollDown,
                 };
+            // `when <thing> is hovered` — a named UI marker (Task_FPS Phase 11). It sits before
+            // the generic `<key> is held` fallback, which would otherwise read the marker's name
+            // as an input key. `when me is hovered` keeps its own branch further down.
+            if (words.Length == 3 && words[1] == "is" && words[2] == "hovered" &&
+                words[0] != "me" && words[0] != "my")
+                return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = words[0] };
             // `when binding changes` — a key was captured by the options menu (Task 16 input
             // follow-ups). Sits before the generic `<var> changes` watcher.
             if (words.Length == 2 && words[0] == "binding" && words[1] == "changes")

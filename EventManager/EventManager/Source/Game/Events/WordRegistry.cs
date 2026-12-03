@@ -42,7 +42,7 @@ namespace Game
             new WordEntry { Kind = "trigger", Word = "when me gets equipped", Example = "when me gets equipped" },
             new WordEntry { Kind = "trigger", Word = "when me gets unequipped", Example = "when me gets unequipped" },
             new WordEntry { Kind = "trigger", Word = "when me gets dropped", Example = "when me gets dropped" },
-            new WordEntry { Kind = "trigger", Word = "when me is hovered", Example = "when me is hovered" },
+            new WordEntry { Kind = "trigger", Word = "when me is hovered", Example = "when me is hovered", AltShape = "when <thing> is hovered" },
             new WordEntry { Kind = "trigger", Word = "when me appears", Example = "when me appears" },
             new WordEntry { Kind = "trigger", Word = "when every <n> seconds", Example = "when every 2 seconds" },
             new WordEntry { Kind = "trigger", Word = "when <var> becomes <value>", Example = "when my health becomes 0", AltShape = "when <var> becomes not <value>" },

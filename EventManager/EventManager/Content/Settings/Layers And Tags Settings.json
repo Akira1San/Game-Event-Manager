@@ -8,7 +8,10 @@
 		"Bag",
 		"Bullet",
 		"Grass",
-		"Player"
+		"inventory",
+		"map",
+		"Player",
+		"stats"
 	],
 	"Layers": [
 		"Default",

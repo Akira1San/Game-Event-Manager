@@ -1541,12 +1541,17 @@ namespace Game
             }
         }
 
-        /// <summary>Per-frame hover tracking: when the mouse enters a UIControl, raise a
-        /// Hovered push and remember it. The color change is applied by
-        /// <see cref="UpdateControlVisuals"/> together with the focus tint.</summary>
+        /// <summary>Per-frame hover tracking: the control under the cursor is remembered and a
+        /// Hovered push is broadcast when the cursor enters a new one. The color change is
+        /// applied by <see cref="UpdateControlVisuals"/> together with the focus tint.
+        ///
+        /// The DEEPEST control wins, not the first in scene order: a map pin (or a card button)
+        /// sits inside its panel, and the panel would otherwise answer for every pin drawn on
+        /// it. A tie goes to the control later in the walk, which is the one drawn on top.</summary>
         private void UpdateHover(Float2 mousePos)
         {
             UIControl newHovered = null;
+            int bestDepth = -1;
             foreach (Actor actor in SceneActors())
             {
                 if (actor == null || !actor.IsActive)
@@ -1554,10 +1559,13 @@ namespace Game
                 var ui = actor as UIControl;
                 if (ui == null)
                     continue;
-                if (MouseOverUIControl(ui, mousePos))
+                if (!MouseOverUIControl(ui, mousePos))
+                    continue;
+                int depth = UiDepth(ui);
+                if (depth >= bestDepth)
                 {
                     newHovered = ui;
-                    break;
+                    bestDepth = depth;
                 }
             }
 
@@ -1566,9 +1574,33 @@ namespace Game
 
             // Enter new (leaving is handled by UpdateControlVisuals restoring the base color).
             _hoveredUI = newHovered;
-            if (_hoveredUI != null)
-                Runtime.RaisePush(_hoveredUI, new PushSignal { Kind = TriggerKind.Hovered, Name = _hoveredUI.Name });
+            if (_hoveredUI == null)
+                return;
+            // Broadcast like a click does, with the control in `Other`: a map sheet can name a
+            // pin (`when Marker_Safehouse is hovered`) and the pin's own sheet can write
+            // `when me is hovered`, without the bridge knowing either name.
+            Runtime.RaisePushAll(new PushSignal
+            {
+                Kind = TriggerKind.Hovered,
+                Name = _hoveredUI.Name,
+                Other = _hoveredUI,
+            });
         }
+
+        /// <summary>How deep a UI control sits under the scene root, so the innermost control
+        /// under the cursor is the one advertised. A root control is depth 1.</summary>
+        private static int UiDepth(UIControl ui)
+        {
+            int depth = 0;
+            for (Actor node = ui; node != null && !(node is Scene); node = node.Parent)
+                depth++;
+            return depth;
+        }
+
+        /// <summary>The UI control the cursor is over this frame, or null. Read by
+        /// <see cref="FlaxWorld.IsHovered"/> so a UIControl answers `when me is hovered` with the
+        /// same steady every-tick behaviour a world actor gets.</summary>
+        public static UIControl HoveredControl => Instance != null ? Instance._hoveredUI : null;
 
         /// <summary>
         /// Resolves a left click while <c>aim</c> is armed (Task 27 Part A). True only when the

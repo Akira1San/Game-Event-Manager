@@ -1,0 +1,77 @@
+# ---------------- Map.events (Task_FPS Phase 11: the world map) ----------------
+#
+# The Deus Ex-style map screen. `M` opens the map the player carries; the map is the `MapPanel`
+# UIControl group, and every pin under it is a marker this sheet shows or hides from a per-player
+# flag. Nothing here is a new word: the panel and its pins are UI content authored in the scene,
+# a pin's description is `set text of`, a discovered pin is `show` / `hide`, and the fast travel
+# is `teleport`.
+#
+# DISCOVERY IS A FLAG, NOT A TAG. A Flax tag is authored in the scene and cannot follow a run, so
+# `MapKnows_<place>` is an ordinary `my` variable. The map re-derives which pins are on screen
+# every time it opens, because a `show group` would otherwise bring an undiscovered pin back with
+# the panel. Task 30's save writes per-actor variables, so a reload keeps what the run found.
+#
+# SETUP (editor), FPS_Temp.scene:
+#   `map ui` UICanvas -> `MapPanel` (ContainerControl, tagged `map`, starts inactive) ->
+#   `Marker_SarifHQ`, `Marker_Safehouse`, `Marker_Unknown` (starts inactive) and `MapInfoLabel`.
+#   `SafehouseSpawn` / `SarifSpawn` are the two world points a pin travels to, and `Sarif` is the
+#   NPC the discovery block walks up to.
+#
+# HOOK: this sheet is a second EventSheet on `FPS_Player`, so `me` is the player everywhere —
+# `teleport me to SafehouseSpawn` moves the body that pressed M, and the discovery `near` block
+# measures from the player's own position.
+#
+# ONE TOGGLE BLOCK, NOT TWO. Two `when M is pressed` blocks both answer the same key push in the
+# same tick, so the open block would raise `MapOpen` and the close block would immediately read
+# it and shut the map again. `if` / `otherwise` inside one block is the shape that holds.
+
+when scene starts
+  set my MapOpen to 0
+  set my MapKnows_Safehouse to true
+  set my MapKnows_SarifHQ to false
+  hide group map
+
+# --- M: open or close the map -------------------------------------------------------------
+when M is pressed
+  if my MapOpen is 1
+  set my MapOpen to 0
+  hide group map
+  otherwise
+  set my MapOpen to 1
+  show group map
+  hide Marker_Unknown
+  set text of MapInfoLabel to "Hover a marker."
+  if my MapKnows_SarifHQ is true
+  show Marker_SarifHQ
+  otherwise
+  hide Marker_SarifHQ
+
+# --- hover a pin: the description label ---------------------------------------------------
+when Marker_SarifHQ is hovered
+  my MapOpen is 1
+  set text of MapInfoLabel to "Sarif Industries HQ - quest giver"
+
+when Marker_Safehouse is hovered
+  my MapOpen is 1
+  set text of MapInfoLabel to "Safehouse - save here"
+
+# --- click a discovered pin: fast travel --------------------------------------------------
+when Marker_Safehouse is clicked
+  my MapOpen is 1
+  my MapKnows_Safehouse is true
+  teleport me to SafehouseSpawn
+  hide group map
+  set my MapOpen to 0
+
+when Marker_SarifHQ is clicked
+  my MapOpen is 1
+  my MapKnows_SarifHQ is true
+  teleport me to SarifSpawn
+  hide group map
+  set my MapOpen to 0
+
+# --- discover HQ by walking up to Sarif ---------------------------------------------------
+when me is near Sarif by 600
+  unless my MapKnows_SarifHQ is true
+  set my MapKnows_SarifHQ to true
+  show Marker_SarifHQ

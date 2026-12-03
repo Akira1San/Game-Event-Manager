@@ -538,6 +538,11 @@ namespace Game
             var target = targetActor as Actor;
             if (target == null || !target.IsActive)
                 return false;
+            // A UI control is not a physics body: the bridge already knows which control the
+            // cursor is over, so a pin answers the same steady hover a world actor does instead
+            // of only the enter-edge push.
+            if (target is UIControl control)
+                return EventsManager.HoveredControl == control;
             PhysicsColliderActor nearest = NearestColliderUnderMouse();
             if (nearest == null)
                 return false;

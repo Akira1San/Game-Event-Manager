@@ -2745,6 +2745,11 @@ namespace Game
             if (descriptor.Kind == TriggerKind.ObjectiveCompleted ||
                 descriptor.Kind == TriggerKind.ObjectiveFailed)
                 return Quests.SameId(signal.Name, descriptor.RequireName);
+            // `when me is hovered` on a UI control (Task_FPS Phase 11): the bridge broadcasts a
+            // hover with the control in `Other`, so the bare form answers for this sheet's own
+            // control instead of every hover in the scene.
+            if (descriptor.Kind == TriggerKind.Hovered && descriptor.RequireName.Length == 0)
+                return ReferenceEquals(signal.Other, sheet.Actor);
             if (descriptor.RequireName.Length == 0)
                 return true;
             // `when me is selected` / `when me is deselected`: the signal is broadcast, so
@@ -5046,6 +5051,14 @@ namespace Game
         private void PollHover(SheetInstance sheet, int eventIndex, TriggerDescriptor descriptor)
         {
             if (sheet.Actor == null)
+                return;
+            // A hover that names SOMEBODY ELSE (`when Marker_SarifHQ is hovered` on the player's
+            // sheet) is answered by the bridge's push, which carries the hovered control in
+            // `Other`. Polling `me` here would fire it whenever the sheet's own actor is under the
+            // cursor and ignore the name. A name that is the sheet's own actor still polls, so a
+            // hotspot can spell `when Hotspot is hovered` on Hotspot's own sheet.
+            if (descriptor.RequireName.Length > 0 && descriptor.RequireName != "me" &&
+                descriptor.RequireName != World.NameOf(sheet.Actor))
                 return;
             if (!World.IsHovered(sheet.Actor))
                 return;

@@ -1103,9 +1103,11 @@ Everything else in Parts C–F is `.events` content, data files and bridge paint
       load through `DataTable` and default to 1×1 / 1.
 - [x] B: a 2×2 item occupies four cells, an overlapping or out-of-bounds placement is refused, and
       slot-indexed removal agrees with the bag.
-- [ ] C: pick up → the item covers its cells; click-move works; a full or blocked target refuses.
-- [ ] D: buying deducts credits and places the item; selling pays and removes it; short credits and
-      empty stock change nothing.
+- [x] C: pick up → the item covers its cells; click-move works; a full or blocked target refuses.
+      (`Inventory.events`, `Inventory_Test.scene`, the Part C block in `Tests/Domains/InventoryTests.cs`.)
+- [x] D: buying deducts credits and places the item; selling pays and removes it; short credits and
+      empty stock change nothing. (`Vendor.events` + `VendorData.events`, the Part D block in
+      `Tests/Domains/InventoryTests.cs`.)
 - [x] E: `combine` consumes one of each input and places the output; a missing input refuses.
 - [x] F: the chosen weapon-slot and ammo decisions are recorded, implemented or explicitly closed.
 - [x] G: no word exists that duplicates `my bag has`, `show group`, `equip`, `set` on a variable, or
@@ -1806,6 +1808,32 @@ for UI markers too without hardcoding any marker name.
 
 Depends on Phase 1 (FPS controls) + Phase 8 (save/load restores discovery flags).
 
+### What shipped
+- **The hook is `FPS_Temp.scene`, not a new scene.** `map ui` (a `UICanvas`) holds `MapPanel`
+  (a tagged `ContainerControl`, inactive at start) with the three pins as child `Button`
+  controls and `MapInfoLabel` beside them; `Sarif`, `SafehouseSpawn` and `SarifSpawn` are the
+  world half. `Map.events` is a second `EventSheet` on `FPS_Player`, so `me` is the body that
+  travels and the discovery `near` block measures from the player.
+- **Two bridge corrections were needed, both generic.** The hover push was delivered only to the
+  hovered control's own sheet, so a map sheet could not name a pin; it is now broadcast with the
+  control in `Other`, like a click, and `when me is hovered` resolves against that control. Hover
+  also picks the DEEPEST control under the cursor now, so a pin inside its panel answers instead
+  of the panel.
+- **The every-tick hover poll checks the trigger's name.** `PollHover` answers the sheet's own
+  actor for `when me is hovered`, and still polls a name that IS that actor (`when Hotspot is
+  hovered` on Hotspot's own sheet), but it skips a row naming somebody else — `when
+  Marker_SarifHQ is hovered` on the player's sheet waits for the bridge's push, so the player
+  being under the cursor cannot fire a pin's description.
+- **One word gained a named shape.** `when <thing> is hovered` (e.g. `when Marker_Safehouse is
+  hovered`) was rejected by the trigger shape list and then mis-read as a held key. The
+  `hovered` row now lists the named shape and the classifier answers it with `RequireName`; no
+  new word was added, and `when me is hovered` is unchanged.
+- **Discovery is a flag, not a tag.** A Flax tag is authored and cannot follow a run, so the map
+  re-derives every pin from `my MapKnows_<name>` each time it opens; Task 30's actor save carries
+  those locals, so a reload keeps what the run found.
+- **The example below is the shipped shape** (one `if` / `otherwise` toggle block: two
+  `when M is pressed` blocks both answer the same push and would open then shut the map).
+
 ### Map structure (authored in scene, logic in text)
 
 | Actor | Role |
@@ -1813,72 +1841,87 @@ Depends on Phase 1 (FPS controls) + Phase 8 (save/load restores discovery flags)
 | `MapPanel` | UI container holding all marker controls |
 | `Marker_<Name>` | UI control per location (icon authored in editor) |
 | `MapInfoLabel` | Label that receives the hovered marker's description |
-| `MapKnownGroup` | group tag for discovered markers (shown) |
-| `MapUnknownGroup` | group tag for undiscovered markers (hidden) |
+| `map` | group tag on `MapPanel`, so one `show group` / `hide group` opens and closes the window; the pins ride with the panel |
+| `MapKnows_<Name>` | the per-player discovery flag the sheet re-derives every pin from on open — a static tag cannot follow a run |
 
 ### Example `.events` — map screen (existing words only)
 
 ```text
-# --- Map.events (global sheet, opens the map UI) ---
+# --- Map.events (a second sheet on FPS_Player; `me` is the player) ---
 
 when M is pressed
-  unless MapPanel is shown
-  show MapPanel
-  show group MapKnownGroup
-  hide group MapUnknownGroup
-
-when M is pressed
-  MapPanel is shown
-  hide MapPanel
+  if my MapOpen is 1
+  set my MapOpen to 0
+  hide group map
+  otherwise
+  set my MapOpen to 1
+  show group map
+  hide Marker_Unknown
+  set text of MapInfoLabel to "Hover a marker."
+  if my MapKnows_SarifHQ is true
+  show Marker_SarifHQ
+  otherwise
+  hide Marker_SarifHQ
 
 # Hover a discovered marker → description label
 when Marker_SarifHQ is hovered
-  MapPanel is shown
+  my MapOpen is 1
   set text of MapInfoLabel to "Sarif Industries HQ — quest giver"
 
 when Marker_Safehouse is hovered
-  MapPanel is shown
+  my MapOpen is 1
   set text of MapInfoLabel to "Safehouse — save here"
 
 # Click a marker → fast travel (if discovered)
 when Marker_Safehouse is clicked
-  MapPanel is shown
+  my MapOpen is 1
   my MapKnows_Safehouse is true
   teleport me to SafehouseSpawn
-  hide MapPanel
+  hide group map
+  set my MapOpen to 0
 
 # Discover a location (from a quest or exploration)
-when player talks to Sarif
+when me is near Sarif by 600
+  unless my MapKnows_SarifHQ is true
   set my MapKnows_SarifHQ to true
   show Marker_SarifHQ
 ```
 
 ### Generic C# bridge — UI hover push
 
-- [ ] `Bridge/EventsManager.cs`: each frame, raycast the cursor to a `UIControl` (same pattern as
-  existing UI click routing). When the cursor is over a UI control, push `Hovered` to that
-  control's sheet so `when <thing> is hovered` fires for UI markers. Generic — no marker names
-  hardcoded. World-actor hover (existing `when me is hovered`) is unchanged.
-- [ ] No changes to `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`
+- [x] `Bridge/EventsManager.cs`: the frame hover check already existed; it now keeps the DEEPEST
+  control under the cursor (a pin beats its panel) and broadcasts `Hovered` with the control in
+  `Other`, so `when <thing> is hovered` and `when me is hovered` both answer it. No marker name
+  is hardcoded, and world-actor hover is unchanged.
+- [x] No changes to `Runtime/AwarenessRegistry.cs`, `Runtime/StealthSystem.cs`, `Runtime/CoverSystem.cs`
   — Phase 3 systems are untouched.
-- [ ] `WordRegistry.cs` + `EventParser.cs`: **no changes needed.**
-- [ ] `keywords.html`: **no changes needed.** (Rows for existing `hovered`/`clicked`/`set tooltip of`
-  already document them; optional map authoring note can be added later.)
+- [x] `WordRegistry.cs` gained the named shape of the existing `hovered` row (`when <thing> is
+  hovered`); `EventParser.cs` needed nothing, because trigger shapes are built from the registry.
+  `Runtime/Triggers.cs` answers the named shape with `RequireName` instead of falling through to
+  the `<key> is held` fallback.
+- [x] `keywords.html`: no new words, so no row was added; the variable audit still passes.
 
 ### Files
-- [ ] `Content/scenes/Map_Test.scene` — `MapPanel` with `Marker_SarifHQ`, `Marker_Safehouse`,
-  `MapInfoLabel`, plus `Marker_Unknown` (starts hidden, tagged `MapUnknownGroup`).
-- [ ] `Source/Game/GameFiles/Map.events` — map screen sheet (example above).
-- [ ] Unit tests: UI-hover push fires `Hovered` for the correct control; discovery flag hides/shows
-  a pin; hover writes description label; click requires `my MapKnows_*` then teleports.
+- [x] `Content/scenes/FPS_Temp.scene` — `map ui` canvas -> `MapPanel` (tagged `map`, inactive)
+  with `Marker_SarifHQ`, `Marker_Safehouse`, `Marker_Unknown` and `MapInfoLabel`, plus `Sarif`,
+  `SafehouseSpawn` and `SarifSpawn` in the world. (No separate `Map_Test.scene`: the phase is
+  hooked into the FPS test scene the other FPS phases use.)
+- [x] `Source/Game/GameFiles/Map.events` — map screen sheet (example above).
+- [x] Unit tests: the sheet parses and the scene carries every named actor; hover writes the
+  description label; discovery hides/shows a pin; click requires `my MapKnows_*` then teleports;
+  the discovery flag survives a Task 30 capture/restore; a UI control's own sheet answers
+  `when me is hovered`.
 
 ### Done-when
-- [ ] Open map → shows discovered markers only; undiscovered pins hidden.
-- [ ] Hover a pin → `MapInfoLabel` shows its description.
-- [ ] Click a discovered pin → player teleports to its world spawn; map closes.
-- [ ] Click an undiscovered pin → nothing happens.
-- [ ] Discovery flag saved/loaded with Phase 8 save/load (pin stays discovered across reload).
-- [ ] All new unit tests green; Flax module build 0 errors; no new keywords added.
+- [x] Open map → shows discovered markers only; undiscovered pins hidden.
+- [x] Hover a pin → `MapInfoLabel` shows its description.
+- [x] Click a discovered pin → player teleports to its world spawn; map closes.
+- [x] Click an undiscovered pin → nothing happens.
+- [x] Discovery flag saved/loaded (Task 30's actor save carries `my MapKnows_*`; Phase 8's own
+  checkpoint UI is still open, so the round trip is proved headless rather than in a menu).
+- [x] All new unit tests green; no new keywords added.
+- [ ] Flax module build 0 errors (`Flax.Build` is not installed on this machine) and the editor
+  play-check (press M, hover a pin, click it) — neither can run here.
 
 ---
 
@@ -1894,6 +1937,26 @@ when player talks to Sarif
 - [ ] Save/load, checkpoints, quicksave (Phase 8).
 - [ ] Vents, ladders, keypads, notes, movable crates (Phase 9).
 - [ ] Lethal/non-lethal tracking changes NPC dialogue (Phase 10).
-- [ ] Map shows/hides discovered markers, hover shows description, click fast-travels (Phase 11).
+- [x] Map shows/hides discovered markers, hover shows description, click fast-travels (Phase 11).
 - [ ] All new unit tests green; Flax module build 0 errors; editor play-checks per phase clean.
 - [ ] Vocabulary friction noted in `DESIGN.md §9`.
+
+---
+
+# Phase checklist
+
+- [x] Phase 1 — FPS camera + look (mouse look, `lock cursor`)
+- [x] Phase 2 — Augmentations & Praxis
+- [x] Phase 3 — Stealth, Detection & Cover
+- [ ] Phase 4 — Dialogue & Branching Conversations
+- [x] Phase 5 — Hacking, Lockpicking & Security
+- [x] Phase 6 — Grid Inventory, Economy & Vendors
+- [x] Phase 7 — Quests, Objectives & XP/Leveling
+- [ ] Phase 8 — Save / Load & Checkpoints
+- [x] Phase 9 — Environmental Interactions
+- [x] Phase 10 — Non-Lethal vs Lethal & Consequences
+- [x] Phase 11 — Map & Location Markers
+
+A phase is marked done when its code, sheets and tests have shipped; the items still open in each
+phase's own Done-when are editor play-checks (and `Flax.Build`, which is not installed on this
+machine).

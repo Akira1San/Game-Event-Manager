@@ -32,6 +32,7 @@ RunUiListTests();
 RunQuestTests();
 RunEnvironmentTests();
 RunConsequencesTests();
+RunMapTests();
 RunGameFileTests();
 RunAugTests();
 RunKeyboardFileTests();
