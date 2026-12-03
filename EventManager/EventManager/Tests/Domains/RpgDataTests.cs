@@ -1286,21 +1286,38 @@ foreach (string dropSheet in new[] { "enemy_rpg", "orc_rpg", "skeleton_rpg" })
 // ...and the sheets the scene actually attaches are the ones holding the rule: a drop that only
 // exists in a file no actor runs is a drop the player never sees.
 string dropSceneText = File.ReadAllText("Content/scenes/RPG_Temp.scene");
-var dropSceneSheets = new List<string>();
-int dropScan = 0;
-while (true)
+// A sheet on an actor the scene tags `training` belongs to a dummy, not an enemy: RPG_Temp's
+// `Give_exp` punching bag grants XP and refills instead of dying, so it has no corpse to drop on.
+// The tag is the scene's own signal, so a new dummy does not have to be named here.
+using var dropScene = JsonDocument.Parse(dropSceneText);
+var dropTagsById = new Dictionary<string, List<string>>();
+foreach (JsonElement dropEntry in dropScene.RootElement.GetProperty("Data").EnumerateArray())
 {
-    int dropKey = dropSceneText.IndexOf("\"EventFile\"", dropScan, StringComparison.Ordinal);
-    if (dropKey < 0)
-        break;
-    int dropOpen = dropSceneText.IndexOf('"', dropKey + "\"EventFile\"".Length);
-    int dropClose = dropOpen < 0 ? -1 : dropSceneText.IndexOf('"', dropOpen + 1);
-    if (dropClose < 0)
-        break;
-    dropSceneSheets.Add(dropSceneText.Substring(dropOpen + 1, dropClose - dropOpen - 1));
-    dropScan = dropClose + 1;
+    if (!dropEntry.TryGetProperty("ID", out JsonElement dropId))
+        continue;
+    var dropTags = new List<string>();
+    if (dropEntry.TryGetProperty("Tags", out JsonElement dropTagList) &&
+        dropTagList.ValueKind == JsonValueKind.Array)
+        foreach (JsonElement dropTag in dropTagList.EnumerateArray())
+            dropTags.Add(dropTag.GetString());
+    dropTagsById[dropId.GetString()] = dropTags;
 }
-var dropEnemySheets = dropSceneSheets.Where(name => name != "hero_rpg" && name != "DropItem").Distinct().ToList();
+var dropEnemySheets = new List<string>();
+foreach (JsonElement dropEntry in dropScene.RootElement.GetProperty("Data").EnumerateArray())
+{
+    if (!dropEntry.TryGetProperty("V", out JsonElement dropV) ||
+        !dropV.TryGetProperty("EventFile", out JsonElement dropFile))
+        continue;
+    string dropSheetName = dropFile.GetString();
+    if (dropSheetName == "hero_rpg" || dropSheetName == "DropItem")
+        continue;
+    if (dropEntry.TryGetProperty("ParentID", out JsonElement dropParentId) &&
+        dropTagsById.TryGetValue(dropParentId.GetString(), out List<string> dropParentTags) &&
+        dropParentTags.Contains("training"))
+        continue;
+    if (!dropEnemySheets.Contains(dropSheetName))
+        dropEnemySheets.Add(dropSheetName);
+}
 bool everySceneEnemyDrops = dropEnemySheets.Count > 0;
 foreach (string dropAttached in dropEnemySheets)
 {
@@ -2019,7 +2036,7 @@ var attributeSheet = new ProgramFile();
 foreach (EventNode attributeEvent in rpgHeroProgram.Events)
 {
     if (attributeEvent.Trigger.Count >= 3 && attributeEvent.Trigger[0].Text == "my" &&
-        attributeEvent.Trigger[2].Text == "changes" &&
+        !attributeEvent.FromBind && attributeEvent.Trigger[2].Text == "changes" &&
         (attributeEvent.Trigger[1].Text == "Strength" || attributeEvent.Trigger[1].Text == "Dexterity" ||
          attributeEvent.Trigger[1].Text == "Vitality" || attributeEvent.Trigger[1].Text == "Energy"))
         attributeSheet.Events.Add(attributeEvent);
@@ -2048,7 +2065,7 @@ Check(appearBlock != null &&
       appearLines.LastOrDefault() == "set my MeleeDamage to 18",
     "`me appears` ends on the Strength step, so Strength 14 cannot gate the level, weapon, camera or potions");
 EventNode strengthWatcherBlock = rpgHeroProgram.Events.FirstOrDefault(heroEvent =>
-    heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "my" &&
+    !heroEvent.FromBind && heroEvent.Trigger.Count == 3 && heroEvent.Trigger[0].Text == "my" &&
     heroEvent.Trigger[1].Text == "Strength" && heroEvent.Trigger[2].Text == "changes");
 List<string> strengthWatcherLines = strengthWatcherBlock?.Body
     .Where(watcherLine => !watcherLine.IsCondition)

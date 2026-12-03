@@ -2070,6 +2070,9 @@
 			"TypeName": "FlaxEngine.StaticModel",
 			"ParentID": "0fd98920433f3636dee8739abd1e8206",
 			"Name": "Give_exp",
+			"Tags": [
+				"training"
+			],
 			"Transform": {
 				"Translation": {
 					"X": 0.0,

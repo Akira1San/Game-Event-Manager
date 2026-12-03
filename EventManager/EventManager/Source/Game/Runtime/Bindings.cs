@@ -41,7 +41,7 @@ namespace Game
 
             foreach (var variable in spec.Variables)
             {
-                var ev = new EventNode { Line = spec.Line };
+                var ev = new EventNode { Line = spec.Line, FromBind = true };
                 if (variable.Owner == "my")
                     ev.Trigger.Add(Word("my", spec.Line));
                 ev.Trigger.Add(Word(variable.Name, spec.Line));

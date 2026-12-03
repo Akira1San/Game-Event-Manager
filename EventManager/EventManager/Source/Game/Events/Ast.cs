@@ -15,6 +15,11 @@ namespace Game
         /// so the order the author wrote survives (a controller library included at the top runs its
         /// blocks first). Empty on a real event.</summary>
         public string IncludeName = "";
+        /// <summary>Set by <see cref="Bindings.Expand"/>: the event is the change-watcher a
+        /// <c>bind</c> line expands into, not a block the author wrote. Its trigger reads exactly
+        /// like a hand-written `when my Strength changes`, so a reader that means the authored
+        /// blocks (Task 37 E5) has to skip these.</summary>
+        public bool FromBind;
         public List<Token> Trigger = new List<Token>();
         public List<BodyLineNode> Body = new List<BodyLineNode>();
         /// <summary>When set, this event only fires while the sheet's CurrentState matches.</summary>

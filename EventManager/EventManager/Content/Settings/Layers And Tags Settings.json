@@ -11,7 +11,8 @@
 		"inventory",
 		"map",
 		"Player",
-		"stats"
+		"stats",
+		"training"
 	],
 	"Layers": [
 		"Default",
